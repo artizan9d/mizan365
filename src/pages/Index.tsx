@@ -1,8 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  CalendarClock,
-  CalendarDays,
   ChevronLeft,
   ChevronRight,
   CircleDollarSign,
@@ -27,6 +25,7 @@ import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
 import { ShareImageDialog } from '@/components/ShareImageDialog';
 import { AdSlotBanner } from '@/components/AdSlotBanner';
 import { moneyText } from '@/lib/shareImage';
+import { useI18n } from '@/i18n';
 import {
   accountsOverview,
   averageDailyExpense,
@@ -45,12 +44,9 @@ import {
 import { upcomingRecurring } from '@/lib/recurring';
 import {
   CURRENCIES,
-  dayLabel,
-  formatMoney,
   monthKeyOf,
-  monthLabel,
   shiftMonth,
-  shortDate,
+  toIso,
   todayIso,
   type Transaction,
 } from '@/lib/ledger';
@@ -59,6 +55,7 @@ export default function DashboardPage() {
   const { data, deleteTransaction } = useLedger();
   const compose = useCompose();
   const navigate = useNavigate();
+  const { t, formatNumber, formatCurrency, formatDate } = useI18n();
   const [month, setMonth] = useState(monthKeyOf(todayIso()));
   const [pendingDelete, setPendingDelete] = useState<Transaction | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
@@ -123,16 +120,39 @@ export default function DashboardPage() {
 
   const isEmpty = data.transactions.length === 0;
   const ownerName = data.settings.ownerName;
+  const topExpenseCategory = expenseByCategory.find((item) => item.total > 0);
+
+  // Localized month name from a YYYY-MM key.
+  const monthName = (key: string) => {
+    const [year, monthIndex] = key.split('-').map(Number);
+    return formatDate(new Date(year, monthIndex - 1, 1), { month: 'long', year: 'numeric' });
+  };
+
+  // Localized day heading ("Today", "Yesterday", or weekday + day + month).
+  const dayName = (iso: string) => {
+    if (iso === todayIso()) return t('dashboard.today');
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    if (iso === toIso(yesterday)) return t('dashboard.yesterday');
+    return formatDate(new Date(`${iso}T12:00:00`), {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+    });
+  };
+
+  const shortDay = (iso: string) =>
+    formatDate(new Date(`${iso}T12:00:00`), { day: 'numeric', month: 'long' });
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-semibold leading-tight text-foreground md:text-[26px]">
-            {ownerName ? `أهلًا ${ownerName}` : 'لوحة الشهر'}
+            {ownerName ? t('dashboard.greeting', { name: ownerName }) : t('dashboard.title')}
           </h1>
           <p className="mt-1 text-[13px] text-muted-foreground">
-            {isEmpty ? 'ابدأ بتسجيل أول حركة لترى صورتك المالية.' : 'ملخص سريع لمصاريفك ودخلك.'}
+            {isEmpty ? t('dashboard.subtitleEmpty') : t('dashboard.subtitleSummary')}
           </p>
         </div>
 
@@ -141,19 +161,19 @@ export default function DashboardPage() {
             type="button"
             onClick={() => setMonth((prev) => shiftMonth(prev, -1))}
             className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-            aria-label="الشهر السابق"
+            aria-label={t('dashboard.prevMonthAria')}
           >
             <ChevronRight className="h-4 w-4" strokeWidth={2} />
           </button>
           <span className="min-w-[104px] text-center text-[13px] font-semibold text-foreground">
-            {monthLabel(month)}
+            {monthName(month)}
           </span>
           <button
             type="button"
             onClick={() => setMonth((prev) => shiftMonth(prev, 1))}
             disabled={month >= shiftMonth(currentKey, 6)}
             className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-ring"
-            aria-label="الشهر التالي"
+            aria-label={t('dashboard.nextMonthAria')}
           >
             <ChevronLeft className="h-4 w-4" strokeWidth={2} />
           </button>
@@ -166,7 +186,7 @@ export default function DashboardPage() {
         <>
           <BalancePanel
             summary={summary}
-            monthName={monthLabel(month)}
+            monthName={monthName(month)}
             currency={currency}
             ownerName={ownerName}
             insight={insight}
@@ -177,23 +197,27 @@ export default function DashboardPage() {
 
           <div className="grid gap-3 lg:grid-cols-2">
             <NextMonthPanel
-              title={isCurrentMonth ? 'التزامات هذا الشهر' : `التزامات ${monthLabel(month)}`}
-              subtitle="استحقاقات قواعدك المتكررة داخل الشهر المعروض."
-              monthName={monthLabel(month)}
+              title={
+                isCurrentMonth
+                  ? t('dashboard.commitmentsCurrentTitle')
+                  : t('dashboard.commitmentsMonthTitle', { month: monthName(month) })
+              }
+              subtitle={t('dashboard.commitmentsCurrentSubtitle')}
+              monthName={monthName(month)}
               forecast={currentForecast}
               currency={currency}
               categoryById={categoryById}
-              actionLabel="عرض حركات الشهر"
+              actionLabel={t('dashboard.viewMonthTransactions')}
               onAction={() => navigate('/transactions')}
             />
             <NextMonthPanel
-              title="التزامات الشهر القادم"
-              subtitle="توقّع تلقائي من قواعدك المتكررة قبل أن تُسجَّل."
-              monthName={monthLabel(nextMonthKey)}
+              title={t('dashboard.commitmentsNextTitle')}
+              subtitle={t('dashboard.commitmentsNextSubtitle')}
+              monthName={monthName(nextMonthKey)}
               forecast={nextForecast}
               currency={currency}
               categoryById={categoryById}
-              actionLabel="عرض الشهر القادم"
+              actionLabel={t('dashboard.viewNextMonth')}
               onAction={() => setMonth(nextMonthKey)}
               emphasis
             />
@@ -203,37 +227,45 @@ export default function DashboardPage() {
             <QuickStat
               to="/accounts"
               icon={<Landmark className="h-4 w-4" strokeWidth={1.9} />}
-              label="إجمالي الحسابات"
-              value={formatMoney(netWorth, currency)}
+              label={t('dashboard.totalAccounts')}
+              value={formatCurrency(netWorth, currency)}
               hint={
                 excludedAccounts > 0
-                  ? `${accounts.length} حسابات · (يُستثنى ${excludedAccounts} من الإجمالي)`
-                  : `${accounts.length} حسابات`
+                  ? t('dashboard.accountsHintExcluded', {
+                      count: formatNumber(accounts.length),
+                      excluded: formatNumber(excludedAccounts),
+                    })
+                  : t('dashboard.accountsHint', { count: formatNumber(accounts.length) })
               }
             />
             <QuickStat
               to="/commitments"
               icon={<HandCoins className="h-4 w-4" strokeWidth={1.9} />}
-              label="التزامات قائمة"
-              value={formatMoney(debts.owedByMe, currency)}
+              label={t('dashboard.openCommitments')}
+              value={formatCurrency(debts.owedByMe, currency)}
               hint={
                 debts.overdueCount > 0
-                  ? `${debts.overdueCount} متأخر — راجعها`
+                  ? t('dashboard.overdueHint', { count: formatNumber(debts.overdueCount) })
                   : debts.dueSoonCount > 0
-                    ? `${debts.dueSoonCount} يستحق قريبًا`
-                    : `لك ${formatMoney(debts.owedToMe, currency)}`
+                    ? t('dashboard.dueSoonHint', { count: formatNumber(debts.dueSoonCount) })
+                    : t('dashboard.owedToMeHint', {
+                        amount: formatCurrency(debts.owedToMe, currency),
+                      })
               }
               tone={debts.overdueCount > 0 ? 'warn' : 'default'}
             />
             <QuickStat
               to="/recurring"
               icon={<Repeat className="h-4 w-4" strokeWidth={1.9} />}
-              label="التزام شهري متكرر"
-              value={formatMoney(commitment, currency)}
+              label={t('dashboard.monthlyCommitment')}
+              value={formatCurrency(commitment, currency)}
               hint={
                 recurring.length > 0
-                  ? `التالي: ${recurring[0].rule.note || 'مصروف'} · ${shortDate(recurring[0].date)}`
-                  : 'لا استحقاقات قريبة'
+                  ? t('dashboard.nextRecurringHint', {
+                      note: recurring[0].rule.note || t('dashboard.expenseFallback'),
+                      date: shortDay(recurring[0].date),
+                    })
+                  : t('dashboard.noUpcoming')
               }
               showChevron
             />
@@ -242,25 +274,27 @@ export default function DashboardPage() {
           <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
             <section className="rounded-2xl border border-border bg-card p-5">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-[15px] font-semibold text-foreground">آخر الحركات</h2>
+                <h2 className="text-[15px] font-semibold text-foreground">
+                  {t('dashboard.recentTransactions')}
+                </h2>
                 <Link
                   to="/transactions"
                   className="rounded-lg px-2 py-1 text-[12px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  عرض الكل
+                  {t('dashboard.viewAll')}
                 </Link>
               </div>
 
               {recent.length === 0 ? (
                 <p className="py-10 text-center text-[13px] text-muted-foreground">
-                  لا حركات في هذا الشهر.
+                  {t('dashboard.noTransactionsThisMonth')}
                 </p>
               ) : (
                 <div className="mt-2 divide-y divide-border/70">
                   {recentGroups.map(([date, items]) => (
                     <div key={date} className="py-1 first:pt-0">
                       <p className="px-1 pt-2 text-[11px] font-medium text-muted-foreground">
-                        {dayLabel(date)}
+                        {dayName(date)}
                       </p>
                       {items.map((tx) => (
                         <TransactionRow
@@ -283,7 +317,7 @@ export default function DashboardPage() {
                 className="mt-3 h-11 w-full gap-2 rounded-xl border-dashed text-[13px] font-medium"
               >
                 <Plus className="h-4 w-4" strokeWidth={2.2} />
-                أضف حركة أخرى
+                {t('dashboard.addAnother')}
               </Button>
             </section>
 
@@ -303,12 +337,14 @@ export default function DashboardPage() {
               <MonthCompare summary={summary} previous={previous} currency={currency} />
               <section className="rounded-2xl border border-border bg-card p-4">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-[14px] font-semibold text-foreground">حساباتك</h2>
+                  <h2 className="text-[14px] font-semibold text-foreground">
+                    {t('dashboard.yourAccounts')}
+                  </h2>
                   <Link
                     to="/accounts"
                     className="text-[11.5px] font-medium text-muted-foreground hover:text-foreground"
                   >
-                    إدارة
+                    {t('dashboard.manage')}
                   </Link>
                 </div>
                 <ul className="mt-2 space-y-2">
@@ -328,7 +364,7 @@ export default function DashboardPage() {
                           row.balance < 0 ? 'text-destructive' : 'text-foreground',
                         )}
                       >
-                        {formatMoney(row.balance, currency)}
+                        {formatCurrency(row.balance, currency)}
                       </span>
                     </li>
                   ))}
@@ -343,48 +379,63 @@ export default function DashboardPage() {
         open={shareOpen}
         onOpenChange={setShareOpen}
         filename={`mizan-${month}.png`}
-        shareText={`ملخص ${monthLabel(month)} من تطبيق ${data.settings.appName}`}
+        shareText={t('dashboard.shareText', {
+          month: monthName(month),
+          app: data.settings.appName,
+        })}
         options={{
           appName: data.settings.appName,
-          title: `ملخص ${monthLabel(month)}`,
-          subtitle: `${data.transactions.length} حركة مسجّلة في دفترك`,
+          title: t('dashboard.shareTitle', { month: monthName(month) }),
+          subtitle: t('dashboard.shareSubtitle', {
+            count: formatNumber(data.transactions.length),
+          }),
           headline: moneyText(summary.balance, currency),
-          headlineCaption: 'المتبقي من الشهر',
+          headlineCaption: t('dashboard.remainingOfMonth'),
           headlineTone: summary.balance < 0 ? 'expense' : 'income',
           rows: [
             {
-              label: 'إجمالي الدخل',
+              label: t('dashboard.totalIncome'),
               value: moneyText(summary.income, currency),
               tone: 'income' as const,
             },
             {
-              label: 'إجمالي المصروف',
+              label: t('dashboard.totalExpense'),
               value: moneyText(summary.expense, currency),
               tone: 'expense' as const,
             },
             {
-              label: 'نسبة التوفير',
-              value: `${Math.round(summary.savingRate * 100)}٪`,
+              label: t('dashboard.savingRate'),
+              value: formatNumber(summary.savingRate, {
+                style: 'percent',
+                maximumFractionDigits: 0,
+              }),
               tone: 'muted' as const,
             },
             {
-              label: 'أكبر فئة مصروف',
-              value: expenseByCategory.find((item) => item.total > 0)?.category.name ?? 'لا يوجد',
+              label: t('dashboard.topExpenseCategory'),
+              value: topExpenseCategory?.category.name ?? t('dashboard.none'),
               tone: 'muted' as const,
             },
           ],
-          meta: `ملخص شهري · ${data.transactions.length} حركة`,
-          badges: [monthLabel(month), CURRENCIES[currency].label],
+          meta: t('dashboard.shareMeta', {
+            count: formatNumber(data.transactions.length),
+          }),
+          badges: [monthName(month), CURRENCIES[currency].label],
         }}
       />
 
       <ConfirmDeleteDialog
         open={Boolean(pendingDelete)}
         onOpenChange={(open) => !open && setPendingDelete(null)}
-        title="حذف الحركة؟"
+        title={t('dashboard.deleteTitle')}
         description={
           pendingDelete
-            ? `سيتم حذف «${pendingDelete.note || categoryById.get(pendingDelete.categoryId)?.name || 'الحركة'}» نهائيًا من دفترك.`
+            ? t('dashboard.deleteDesc', {
+                name:
+                  pendingDelete.note ||
+                  categoryById.get(pendingDelete.categoryId)?.name ||
+                  t('dashboard.transactionFallback'),
+              })
             : ''
         }
         onConfirm={() => {
@@ -439,6 +490,8 @@ function QuickStat({
 }
 
 function EmptyState({ onAdd }: { onAdd: () => void }) {
+  const { t } = useI18n();
+
   return (
     <section className="overflow-hidden rounded-3xl border border-border bg-card">
       <div className="bg-primary px-6 py-8 text-primary-foreground md:px-8 md:py-10">
@@ -446,18 +499,17 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
           <Sparkles className="h-5 w-5" strokeWidth={1.8} />
         </span>
         <h2 className="mt-4 text-[24px] font-semibold leading-snug md:text-[28px]">
-          دفترك جاهز — بلا جداول ولا حسابات
+          {t('dashboard.emptyTitle')}
         </h2>
         <p className="mt-2 max-w-md text-[13px] leading-7 text-primary-foreground/80">
-          سجّل ما صرفته اليوم، وسنرتّب لك الباقي: رصيد الحسابات، الفئات الأكثر استهلاكًا،
-          والالتزامات القادمة.
+          {t('dashboard.emptyBody')}
         </p>
         <Button
           onClick={onAdd}
           className="mt-5 h-11 gap-2 rounded-xl bg-primary-foreground px-5 font-semibold text-primary hover:bg-primary-foreground/90"
         >
           <Plus className="h-4 w-4" strokeWidth={2.2} />
-          سجّل أول حركة
+          {t('dashboard.emptyCta')}
         </Button>
       </div>
 
@@ -465,18 +517,18 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
         {[
           {
             icon: Receipt,
-            title: 'سطر واحد',
-            text: 'المبلغ والفئة والحساب — أضف الحركة في أقل من 15 ثانية.',
+            title: t('dashboard.feature1Title'),
+            text: t('dashboard.feature1Body'),
           },
           {
             icon: CircleDollarSign,
-            title: 'رصيد واضح',
-            text: 'دخلك ومصروفك في رقم واحد تفهمه من نظرة.',
+            title: t('dashboard.feature2Title'),
+            text: t('dashboard.feature2Body'),
           },
           {
             icon: Repeat,
-            title: 'يتكرر تلقائيًا',
-            text: 'الإيجار والأقساط تُسجّل في موعدها دون تذكير.',
+            title: t('dashboard.feature3Title'),
+            text: t('dashboard.feature3Body'),
           },
         ].map((item) => (
           <div key={item.title} className="rounded-xl bg-secondary/60 p-4">
@@ -487,7 +539,7 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
         ))}
       </div>
       <p className="px-5 pb-5 text-[11.5px] text-muted-foreground md:px-6">
-        تُحفظ بياناتك على جهازك، وتُزامن تلقائيًا عند تسجيل الدخول بحساب Google.
+        {t('dashboard.emptyDataNote')}
       </p>
     </section>
   );
