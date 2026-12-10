@@ -6,6 +6,7 @@ import { AuthProvider } from '@/contexts/AuthContext';
 import { LedgerProvider } from '@/state/LedgerContext';
 import { LocalAccountProvider } from '@/state/LocalAccountContext';
 import { AppShell } from '@/components/AppShell';
+import { ScrollToTop } from '@/components/ScrollToTop';
 import Index from './pages/Index';
 import TransactionsPage from './pages/TransactionsPage';
 import AccountsPage from './pages/AccountsPage';
@@ -54,6 +55,7 @@ const App = () => (
     <TooltipProvider>
       <Toaster position="top-center" dir="rtl" />
       <BrowserRouter>
+        <ScrollToTop />
         <AuthProvider>
           <LocalAccountProvider>
             <LedgerProvider>
