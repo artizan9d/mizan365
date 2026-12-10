@@ -11,7 +11,7 @@ const ALLOWED_CHARS = /[^0-9٠-٩۰-۹.,،٫()+\-*/×÷ ]/g;
 const SIZES = {
   sm: { container: 'h-9', input: 'text-[13px] font-medium' },
   md: { container: 'h-11', input: 'text-[15px] font-semibold' },
-  lg: { container: 'h-14', input: 'text-3xl font-semibold' },
+  lg: { container: 'h-14', input: 'text-2xl font-semibold sm:text-3xl' },
 } as const;
 
 const KEYPAD: { label: string; insert: string | null }[] = [
@@ -50,7 +50,7 @@ export function AmountInput({
   value,
   onChange,
   onCommit,
-  placeholder,
+  placeholder = '0.00',
   autoFocus,
   disabled,
   invalid,
@@ -100,10 +100,10 @@ export function AmountInput({
   };
 
   return (
-    <div className={cn('w-full', className)}>
+    <div className={cn('w-full min-w-0 max-w-full', className)}>
       <div
         className={cn(
-          'flex items-center gap-2 rounded-xl border bg-card px-3 transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background',
+          'flex w-full min-w-0 max-w-full items-center gap-2 rounded-xl border bg-card px-3 transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background',
           invalid ? 'border-destructive' : 'border-input',
           size.container,
         )}
@@ -129,7 +129,7 @@ export function AmountInput({
           onChange={(event) => handleChange(event.target.value)}
           onKeyDown={handleKeyDown}
           className={cn(
-            'num min-w-0 flex-1 border-0 bg-transparent px-0 text-left shadow-none outline-none placeholder:text-muted-foreground focus-visible:outline-none',
+            'num w-full min-w-0 max-w-full flex-1 border-0 bg-transparent px-0 text-left shadow-none outline-none placeholder:text-muted-foreground focus-visible:outline-none',
             size.input,
           )}
         />
@@ -145,7 +145,7 @@ export function AmountInput({
       )}
 
       {focused && showKeypad && (
-        <div className="mt-2 flex gap-1" dir="ltr">
+        <div className="mt-2 flex w-full min-w-0 max-w-full gap-1" dir="ltr">
           {KEYPAD.map((key) => (
             <button
               key={key.label}
@@ -155,7 +155,7 @@ export function AmountInput({
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => (key.insert ? insertSymbol(key.insert) : commit())}
               className={cn(
-                'num h-9 flex-1 rounded-lg border text-[15px] font-semibold transition-colors',
+                'num h-9 min-w-0 flex-1 rounded-lg border text-[15px] font-semibold transition-colors',
                 key.insert
                   ? 'border-border bg-secondary text-foreground hover:bg-accent'
                   : 'border-primary bg-primary text-primary-foreground hover:opacity-90',

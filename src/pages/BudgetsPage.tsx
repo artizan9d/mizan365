@@ -422,7 +422,7 @@ function AddCategoryDialog({
                 id="cat-budget"
                 value={budget}
                 onChange={setBudget}
-                placeholder="0"
+                placeholder="0.00"
                 suffix={CURRENCIES[data.settings.currency].symbol}
                 aria-label="السقف الشهري"
               />

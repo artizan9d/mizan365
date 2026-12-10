@@ -590,7 +590,7 @@ function AddDebtDialog({
                 setAmount(next);
                 setError('');
               }}
-              placeholder="0"
+              placeholder="0.00"
               suffix={CURRENCIES[data.settings.currency].symbol}
               invalid={Boolean(error) && resolveAmount(amount) <= 0}
               aria-label="المبلغ الإجمالي"
@@ -829,7 +829,7 @@ function PaymentDialog({
                 setAmount(next);
                 setError('');
               }}
-              placeholder="0"
+              placeholder="0.00"
               suffix={CURRENCIES[data.settings.currency].symbol}
               aria-label="مبلغ الدفعة"
             />

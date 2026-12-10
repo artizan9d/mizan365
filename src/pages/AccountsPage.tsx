@@ -366,7 +366,7 @@ function AddAccountDialog({
               id="acc-open"
               value={opening}
               onChange={setOpening}
-              placeholder="0"
+              placeholder="0.00"
               aria-label="الرصيد الافتتاحي"
             />
             <p className="text-[11.5px] text-muted-foreground">
@@ -513,7 +513,7 @@ function TransferDialog({
                 setAmount(next);
                 setError('');
               }}
-              placeholder="0"
+              placeholder="0.00"
               suffix={CURRENCIES[data.settings.currency].symbol}
               invalid={Boolean(error) && resolveAmount(amount) <= 0}
               aria-label="مبلغ التحويل"

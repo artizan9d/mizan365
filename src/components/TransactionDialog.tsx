@@ -137,8 +137,8 @@ export function TransactionDialog({ open, transaction, defaultType, onOpenChange
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92vh] w-[calc(100vw-24px)] max-w-lg overflow-y-auto rounded-2xl p-0 sm:w-full">
-        <div className="border-b border-border px-5 py-4">
+      <DialogContent className="rounded-2xl sm:rounded-2xl">
+        <div className="-mx-4 -mt-4 border-b border-border px-4 py-4 sm:-mx-6 sm:-mt-6 sm:px-6 sm:py-5">
           <DialogHeader className="text-start">
             <DialogTitle className="text-lg font-semibold">
               {transaction ? 'تعديل الحركة' : type === 'expense' ? 'أضف مصروفًا' : 'أضف دخلًا'}
@@ -149,8 +149,8 @@ export function TransactionDialog({ open, transaction, defaultType, onOpenChange
           </DialogHeader>
         </div>
 
-        <div className="space-y-5 px-5 py-5">
-          <div className="grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1">
+        <div className="min-w-0 max-w-full space-y-5 text-foreground">
+          <div className="grid min-w-0 max-w-full grid-cols-2 gap-1 rounded-xl bg-secondary p-1">
             {(['expense', 'income'] as TxType[]).map((value) => (
               <button
                 key={value}
@@ -158,7 +158,7 @@ export function TransactionDialog({ open, transaction, defaultType, onOpenChange
                 onClick={() => setType(value)}
                 aria-pressed={type === value}
                 className={cn(
-                  'h-10 rounded-lg text-sm font-semibold transition-colors duration-150',
+                  'h-10 min-w-0 rounded-lg text-sm font-semibold transition-colors duration-150',
                   type === value
                     ? value === 'expense'
                       ? 'bg-card text-foreground shadow-[0_1px_2px_rgba(20,35,31,0.08)]'
@@ -171,7 +171,7 @@ export function TransactionDialog({ open, transaction, defaultType, onOpenChange
             ))}
           </div>
 
-          <div className="space-y-2">
+          <div className="min-w-0 max-w-full space-y-2">
             <Label htmlFor="tx-amount" className="text-[13px] font-medium text-muted-foreground">
               المبلغ
             </Label>
@@ -183,7 +183,7 @@ export function TransactionDialog({ open, transaction, defaultType, onOpenChange
                 setAmount(next);
                 setError('');
               }}
-              placeholder="0"
+              placeholder="0.00"
               suffix={CURRENCIES[currency].symbol}
               invalid={Boolean(error) && resolveAmount(amount) <= 0}
               aria-label="المبلغ"
@@ -191,9 +191,9 @@ export function TransactionDialog({ open, transaction, defaultType, onOpenChange
             {error && <p className="text-[13px] text-destructive">{error}</p>}
           </div>
 
-          <div className="space-y-2">
+          <div className="min-w-0 max-w-full space-y-2">
             <span className="block text-[13px] font-medium text-muted-foreground">الفئة</span>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex min-w-0 max-w-full flex-wrap gap-2">
               {categories.map((category) => {
                 const Icon = categoryIcon(category.icon);
                 const active = category.id === categoryId;
@@ -207,7 +207,7 @@ export function TransactionDialog({ open, transaction, defaultType, onOpenChange
                     }}
                     aria-pressed={active}
                     className={cn(
-                      'flex h-10 items-center gap-2 rounded-full border px-3 text-[13px] font-medium transition-colors duration-150',
+                      'flex h-10 min-w-0 max-w-full items-center gap-2 rounded-full border px-3 text-[13px] font-medium transition-colors duration-150',
                       active
                         ? 'border-primary bg-primary text-primary-foreground'
                         : 'border-border bg-card text-foreground hover:bg-secondary',
@@ -225,11 +225,11 @@ export function TransactionDialog({ open, transaction, defaultType, onOpenChange
             </div>
           </div>
 
-          <div className="space-y-2">
+          <div className="min-w-0 max-w-full space-y-2">
             <span className="block text-[13px] font-medium text-muted-foreground">
               من أي حساب؟
             </span>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid min-w-0 max-w-full grid-cols-2 gap-2">
               {data.accounts.map((account) => (
                 <button
                   key={account.id}
@@ -237,7 +237,7 @@ export function TransactionDialog({ open, transaction, defaultType, onOpenChange
                   onClick={() => setAccountId(account.id)}
                   aria-pressed={account.id === accountId}
                   className={cn(
-                    'flex h-11 items-center gap-2 rounded-xl border px-3 text-[13px] font-medium transition-colors',
+                    'flex h-11 min-w-0 max-w-full items-center gap-2 rounded-xl border px-3 text-[13px] font-medium transition-colors',
                     account.id === accountId
                       ? 'border-primary bg-secondary text-foreground'
                       : 'border-border bg-card text-muted-foreground hover:text-foreground',
@@ -250,11 +250,11 @@ export function TransactionDialog({ open, transaction, defaultType, onOpenChange
             </div>
           </div>
 
-          <div className="space-y-2">
+          <div className="min-w-0 max-w-full space-y-2">
             <Label htmlFor="tx-date" className="text-[13px] font-medium text-muted-foreground">
               التاريخ
             </Label>
-            <div className="relative">
+            <div className="relative min-w-0 max-w-full">
               <CalendarDays className="pointer-events-none absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 id="tx-date"
@@ -267,7 +267,7 @@ export function TransactionDialog({ open, transaction, defaultType, onOpenChange
             </div>
           </div>
 
-          <div className="space-y-2">
+          <div className="min-w-0 max-w-full space-y-2">
             <Label htmlFor="tx-note" className="text-[13px] font-medium text-muted-foreground">
               {type === 'expense' ? 'وصف المصروف' : 'وصف الإيراد'}
             </Label>
@@ -284,34 +284,34 @@ export function TransactionDialog({ open, transaction, defaultType, onOpenChange
           {budgetHint && (
             <div
               className={cn(
-                'flex items-start gap-2 rounded-xl px-3 py-2.5 text-[13px] leading-6',
+                'flex min-w-0 max-w-full items-start gap-2 rounded-xl px-3 py-2.5 text-[13px] leading-6',
                 budgetHint.tone === 'over'
                   ? 'bg-destructive/10 text-destructive'
                   : 'bg-secondary text-muted-foreground',
               )}
             >
               <Info className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.8} />
-              <span>{budgetHint.text}</span>
+              <span className="min-w-0 break-words">{budgetHint.text}</span>
             </div>
           )}
 
           {type === 'income' && !hasIncome && !transaction && (
-            <div className="flex items-start gap-2 rounded-xl bg-secondary px-3 py-2.5 text-[13px] leading-6 text-muted-foreground">
+            <div className="flex min-w-0 max-w-full items-start gap-2 rounded-xl bg-secondary px-3 py-2.5 text-[13px] leading-6 text-muted-foreground">
               <Wallet className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.8} />
-              <span>أول دخل هذا الشهر — بعد إضافته سنحسب لك نسبة التوفير تلقائيًا.</span>
+              <span className="min-w-0 break-words">أول دخل هذا الشهر — بعد إضافته سنحسب لك نسبة التوفير تلقائيًا.</span>
             </div>
           )}
         </div>
 
-        <div className="sticky bottom-0 flex gap-2 border-t border-border bg-card px-5 py-4">
-          <Button onClick={submit} className="h-11 flex-1 gap-2 rounded-xl font-semibold">
-            <Check className="h-4 w-4" strokeWidth={2.2} />
+        <div className="sticky bottom-0 -mx-4 -mb-4 flex min-w-0 max-w-full gap-2 border-t border-border bg-card px-4 py-4 sm:-mx-6 sm:-mb-6 sm:px-6">
+          <Button onClick={submit} className="h-11 min-w-0 flex-1 gap-2 rounded-xl font-semibold">
+            <Check className="h-4 w-4 shrink-0" strokeWidth={2.2} />
             {transaction ? 'حفظ التعديل' : 'حفظ الحركة'}
           </Button>
           <Button
             variant="ghost"
             onClick={() => onOpenChange(false)}
-            className="h-11 rounded-xl px-4 text-muted-foreground"
+            className="h-11 shrink-0 rounded-xl px-4 text-muted-foreground"
           >
             إلغاء
           </Button>
