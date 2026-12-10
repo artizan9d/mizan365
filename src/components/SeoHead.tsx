@@ -1,7 +1,10 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useI18n, type MessageKey } from '@/i18n';
-import type { Lang } from '@/i18n/locales';
+import { LANGS, type Lang } from '@/i18n/locales';
+
+/** Canonical production origin used for canonical/hreflang links. */
+const SITE = 'https://mizan365.com';
 
 /** Route path → translation key of its page title. */
 const PAGE_KEYS: Record<string, MessageKey> = {
@@ -43,9 +46,30 @@ function setMeta(attr: 'name' | 'property', key: string, content: string): void 
   tag.setAttribute('content', content);
 }
 
+function setLink(rel: string, hreflang: string | null, href: string): void {
+  const selector = hreflang
+    ? `link[rel="${rel}"][hreflang="${hreflang}"]`
+    : `link[rel="${rel}"]`;
+  let tag = document.head.querySelector<HTMLLinkElement>(selector);
+  if (!tag) {
+    tag = document.createElement('link');
+    tag.rel = rel;
+    if (hreflang) tag.hreflang = hreflang;
+    document.head.appendChild(tag);
+  }
+  tag.href = href;
+}
+
+/** Absolute URL of the current path in the given language (Arabic stays clean). */
+function localizedHref(pathname: string, lang: Lang): string {
+  const base = `${SITE}${pathname === '/' ? '/' : pathname}`;
+  return lang === 'ar' ? base : `${base}?lang=${encodeURIComponent(lang)}`;
+}
+
 /**
- * Keeps <title>, description/keywords, Open Graph and Twitter tags, plus the
- * <html lang="…" dir="…"> attributes in sync with the active language and route.
+ * Keeps <title>, description/keywords, Open Graph and Twitter tags, the
+ * canonical + hreflang links, and the <html lang="…" dir="…"> attributes in
+ * sync with the active language and route.
  */
 export function SeoHead() {
   const { lang, dir, t } = useI18n();
@@ -70,6 +94,12 @@ export function SeoHead() {
     setMeta('name', 'twitter:description', description);
     document.documentElement.lang = lang;
     document.documentElement.dir = dir;
+
+    // Canonical points at the active language; every locale gets an alternate,
+    // and x-default always resolves to the clean Arabic URL.
+    setLink('canonical', null, localizedHref(pathname, lang));
+    LANGS.forEach(({ code }) => setLink('alternate', code, localizedHref(pathname, code)));
+    setLink('alternate', 'x-default', localizedHref(pathname, 'ar'));
   }, [lang, dir, pathname, t]);
 
   return null;

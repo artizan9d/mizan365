@@ -71,8 +71,28 @@ function readStoredLang(): Lang {
   }
 }
 
+/** Read a supported ?lang= value from the current URL, when present. */
+function readUrlLang(): Lang | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const value = new URLSearchParams(window.location.search).get('lang');
+    return isSupportedLang(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Language for the first render: an explicit ?lang= link wins, then the stored
+ * choice, then Arabic. The resolved value is written back to localStorage by
+ * the provider so later visits keep the same language.
+ */
+function readInitialLang(): Lang {
+  return readUrlLang() ?? readStoredLang();
+}
+
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>(readStoredLang);
+  const [lang, setLangState] = useState<Lang>(readInitialLang);
   const dir = dirFor(lang);
   activeLang = lang;
 
@@ -162,7 +182,7 @@ export function useI18n(): I18nValue {
 }
 
 /** Language currently applied to the document, usable outside React. */
-let activeLang: Lang = readStoredLang();
+let activeLang: Lang = readInitialLang();
 
 export function getActiveLang(): Lang {
   return activeLang;

@@ -4,7 +4,6 @@ import fs from 'node:fs';
 import path from 'path';
 import { viteSourceLocator } from '@metagptx/vite-plugin-source-locator';
 import { atoms } from '@metagptx/web-sdk/plugins';
-import Sitemap from 'vite-plugin-sitemap';
 
 process.env.VITE_APP_TITLE ??= process.env.OVERVIEW_TITLE ?? 'shadcnui';
 process.env.VITE_APP_DESCRIPTION ??= process.env.OVERVIEW_DESCRIPTION ?? 'Atoms Generated Project';
@@ -34,11 +33,6 @@ export default defineConfig(({ command }) => {
       react(),
       atoms(),
       ensureBuildOutDir(),
-      Sitemap({
-        hostname: 'https://atoms.template.com',
-        readable: true,
-        generateRobotsTxt: true,
-      }),
     ],
     resolve: {
       alias: {
