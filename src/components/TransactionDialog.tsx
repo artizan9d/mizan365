@@ -19,6 +19,7 @@ import { CategoryFormDialog } from '@/components/CategoryFormDialog';
 import { cn } from '@/lib/utils';
 import { useLedger } from '@/state/LedgerContext';
 import { categoryIcon } from '@/lib/icons';
+import { useI18n } from '@/i18n';
 import {
   CURRENCIES,
   monthKeyOf,
@@ -45,6 +46,7 @@ export function TransactionDialog({
   defaultAccountId,
   onOpenChange,
 }: Props) {
+  const { t, formatCurrency } = useI18n();
   const { data, addTransaction, updateTransaction } = useLedger();
   const { currency } = data.settings;
   const location = useLocation();
@@ -112,27 +114,32 @@ export function TransactionDialog({
     );
     const nextTotal = already + resolveAmount(amount);
     const remaining = category.budget - nextTotal;
-    const symbol = CURRENCIES[currency].symbol;
     if (remaining < 0) {
       return {
         tone: 'over' as const,
-        text: `تتجاوز ميزانية «${category.name}» بـ ${Math.abs(remaining).toLocaleString('en-US')} ${symbol}.`,
+        text: t('common.budgetOverHint', {
+          category: category.name,
+          amount: formatCurrency(Math.abs(remaining), currency),
+        }),
       };
     }
     return {
       tone: 'safe' as const,
-      text: `يتبقى ${remaining.toLocaleString('en-US')} ${symbol} من ميزانية «${category.name}» هذا الشهر.`,
+      text: t('common.budgetLeftHint', {
+        amount: formatCurrency(remaining, currency),
+        category: category.name,
+      }),
     };
-  }, [amount, categoryId, currency, data.categories, data.transactions, date, transaction, type]);
+  }, [amount, categoryId, currency, data.categories, data.transactions, date, transaction, type, t, formatCurrency]);
 
   const submit = () => {
     const parsed = resolveAmount(amount);
     if (parsed <= 0) {
-      setError('أدخل مبلغًا أكبر من صفر');
+      setError(t('common.enterPositiveAmount'));
       return;
     }
     if (!categoryId) {
-      setError('اختر فئة للحركة');
+      setError(t('common.chooseCategory'));
       return;
     }
     const payload = {
@@ -145,10 +152,10 @@ export function TransactionDialog({
     };
     if (transaction) {
       updateTransaction(transaction.id, payload);
-      toast.success('تم تحديث الحركة');
+      toast.success(t('common.txUpdated'));
     } else {
       addTransaction(payload);
-      toast.success(type === 'expense' ? 'تم تسجيل المصروف' : 'تم تسجيل الدخل');
+      toast.success(type === 'expense' ? t('common.expenseSaved') : t('common.incomeSaved'));
     }
     onOpenChange(false);
   };
@@ -164,10 +171,14 @@ export function TransactionDialog({
         <div className="-mx-4 -mt-4 border-b border-border px-4 py-4 sm:-mx-6 sm:-mt-6 sm:px-6 sm:py-5">
           <DialogHeader className="text-start">
             <DialogTitle className="text-lg font-semibold">
-              {transaction ? 'تعديل الحركة' : type === 'expense' ? 'أضف مصروفًا' : 'أضف دخلًا'}
+              {transaction
+                ? t('common.editMovement')
+                : type === 'expense'
+                  ? t('common.addExpense')
+                  : t('common.addIncome')}
             </DialogTitle>
             <DialogDescription className="text-[13px]">
-              المبلغ والفئة والحساب — والباقي نحسبه نحن.
+              {t('common.txDialogDesc')}
             </DialogDescription>
           </DialogHeader>
         </div>
@@ -189,14 +200,14 @@ export function TransactionDialog({
                     : 'text-muted-foreground hover:text-foreground',
                 )}
               >
-                {value === 'expense' ? 'مصروف' : 'دخل'}
+                {value === 'expense' ? t('common.expense') : t('common.income')}
               </button>
             ))}
           </div>
 
           <div className="min-w-0 max-w-full space-y-2">
             <Label htmlFor="tx-amount" className="text-[13px] font-medium text-muted-foreground">
-              المبلغ
+              {t('common.amount')}
             </Label>
             <AmountInput
               id="tx-amount"
@@ -209,21 +220,23 @@ export function TransactionDialog({
               placeholder="0.00"
               suffix={CURRENCIES[currency].symbol}
               invalid={Boolean(error) && resolveAmount(amount) <= 0}
-              aria-label="المبلغ"
+              aria-label={t('common.amount')}
             />
             {error && <p className="text-[13px] text-destructive">{error}</p>}
           </div>
 
           <div className="min-w-0 max-w-full space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="block text-[13px] font-medium text-muted-foreground">الفئة</span>
+              <span className="block text-[13px] font-medium text-muted-foreground">
+                {t('common.category')}
+              </span>
               <button
                 type="button"
                 onClick={() => setCategoryDialogOpen(true)}
                 className="flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-medium text-primary transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Plus className="h-3.5 w-3.5" strokeWidth={2.4} />
-                فئة جديدة
+                {t('common.newCategory')}
               </button>
             </div>
             <div className="flex min-w-0 max-w-full flex-wrap gap-2">
@@ -260,7 +273,7 @@ export function TransactionDialog({
 
           <div className="min-w-0 max-w-full space-y-2">
             <span className="block text-[13px] font-medium text-muted-foreground">
-              {type === 'income' ? 'إلى أي حساب؟' : 'من أي حساب؟'}
+              {type === 'income' ? t('common.toWhichAccount') : t('common.fromWhichAccount')}
             </span>
             <div className="grid min-w-0 max-w-full grid-cols-2 gap-2">
               {data.accounts.map((account) => (
@@ -285,7 +298,7 @@ export function TransactionDialog({
 
           <div className="min-w-0 max-w-full space-y-2">
             <Label htmlFor="tx-date" className="text-[13px] font-medium text-muted-foreground">
-              التاريخ
+              {t('common.date')}
             </Label>
             <div className="relative min-w-0 max-w-full">
               <CalendarDays className="pointer-events-none absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -302,13 +315,17 @@ export function TransactionDialog({
 
           <div className="min-w-0 max-w-full space-y-2">
             <Label htmlFor="tx-note" className="text-[13px] font-medium text-muted-foreground">
-              {type === 'expense' ? 'وصف المصروف' : 'وصف الإيراد'}
+              {type === 'expense' ? t('common.expenseNote') : t('common.incomeNote')}
             </Label>
             <Textarea
               id="tx-note"
               value={note}
               onChange={(event) => setNote(event.target.value)}
-              placeholder={type === 'expense' ? 'مثال: بقالة الأسبوع' : 'مثال: راتب شهر ديسمبر'}
+              placeholder={
+                type === 'expense'
+                  ? t('common.expenseNotePlaceholder')
+                  : t('common.incomeNotePlaceholder')
+              }
               rows={2}
               className="resize-none rounded-xl bg-card text-sm"
             />
@@ -331,7 +348,7 @@ export function TransactionDialog({
           {type === 'income' && !hasIncome && !transaction && (
             <div className="flex min-w-0 max-w-full items-start gap-2 rounded-xl bg-secondary px-3 py-2.5 text-[13px] leading-6 text-muted-foreground">
               <Wallet className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.8} />
-              <span className="min-w-0 break-words">أول دخل هذا الشهر — بعد إضافته سنحسب لك نسبة التوفير تلقائيًا.</span>
+              <span className="min-w-0 break-words">{t('common.firstIncomeHint')}</span>
             </div>
           )}
         </div>
@@ -339,14 +356,14 @@ export function TransactionDialog({
         <div className="sticky bottom-0 -mx-4 -mb-4 flex min-w-0 max-w-full gap-2 border-t border-border bg-card px-4 py-4 sm:-mx-6 sm:-mb-6 sm:px-6">
           <Button onClick={submit} className="h-11 min-w-0 flex-1 gap-2 rounded-xl font-semibold">
             <Check className="h-4 w-4 shrink-0" strokeWidth={2.2} />
-            {transaction ? 'حفظ التعديل' : 'حفظ الحركة'}
+            {transaction ? t('common.saveEdit') : t('common.saveMovement')}
           </Button>
           <Button
             variant="ghost"
             onClick={() => onOpenChange(false)}
             className="h-11 shrink-0 rounded-xl px-4 text-muted-foreground"
           >
-            إلغاء
+            {t('common.cancel')}
           </Button>
         </div>
       </DialogContent>

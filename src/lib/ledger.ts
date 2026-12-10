@@ -1,3 +1,5 @@
+import { getActiveLang, translate } from '@/i18n';
+
 export type TxType = 'income' | 'expense';
 export type PaymentMethod = 'cash' | 'card' | 'wallet';
 export type AccountKind = 'bank' | 'cash' | 'wallet' | 'savings';
@@ -123,27 +125,27 @@ export interface LedgerData {
   debts: Debt[];
 }
 
-export const CURRENCIES: Record<CurrencyCode, { label: string; symbol: string }> = {
-  EGP: { label: 'جنيه مصري', symbol: 'ج.م' },
-  SAR: { label: 'ريال سعودي', symbol: 'ر.س' },
-  AED: { label: 'درهم إماراتي', symbol: 'د.إ' },
-  KWD: { label: 'دينار كويتي', symbol: 'د.ك' },
-  QAR: { label: 'ريال قطري', symbol: 'ر.ق' },
-  BHD: { label: 'دينار بحريني', symbol: 'د.ب' },
-  OMR: { label: 'ريال عماني', symbol: 'ر.ع' },
-  JOD: { label: 'دينار أردني', symbol: 'د.أ' },
-  MAD: { label: 'درهم مغربي', symbol: 'د.م' },
-  TND: { label: 'دينار تونسي', symbol: 'د.ت' },
-  DZD: { label: 'دينار جزائري', symbol: 'د.ج' },
-  LYD: { label: 'دينار ليبي', symbol: 'د.ل' },
-  SDG: { label: 'جنيه سوداني', symbol: 'ج.س' },
-  SYP: { label: 'ليرة سورية', symbol: 'ل.س' },
-  LBP: { label: 'ليرة لبنانية', symbol: 'ل.ل' },
-  IQD: { label: 'دينار عراقي', symbol: 'د.ع' },
-  YER: { label: 'ريال يمني', symbol: 'ر.ي' },
-  USD: { label: 'دولار أمريكي', symbol: '$' },
-  BRL: { label: 'ريال برازيلي', symbol: 'R$' },
-  EUR: { label: 'يورو', symbol: '€' },
+export const CURRENCIES: Record<CurrencyCode, { readonly label: string; symbol: string }> = {
+  EGP: { get label() { return translate('ledger.currency.EGP'); }, symbol: 'ج.م' },
+  SAR: { get label() { return translate('ledger.currency.SAR'); }, symbol: 'ر.س' },
+  AED: { get label() { return translate('ledger.currency.AED'); }, symbol: 'د.إ' },
+  KWD: { get label() { return translate('ledger.currency.KWD'); }, symbol: 'د.ك' },
+  QAR: { get label() { return translate('ledger.currency.QAR'); }, symbol: 'ر.ق' },
+  BHD: { get label() { return translate('ledger.currency.BHD'); }, symbol: 'د.ب' },
+  OMR: { get label() { return translate('ledger.currency.OMR'); }, symbol: 'ر.ع' },
+  JOD: { get label() { return translate('ledger.currency.JOD'); }, symbol: 'د.أ' },
+  MAD: { get label() { return translate('ledger.currency.MAD'); }, symbol: 'د.م' },
+  TND: { get label() { return translate('ledger.currency.TND'); }, symbol: 'د.ت' },
+  DZD: { get label() { return translate('ledger.currency.DZD'); }, symbol: 'د.ج' },
+  LYD: { get label() { return translate('ledger.currency.LYD'); }, symbol: 'د.ل' },
+  SDG: { get label() { return translate('ledger.currency.SDG'); }, symbol: 'ج.س' },
+  SYP: { get label() { return translate('ledger.currency.SYP'); }, symbol: 'ل.س' },
+  LBP: { get label() { return translate('ledger.currency.LBP'); }, symbol: 'ل.ل' },
+  IQD: { get label() { return translate('ledger.currency.IQD'); }, symbol: 'د.ع' },
+  YER: { get label() { return translate('ledger.currency.YER'); }, symbol: 'ر.ي' },
+  USD: { get label() { return translate('ledger.currency.USD'); }, symbol: '$' },
+  BRL: { get label() { return translate('ledger.currency.BRL'); }, symbol: 'R$' },
+  EUR: { get label() { return translate('ledger.currency.EUR'); }, symbol: '€' },
 };
 
 export const CURRENCY_ORDER: CurrencyCode[] = [
@@ -262,42 +264,49 @@ export function detectCurrency(): CurrencyCode {
 }
 
 export const PAYMENT_LABELS: Record<PaymentMethod, string> = {
-  cash: 'نقدًا',
-  card: 'بطاقة',
-  wallet: 'محفظة إلكترونية',
+  get cash() {
+    return translate('ledger.payment.cash');
+  },
+  get card() {
+    return translate('ledger.payment.card');
+  },
+  get wallet() {
+    return translate('ledger.payment.wallet');
+  },
 };
 
 export const ACCOUNT_LABELS: Record<AccountKind, string> = {
-  bank: 'حساب بنكي',
-  cash: 'نقدي',
-  wallet: 'محفظة إلكترونية',
-  savings: 'مدخرات',
+  get bank() {
+    return translate('ledger.accountKind.bank');
+  },
+  get cash() {
+    return translate('ledger.accountKind.cash');
+  },
+  get wallet() {
+    return translate('ledger.accountKind.wallet');
+  },
+  get savings() {
+    return translate('ledger.accountKind.savings');
+  },
 };
 
 export const DEBT_KIND_LABELS: Record<DebtKind, string> = {
-  debt: 'دين',
-  loan: 'قرض',
-  advance: 'سلفة',
-  agreement: 'اتفاق',
-  other: 'أخرى',
+  get debt() {
+    return translate('ledger.debtKind.debt');
+  },
+  get loan() {
+    return translate('ledger.debtKind.loan');
+  },
+  get advance() {
+    return translate('ledger.debtKind.advance');
+  },
+  get agreement() {
+    return translate('ledger.debtKind.agreement');
+  },
+  get other() {
+    return translate('ledger.debtKind.other');
+  },
 };
-
-export const AR_MONTHS = [
-  'يناير',
-  'فبراير',
-  'مارس',
-  'أبريل',
-  'مايو',
-  'يونيو',
-  'يوليو',
-  'أغسطس',
-  'سبتمبر',
-  'أكتوبر',
-  'نوفمبر',
-  'ديسمبر',
-];
-
-const AR_WEEKDAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 
 const PAD = (n: number) => String(n).padStart(2, '0');
 
@@ -316,7 +325,14 @@ export function monthKeyOf(date: string | Date): string {
 
 export function monthLabel(key: string): string {
   const [year, month] = key.split('-').map(Number);
-  return `${AR_MONTHS[month - 1]} ${year}`;
+  try {
+    return new Intl.DateTimeFormat(getActiveLang(), {
+      month: 'long',
+      year: 'numeric',
+    }).format(new Date(year, month - 1, 1));
+  } catch {
+    return key;
+  }
 }
 
 export function shiftMonth(key: string, delta: number): string {
@@ -338,17 +354,30 @@ export function daysInMonth(key: string): number {
 
 export function dayLabel(iso: string): string {
   const today = todayIso();
-  if (iso === today) return 'اليوم';
+  if (iso === today) return translate('common.today');
   const yesterday = new Date();
   yesterday.setDate(yesterday.getDate() - 1);
-  if (iso === toIso(yesterday)) return 'أمس';
-  const d = new Date(`${iso}T12:00:00`);
-  return `${AR_WEEKDAYS[d.getDay()]} ${d.getDate()} ${AR_MONTHS[d.getMonth()]}`;
+  if (iso === toIso(yesterday)) return translate('common.yesterday');
+  try {
+    return new Intl.DateTimeFormat(getActiveLang(), {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+    }).format(new Date(`${iso}T12:00:00`));
+  } catch {
+    return iso;
+  }
 }
 
 export function shortDate(iso: string): string {
-  const d = new Date(`${iso}T12:00:00`);
-  return `${d.getDate()} ${AR_MONTHS[d.getMonth()]}`;
+  try {
+    return new Intl.DateTimeFormat(getActiveLang(), {
+      day: 'numeric',
+      month: 'short',
+    }).format(new Date(`${iso}T12:00:00`));
+  } catch {
+    return iso;
+  }
 }
 
 export function formatNumber(value: number, decimals = false): string {
@@ -386,26 +415,28 @@ export function percentileTone(ratio: number): 'safe' | 'warn' | 'over' {
 }
 
 export const DEFAULT_CATEGORIES: Category[] = [
-  { id: 'cat_food', name: 'طعام وشرب', type: 'expense', icon: 'utensils', color: '#C2563C', budget: 6000 },
-  { id: 'cat_transport', name: 'مواصلات', type: 'expense', icon: 'bus', color: '#3E6F8E', budget: 1800 },
-  { id: 'cat_home', name: 'سكن وإيجار', type: 'expense', icon: 'home', color: '#145043', budget: 4500 },
-  { id: 'cat_bills', name: 'فواتير ومرافق', type: 'expense', icon: 'receipt', color: '#C08A2E', budget: 2200 },
-  { id: 'cat_telecom', name: 'اتصالات وإنترنت', type: 'expense', icon: 'wifi', color: '#2C7A8C', budget: 900 },
-  { id: 'cat_health', name: 'صحة', type: 'expense', icon: 'heart', color: '#B2483A', budget: 1000 },
-  { id: 'cat_education', name: 'تعليم', type: 'expense', icon: 'graduation', color: '#4A7C59', budget: null },
-  { id: 'cat_loans', name: 'أقساط وقروض', type: 'expense', icon: 'landmark', color: '#4A5D8A', budget: null },
-  { id: 'cat_fun', name: 'ترفيه وخروج', type: 'expense', icon: 'popcorn', color: '#8A5A9B', budget: 1200 },
-  { id: 'cat_clothes', name: 'ملابس', type: 'expense', icon: 'shirt', color: '#A9713F', budget: 800 },
-  { id: 'cat_gifts', name: 'هدايا وصدقات', type: 'expense', icon: 'gift', color: '#2F7D5F', budget: 500 },
-  { id: 'cat_other', name: 'أخرى', type: 'expense', icon: 'dots', color: '#6B7A75', budget: 700 },
-  { id: 'cat_salary', name: 'راتب', type: 'income', icon: 'wallet', color: '#145043', budget: null },
-  { id: 'cat_freelance', name: 'عمل حر', type: 'income', icon: 'laptop', color: '#3E6F8E', budget: null },
-  { id: 'cat_extra', name: 'دخل إضافي', type: 'income', icon: 'trending', color: '#2F7D5F', budget: null },
+  { id: 'cat_food', get name() { return translate('ledger.category.food'); }, type: 'expense', icon: 'utensils', color: '#C2563C', budget: 6000 },
+  { id: 'cat_transport', get name() { return translate('ledger.category.transport'); }, type: 'expense', icon: 'bus', color: '#3E6F8E', budget: 1800 },
+  { id: 'cat_home', get name() { return translate('ledger.category.home'); }, type: 'expense', icon: 'home', color: '#145043', budget: 4500 },
+  { id: 'cat_bills', get name() { return translate('ledger.category.bills'); }, type: 'expense', icon: 'receipt', color: '#C08A2E', budget: 2200 },
+  { id: 'cat_telecom', get name() { return translate('ledger.category.telecom'); }, type: 'expense', icon: 'wifi', color: '#2C7A8C', budget: 900 },
+  { id: 'cat_health', get name() { return translate('ledger.category.health'); }, type: 'expense', icon: 'heart', color: '#B2483A', budget: 1000 },
+  { id: 'cat_education', get name() { return translate('ledger.category.education'); }, type: 'expense', icon: 'graduation', color: '#4A7C59', budget: null },
+  { id: 'cat_loans', get name() { return translate('ledger.category.loans'); }, type: 'expense', icon: 'landmark', color: '#4A5D8A', budget: null },
+  { id: 'cat_fun', get name() { return translate('ledger.category.fun'); }, type: 'expense', icon: 'popcorn', color: '#8A5A9B', budget: 1200 },
+  { id: 'cat_clothes', get name() { return translate('ledger.category.clothes'); }, type: 'expense', icon: 'shirt', color: '#A9713F', budget: 800 },
+  { id: 'cat_gifts', get name() { return translate('ledger.category.gifts'); }, type: 'expense', icon: 'gift', color: '#2F7D5F', budget: 500 },
+  { id: 'cat_other', get name() { return translate('ledger.category.other'); }, type: 'expense', icon: 'dots', color: '#6B7A75', budget: 700 },
+  { id: 'cat_salary', get name() { return translate('ledger.category.salary'); }, type: 'income', icon: 'wallet', color: '#145043', budget: null },
+  { id: 'cat_freelance', get name() { return translate('ledger.category.freelance'); }, type: 'income', icon: 'laptop', color: '#3E6F8E', budget: null },
+  { id: 'cat_extra', get name() { return translate('ledger.category.extra'); }, type: 'income', icon: 'trending', color: '#2F7D5F', budget: null },
 ];
+
+export const DEFAULT_CATEGORY_IDS = DEFAULT_CATEGORIES.map((category) => category.id);
 
 /**
  * Income category used for automatic opening-balance movements: prefers the
- * default «دخل إضافي», then falls back to the first income category available.
+ * default extra-income category, then falls back to the first income category.
  */
 export function openingIncomeCategoryId(categories: Category[]): string | null {
   return (
@@ -418,24 +449,34 @@ export function openingIncomeCategoryId(categories: Category[]): string | null {
 export const DEFAULT_ACCOUNTS: Account[] = [
   {
     id: 'acc_cash',
-    name: 'نقدي',
+    get name() {
+      return translate('ledger.defaultAccount.cashName');
+    },
     kind: 'cash',
     openingBalance: 0,
     color: '#145043',
-    note: 'المصروف اليومي',
+    get note() {
+      return translate('ledger.defaultAccount.cashNote');
+    },
   },
   {
     id: 'acc_bank',
-    name: 'الحساب البنكي',
+    get name() {
+      return translate('ledger.defaultAccount.bankName');
+    },
     kind: 'bank',
     openingBalance: 0,
     color: '#3E6F8E',
-    note: 'الراتب والأقساط',
+    get note() {
+      return translate('ledger.defaultAccount.bankNote');
+    },
   },
 ];
 
 export const DEFAULT_SETTINGS: Settings = {
-  appName: 'ميزان',
+  get appName() {
+    return translate('common.appDefaultName');
+  },
   ownerName: '',
   currency: 'EGP',
   hasDemoData: false,

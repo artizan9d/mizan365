@@ -1,6 +1,7 @@
 import { ArrowDownRight, ArrowUpRight, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { CURRENCIES, formatMoney, formatNumber, type CurrencyCode } from '@/lib/ledger';
+import { useI18n } from '@/i18n';
+import { CURRENCIES, type CurrencyCode } from '@/lib/ledger';
 import type { MonthSummary } from '@/lib/calc';
 
 interface MonthCompareProps {
@@ -15,6 +16,7 @@ function change(current: number, previous: number): number | null {
 }
 
 export function MonthCompare({ summary, previous, currency }: MonthCompareProps) {
+  const { t, formatCurrency } = useI18n();
   const expenseChange = change(summary.expense, previous.expense);
   const incomeChange = change(summary.income, previous.income);
   const diff = summary.balance - previous.balance;
@@ -22,26 +24,26 @@ export function MonthCompare({ summary, previous, currency }: MonthCompareProps)
   return (
     <section className="rounded-2xl border border-border bg-card p-5">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-[15px] font-semibold text-foreground">مقارنة بالشهر الماضي</h2>
+        <h2 className="text-[15px] font-semibold text-foreground">{t('common.compareLastMonth')}</h2>
         <Sparkles className="h-4 w-4 text-muted-foreground" strokeWidth={1.8} />
       </div>
 
       <div className="mt-4 space-y-3">
         <CompareRow
-          label="المصروف"
-          value={formatMoney(summary.expense, currency)}
+          label={t('common.expense')}
+          value={formatCurrency(summary.expense, currency)}
           change={expenseChange}
           invert
         />
         <CompareRow
-          label="الدخل"
-          value={formatMoney(summary.income, currency)}
+          label={t('common.income')}
+          value={formatCurrency(summary.income, currency)}
           change={incomeChange}
         />
         <div className="border-t border-border pt-3">
           <CompareRow
-            label="الفرق في الرصيد"
-            value={formatMoney(diff, currency, { sign: true })}
+            label={t('common.balanceDiff')}
+            value={formatCurrency(diff, currency)}
             change={null}
             tone={diff >= 0 ? 'good' : 'bad'}
           />
@@ -67,6 +69,7 @@ function CompareRow({
   const positive = ratio !== null ? (invert ? ratio <= 0 : ratio >= 0) : tone === 'good';
   const showBadge = ratio !== null || tone !== undefined;
   const Icon = positive ? ArrowDownRight : ArrowUpRight;
+  const { formatNumber } = useI18n();
 
   return (
     <div className="flex items-center justify-between gap-2">
@@ -83,7 +86,12 @@ function CompareRow({
             )}
           >
             <Icon className="h-3 w-3" strokeWidth={2.2} />
-            {ratio !== null ? `${formatNumber(Math.abs(ratio * 100))}٪` : '—'}
+            {ratio !== null
+              ? formatNumber(Math.abs(ratio), {
+                  style: 'percent',
+                  maximumFractionDigits: 0,
+                })
+              : '—'}
           </span>
         )}
       </div>
@@ -100,10 +108,11 @@ export function DailyAverage({
   noSpend: number;
   currency: CurrencyCode;
 }) {
+  const { t, formatNumber } = useI18n();
   return (
     <section className="grid grid-cols-2 gap-3">
       <div className="rounded-2xl border border-border bg-card p-4">
-        <p className="text-[12px] text-muted-foreground">متوسط المصروف اليومي</p>
+        <p className="text-[12px] text-muted-foreground">{t('common.dailyAvgExpense')}</p>
         <p className="num mt-1.5 text-[19px] font-semibold text-foreground">
           {formatNumber(average)}
           <span className="ms-1 text-[11px] font-normal text-muted-foreground">
@@ -112,10 +121,12 @@ export function DailyAverage({
         </p>
       </div>
       <div className="rounded-2xl border border-border bg-card p-4">
-        <p className="text-[12px] text-muted-foreground">أيام بدون صرف</p>
+        <p className="text-[12px] text-muted-foreground">{t('common.noSpendDays')}</p>
         <p className="num mt-1.5 text-[19px] font-semibold text-foreground">
-          {noSpend}
-          <span className="ms-1 text-[11px] font-normal text-muted-foreground">يوم</span>
+          {formatNumber(noSpend)}
+          <span className="ms-1 text-[11px] font-normal text-muted-foreground">
+            {t('common.dayUnit')}
+          </span>
         </p>
       </div>
     </section>

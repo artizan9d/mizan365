@@ -7,9 +7,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import { categoryIcon } from '@/lib/icons';
+import { useI18n } from '@/i18n';
 import {
-  formatMoney,
-  shortDate,
   type Account,
   type Category,
   type CurrencyCode,
@@ -37,6 +36,7 @@ export function TransactionRow({
   onShare,
   showDate = false,
 }: Props) {
+  const { t, formatCurrency, formatDate } = useI18n();
   const Icon = categoryIcon(category?.icon ?? 'dots');
   const isIncome = transaction.type === 'income';
   const color = category?.color ?? '#6B7A75';
@@ -53,10 +53,10 @@ export function TransactionRow({
 
       <div className="min-w-0 flex-1">
         <p className="truncate text-[15px] font-medium text-foreground">
-          {transaction.note || category?.name || 'حركة'}
+          {transaction.note || category?.name || t('common.movement')}
         </p>
         <p className="mt-0.5 flex items-center gap-1.5 truncate text-[12px] text-muted-foreground">
-          <span>{category?.name ?? 'غير مصنّفة'}</span>
+          <span>{category?.name ?? t('common.uncategorized')}</span>
           {account && (
             <>
               <span aria-hidden>·</span>
@@ -66,7 +66,7 @@ export function TransactionRow({
           {showDate && (
             <>
               <span aria-hidden>·</span>
-              <span>{shortDate(transaction.date)}</span>
+              <span>{formatDate(new Date(`${transaction.date}T12:00:00`), { day: 'numeric', month: 'short' })}</span>
             </>
           )}
         </p>
@@ -79,14 +79,16 @@ export function TransactionRow({
         )}
       >
         {isIncome ? '+' : '−'}
-        {formatMoney(transaction.amount, currency)}
+        {formatCurrency(transaction.amount, currency)}
       </p>
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            aria-label={`خيارات ${transaction.note || category?.name || 'الحركة'}`}
+            aria-label={t('common.rowOptions', {
+              name: transaction.note || category?.name || t('common.movement'),
+            })}
             className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             <MoreHorizontal className="h-4 w-4" />
@@ -96,19 +98,19 @@ export function TransactionRow({
           {onShare && (
             <DropdownMenuItem onClick={onShare} className="gap-2">
               <ImageIcon className="h-4 w-4" strokeWidth={1.8} />
-              مشاركة كصورة
+              {t('common.shareAsImage')}
             </DropdownMenuItem>
           )}
           <DropdownMenuItem onClick={onEdit} className="gap-2">
             <Pencil className="h-4 w-4" strokeWidth={1.8} />
-            تعديل
+            {t('common.edit')}
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={onDelete}
             className="gap-2 text-destructive focus:text-destructive"
           >
             <Trash2 className="h-4 w-4" strokeWidth={1.8} />
-            حذف
+            {t('common.delete')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

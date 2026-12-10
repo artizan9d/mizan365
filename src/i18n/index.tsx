@@ -74,10 +74,12 @@ function readStoredLang(): Lang {
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(readStoredLang);
   const dir = dirFor(lang);
+  activeLang = lang;
 
   // Apply direction + language to <html> before paint so switching (and a
   // reload with a stored non-Arabic language) never flashes the wrong layout.
   useLayoutEffect(() => {
+    activeLang = lang;
     const root = document.documentElement;
     root.lang = lang;
     root.dir = dir;
@@ -157,6 +159,25 @@ export function useI18n(): I18nValue {
   const ctx = useContext(I18nContext);
   if (!ctx) throw new Error('useI18n must be used inside I18nProvider');
   return ctx;
+}
+
+/** Language currently applied to the document, usable outside React. */
+let activeLang: Lang = readStoredLang();
+
+export function getActiveLang(): Lang {
+  return activeLang;
+}
+
+/**
+ * Translate outside React (data seeding, legacy helpers). Follows the active
+ * language and falls back to Arabic for missing keys.
+ */
+export function translate(key: MessageKey, params?: TranslateParams): string {
+  const template = MESSAGES[activeLang]?.[key] ?? ar[key] ?? String(key);
+  if (!params) return template;
+  return template.replace(/\{(\w+)\}/g, (match, name: string) =>
+    params[name] !== undefined ? String(params[name]) : match,
+  );
 }
 
 export { LANGS };

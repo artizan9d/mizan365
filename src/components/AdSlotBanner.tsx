@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/i18n';
 import { platformApi, type AdSlot } from '@/lib/platform';
 
 /** True when today falls inside the optional start/end window. */
@@ -27,6 +28,7 @@ export function AdSlotBanner({
   placement: string;
   className?: string;
 }) {
+  const { t } = useI18n();
   const [slot, setSlot] = useState<AdSlot | null>(null);
 
   useEffect(() => {
@@ -68,7 +70,7 @@ export function AdSlotBanner({
         <a href={slot.link_url ?? undefined} target="_blank" rel="noreferrer noopener">
           <img
             src={slot.image_url ?? ''}
-            alt={slot.title ?? 'إعلان'}
+            alt={slot.title ?? t('common.ad')}
             loading="lazy"
             className="w-full rounded-xl object-cover"
           />
@@ -83,7 +85,7 @@ export function AdSlotBanner({
           rel="noreferrer noopener"
           className="inline-block text-[12.5px] font-medium text-primary underline underline-offset-4"
         >
-          معرفة المزيد
+          {t('common.learnMore')}
         </a>
       )}
     </div>
@@ -95,10 +97,10 @@ export function AdSlotBanner({
         'rounded-2xl border border-dashed border-border bg-secondary/40 p-4',
         className,
       )}
-      aria-label="إعلان"
+      aria-label={t('common.ad')}
     >
       <p className="mb-2 text-[10.5px] font-medium uppercase tracking-wider text-muted-foreground">
-        إعلان
+        {t('common.ad')}
       </p>
       {body}
     </aside>

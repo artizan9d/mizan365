@@ -14,6 +14,7 @@ import {
   type Transfer,
 } from './ledger';
 import { dueDatesFor } from './recurring';
+import type { MessageKey } from '@/i18n';
 
 export interface MonthSummary {
   key: string;
@@ -117,38 +118,39 @@ export function spentByCategory(
 
 export interface Insight {
   tone: 'good' | 'warn' | 'neutral';
-  text: string;
+  key: MessageKey;
+  params?: Record<string, string | number>;
 }
 
-export function buildInsight(summary: MonthSummary, top: CategoryTotal | undefined): Insight {
+export function buildInsight(
+  summary: MonthSummary,
+  top: CategoryTotal | undefined,
+  percent: (ratio: number) => string,
+): Insight {
   if (summary.income === 0 && summary.expense === 0) {
-    return { tone: 'neutral', text: 'سجّل أول حركة هذا الشهر لتبدأ الصورة المالية في الظهور.' };
+    return { tone: 'neutral', key: 'ledger.insight.empty' };
   }
   if (summary.income === 0) {
-    return { tone: 'warn', text: 'لم تسجّل أي دخل هذا الشهر بعد، أضفه لتحسب نسبة التوفير بدقة.' };
+    return { tone: 'warn', key: 'ledger.insight.noIncome' };
   }
   if (summary.expense > summary.income) {
-    return {
-      tone: 'warn',
-      text: 'مصروفك تجاوز دخلك هذا الشهر. راجع أكبر فئة قبل نهايته.',
-    };
+    return { tone: 'warn', key: 'ledger.insight.overspent' };
   }
   if (top && top.budgetRatio && top.budgetRatio > 1) {
     return {
       tone: 'warn',
-      text: `تجاوزت ميزانية «${top.category.name}» بـ ${Math.round((top.budgetRatio - 1) * 100)}٪.`,
+      key: 'ledger.insight.budgetOver',
+      params: { category: top.category.name, percent: percent(top.budgetRatio - 1) },
     };
   }
   if (summary.savingRate >= 0.2) {
     return {
       tone: 'good',
-      text: `وفّرت ${Math.round(summary.savingRate * 100)}٪ من دخلك هذا الشهر — استمر.`,
+      key: 'ledger.insight.savingGood',
+      params: { percent: percent(summary.savingRate) },
     };
   }
-  return {
-    tone: 'neutral',
-    text: 'أنت داخل حدود دخلك. يمكنك تحسين التوفير بمتابعة الفئات الأكثر استهلاكًا.',
-  };
+  return { tone: 'neutral', key: 'ledger.insight.withinBudget' };
 }
 
 export function averageDailyExpense(transactions: Transaction[], key: string): number {

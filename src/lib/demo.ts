@@ -1,5 +1,4 @@
 import {
-  AR_MONTHS,
   DEFAULT_CATEGORIES,
   monthKeyOf,
   todayIso,
@@ -166,11 +165,6 @@ export function demoLedgerPayload() {
   });
 
   return { transactions: seeded, recurring };
-}
-
-export function demoMonthName(key: string): string {
-  const [, m] = key.split('-').map(Number);
-  return AR_MONTHS[m - 1] ?? key;
 }
 
 export function categoryName(categories: Category[], id: string): string {

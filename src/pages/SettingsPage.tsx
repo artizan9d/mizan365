@@ -311,7 +311,7 @@ export default function SettingsPage() {
 
         <Button
           onClick={() => {
-            updateSettings({ ownerName: name.trim(), appName: appName.trim() || 'ميزان' });
+            updateSettings({ ownerName: name.trim(), appName: appName.trim() || t('common.appDefaultName') });
             toast.success(t('settings.toast.profileSaved'));
           }}
           className="mt-5 h-11 rounded-xl px-5 text-sm font-semibold"
@@ -512,7 +512,7 @@ export default function SettingsPage() {
           resetAll();
           setConfirmReset(false);
           setName('');
-          setAppName('ميزان');
+          setAppName(t('common.appDefaultName'));
           toast.success(t('settings.toast.dataDeleted'));
         }}
       />

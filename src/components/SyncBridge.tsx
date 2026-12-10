@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLedger } from '@/state/LedgerContext';
+import { useI18n } from '@/i18n';
 import { backupLedger, isEmptyLedger, toSnapshot } from '@/lib/storage';
 import { fetchRemoteLedger, pushRemoteLedger, resetRemoteCache } from '@/lib/sync';
 
 const PUSH_DEBOUNCE_MS = 1400;
 
 export function SyncBridge() {
+  const { t } = useI18n();
   const { user, loading } = useAuth();
   const { data, ready, applyRemote } = useLedger();
   const [status, setStatus] = useState<'local' | 'syncing' | 'synced' | 'error'>('local');
@@ -51,7 +53,7 @@ export function SyncBridge() {
           }
           pushedAt.current = data.updatedAt;
           setStatus('synced');
-          toast.success('تم تفعيل المزامنة السحابية لهذا الحساب');
+          toast.success(t('common.syncEnabled'));
           return;
         }
 
@@ -67,7 +69,7 @@ export function SyncBridge() {
           backupLedger(data);
           applyRemote(remote);
           pushedAt.current = remote.updatedAt ?? null;
-          toast.success('تم تنزيل بياناتك من السحابة');
+          toast.success(t('common.syncDownloaded'));
         } else if (localEmpty && !remoteHasData.current) {
           pushedAt.current = data.updatedAt; // both sides empty — nothing to sync
         } else {
@@ -103,7 +105,7 @@ export function SyncBridge() {
         setStatus('synced');
       } catch {
         setStatus('error');
-        toast.error('تعذّر رفع التغييرات إلى السحابة');
+        toast.error(t('common.syncUploadFailed'));
       }
     }, PUSH_DEBOUNCE_MS);
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Download, Share, Sparkles, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { usePWAInstall } from '@/hooks/use-pwa-install';
+import { useI18n } from '@/i18n';
 
 const DISMISS_KEY = 'mizan.pwa.installPromptDismissedAt';
 const DISMISS_WINDOW_MS = 24 * 60 * 60 * 1000; // 24 hours
@@ -24,6 +25,7 @@ function wasDismissedRecently(): boolean {
  * standalone mode, and not again for 24h after being dismissed).
  */
 export function InstallPromptBanner() {
+  const { t } = useI18n();
   const { canInstall, isIOS, promptInstall } = usePWAInstall();
   const [delayPassed, setDelayPassed] = useState(false);
   const [dismissed, setDismissed] = useState(() => wasDismissedRecently());
@@ -59,7 +61,7 @@ export function InstallPromptBanner() {
         <div className="flex items-start gap-3">
           <img
             src="/favicon.svg?v=2"
-            alt="شعار ميزان"
+            alt={t('common.appLogoAlt')}
             width={44}
             height={44}
             className="h-11 w-11 shrink-0 rounded-xl"
@@ -67,22 +69,22 @@ export function InstallPromptBanner() {
           <div className="min-w-0 flex-1">
             <p className="flex items-center gap-1.5 text-[14px] font-semibold text-foreground">
               <Sparkles className="h-3.5 w-3.5 text-primary" strokeWidth={2} />
-              ثبّت تطبيق ميزان 365
+              {t('common.installBannerTitle')}
             </p>
             {showSteps ? (
               <p className="mt-1 text-[12px] leading-6 text-muted-foreground">
-                اضغط زر «مشاركة» في أسفل المتصفح، ثم اختر «إضافة إلى الشاشة الرئيسية».
+                {t('common.installBannerIosDesc')}
               </p>
             ) : (
               <p className="mt-1 text-[12px] leading-6 text-muted-foreground">
-                افتح دفترك المالي مباشرة من شاشتك الرئيسية
+                {t('common.installBannerBenefit')}
               </p>
             )}
           </div>
           <button
             type="button"
             onClick={dismiss}
-            aria-label="إغلاق"
+            aria-label={t('common.close')}
             className="-me-1 -mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           >
             <X className="h-4 w-4" strokeWidth={2} />
@@ -100,14 +102,14 @@ export function InstallPromptBanner() {
               ) : (
                 <Download className="h-4 w-4" strokeWidth={2} />
               )}
-              تثبيت الآن
+              {t('common.installNow')}
             </Button>
             <Button
               variant="ghost"
               onClick={dismiss}
               className="h-10 rounded-xl px-3 text-[13px] font-medium text-muted-foreground"
             >
-              لاحقاً
+              {t('common.later')}
             </Button>
           </div>
         )}

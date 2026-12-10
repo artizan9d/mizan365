@@ -9,10 +9,10 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/i18n';
 import {
   ACCOUNT_LABELS,
   CURRENCIES,
-  formatMoney,
   type Account,
   type AccountKind,
   type CurrencyCode,
@@ -35,6 +35,7 @@ export function AccountRow({
   currency: CurrencyCode;
   onClick?: () => void;
 }) {
+  const { t, formatCurrency } = useI18n();
   const Icon = KIND_ICON[row.account.kind];
   return (
     <button
@@ -65,17 +66,22 @@ export function AccountRow({
           )}
         >
           <span dir="ltr" className="inline-block">
-            {formatMoney(row.balance, currency)}
+            {formatCurrency(row.balance, currency)}
           </span>
         </span>
         <span className="mt-0.5 flex flex-wrap items-center justify-end gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
           {row.opening > 0 && (
-            <BreakdownItem label="افتتاحي" value={row.opening} currency={currency} />
+            <BreakdownItem label={t('common.opening')} value={row.opening} currency={currency} />
           )}
-          <BreakdownItem label="دخل" value={row.income} currency={currency} sign="plus" />
-          <BreakdownItem label="مصروف" value={row.expense} currency={currency} sign="minus" />
+          <BreakdownItem label={t('common.income')} value={row.income} currency={currency} sign="plus" />
+          <BreakdownItem label={t('common.expense')} value={row.expense} currency={currency} sign="minus" />
           {row.netTransfers !== 0 && (
-            <BreakdownItem label="تحويلات" value={row.netTransfers} currency={currency} sign="auto" />
+            <BreakdownItem
+              label={t('common.transfers')}
+              value={row.netTransfers}
+              currency={currency}
+              sign="auto"
+            />
           )}
         </span>
       </span>
@@ -96,12 +102,13 @@ function BreakdownItem({
   currency: CurrencyCode;
   sign?: 'none' | 'auto' | 'plus' | 'minus';
 }) {
+  const { formatCurrency } = useI18n();
   const text =
     sign === 'plus'
-      ? `+${formatMoney(value, currency)}`
+      ? `+${formatCurrency(value, currency)}`
       : sign === 'minus'
-        ? `−${formatMoney(value, currency)}`
-        : formatMoney(value, currency, { sign: sign === 'auto' });
+        ? `−${formatCurrency(value, currency)}`
+        : formatCurrency(value, currency);
   return (
     <span className="whitespace-nowrap">
       {label}{' '}
@@ -127,23 +134,26 @@ export function TotalBalanceCard({
   monthIncome: number;
   monthExpense: number;
 }) {
+  const { t, formatCurrency, formatNumber } = useI18n();
   return (
     <section className="rounded-3xl bg-primary p-5 text-primary-foreground md:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-[13px] text-primary-foreground/70">إجمالي ما تملكه في كل الحسابات</p>
+          <p className="text-[13px] text-primary-foreground/70">
+            {t('common.totalInAllAccounts')}
+          </p>
           <p className="num mt-1 text-[34px] font-semibold leading-tight md:text-[38px]">
             {total < 0 ? '−' : ''}
-            {formatMoney(total, currency)}
+            {formatCurrency(Math.abs(total), currency)}
           </p>
         </div>
         <div className="text-end">
           <span className="inline-block rounded-full bg-white/10 px-3 py-1.5 text-[12px]">
-            {accountsCount} حسابات
+            {t('common.accountsCount', { count: formatNumber(accountsCount) })}
           </span>
           {excludedCount > 0 && (
             <p className="mt-1.5 text-[11px] text-primary-foreground/70">
-              (يُستثنى {excludedCount} حساب من الإجمالي)
+              {t('common.excludedFromTotal', { count: formatNumber(excludedCount) })}
             </p>
           )}
         </div>
@@ -153,16 +163,20 @@ export function TotalBalanceCard({
         <div className="rounded-xl bg-white/10 px-3 py-2.5">
           <p className="flex items-center gap-1.5 text-[12px] text-primary-foreground/70">
             <ArrowDownLeft className="h-4 w-4" strokeWidth={2} />
-            دخل الشهر
+            {t('common.monthIncome')}
           </p>
-          <p className="num mt-1 text-[16px] font-semibold">{formatMoney(monthIncome, currency)}</p>
+          <p className="num mt-1 text-[16px] font-semibold">
+            {formatCurrency(monthIncome, currency)}
+          </p>
         </div>
         <div className="rounded-xl bg-white/10 px-3 py-2.5">
           <p className="flex items-center gap-1.5 text-[12px] text-primary-foreground/70">
             <ArrowUpRight className="h-4 w-4" strokeWidth={2} />
-            مصروف الشهر
+            {t('common.monthExpense')}
           </p>
-          <p className="num mt-1 text-[16px] font-semibold">{formatMoney(monthExpense, currency)}</p>
+          <p className="num mt-1 text-[16px] font-semibold">
+            {formatCurrency(monthExpense, currency)}
+          </p>
         </div>
       </div>
     </section>
@@ -182,13 +196,14 @@ export function AccountPill({
   currency: CurrencyCode;
   balance: number;
 }) {
+  const { formatCurrency } = useI18n();
   const Icon = KIND_ICON[account.kind];
   return (
     <div className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2">
       <Icon className="h-4 w-4" strokeWidth={1.8} style={{ color: account.color }} />
       <span className="flex-1 truncate text-[12.5px] text-foreground">{account.name}</span>
       <span className="num text-[12px] font-semibold text-muted-foreground">
-        {formatMoney(balance, currency)}
+        {formatCurrency(balance, currency)}
       </span>
       <span className="sr-only">{CURRENCIES[currency].label}</span>
     </div>

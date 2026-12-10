@@ -2,13 +2,8 @@ import { ArrowUpRight, Target } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { categoryIcon } from '@/lib/icons';
-import {
-  CURRENCIES,
-  formatMoney,
-  formatNumber,
-  percentileTone,
-  type CurrencyCode,
-} from '@/lib/ledger';
+import { useI18n } from '@/i18n';
+import { percentileTone, type CurrencyCode } from '@/lib/ledger';
 import type { CategoryTotal } from '@/lib/calc';
 
 interface Props {
@@ -23,21 +18,26 @@ export function CategoryBreakdown({
   items,
   currency,
   limit = 5,
-  title = 'أين تذهب أموالك',
-  actionLabel = 'كل الفئات',
+  title,
+  actionLabel,
 }: Props) {
+  const { t, formatCurrency, formatNumber } = useI18n();
+  const heading = title ?? t('common.whereMoneyGoes');
+  const action = actionLabel ?? t('common.allCategories');
+  const percent = (ratio: number) =>
+    formatNumber(ratio, { style: 'percent', maximumFractionDigits: 0 });
   const visible = items.filter((item) => item.total > 0).slice(0, limit);
   const total = items.reduce((sum, item) => sum + item.total, 0);
 
   return (
     <section className="rounded-2xl border border-border bg-card p-5">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-[15px] font-semibold text-foreground">{title}</h2>
+        <h2 className="text-[15px] font-semibold text-foreground">{heading}</h2>
         <Link
           to="/budgets"
           className="flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
-          {actionLabel}
+          {action}
           <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={2} />
         </Link>
       </div>
@@ -47,7 +47,7 @@ export function CategoryBreakdown({
           <span className="grid h-11 w-11 place-items-center rounded-xl bg-secondary text-muted-foreground">
             <Target className="h-5 w-5" strokeWidth={1.8} />
           </span>
-          <p className="text-[13px] text-muted-foreground">لا مصاريف هذا الشهر بعد.</p>
+          <p className="text-[13px] text-muted-foreground">{t('common.noExpensesThisMonth')}</p>
         </div>
       ) : (
         <ul className="mt-4 space-y-4">
@@ -76,10 +76,10 @@ export function CategoryBreakdown({
                     {item.category.name}
                   </span>
                   <span className="num text-[13px] font-semibold text-foreground">
-                    {formatMoney(item.total, currency)}
+                    {formatCurrency(item.total, currency)}
                   </span>
                   <span className="num w-9 text-end text-[11px] text-muted-foreground">
-                    {Math.round(item.share * 100)}٪
+                    {percent(item.share)}
                   </span>
                 </div>
                 <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-secondary">
@@ -103,8 +103,13 @@ export function CategoryBreakdown({
                     )}
                   >
                     {tone === 'over'
-                      ? `تجاوزت الميزانية بـ ${formatNumber(item.total - (item.category.budget ?? 0))} ${CURRENCIES[currency].symbol}`
-                      : `${Math.round(ratio * 100)}٪ من ميزانية ${formatNumber(item.category.budget ?? 0)} ${CURRENCIES[currency].symbol}`}
+                      ? t('common.budgetOverAmount', {
+                          amount: formatCurrency(item.total - (item.category.budget ?? 0), currency),
+                        })
+                      : t('common.budgetShare', {
+                          percent: percent(ratio),
+                          amount: formatCurrency(item.category.budget ?? 0, currency),
+                        })}
                   </p>
                 )}
               </li>
@@ -115,7 +120,7 @@ export function CategoryBreakdown({
 
       {visible.length > 0 && (
         <p className="num mt-4 border-t border-border pt-3 text-[12px] text-muted-foreground">
-          إجمالي المصروف: {formatMoney(total, currency)}
+          {t('common.totalExpense', { amount: formatCurrency(total, currency) })}
         </p>
       )}
     </section>

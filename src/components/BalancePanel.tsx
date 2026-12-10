@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { ArrowDownLeft, ArrowUpRight, Image as ImageIcon, PiggyBank, Wallet } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { CURRENCIES, formatNumber, type CurrencyCode } from '@/lib/ledger';
+import { CURRENCIES, type CurrencyCode } from '@/lib/ledger';
+import { useI18n } from '@/i18n';
 import type { Insight, MonthSummary } from '@/lib/calc';
 
 interface BalancePanelProps {
@@ -21,10 +22,13 @@ export function BalancePanel({
   insight,
   onShare,
 }: BalancePanelProps) {
+  const { t, formatNumber } = useI18n();
   const symbol = CURRENCIES[currency].symbol;
   const total = summary.income + summary.expense;
-  const incomeShare = total > 0 ? (summary.income / total) * 100 : 50;
+  const incomeShare = total > 0 ? summary.income / total : 0.5;
   const isPositive = summary.balance >= 0;
+  const percent = (ratio: number) =>
+    formatNumber(ratio, { style: 'percent', maximumFractionDigits: 0 });
 
   const insightStyles = {
     good: 'bg-white/15 text-primary-foreground',
@@ -37,7 +41,8 @@ export function BalancePanel({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-[13px] font-medium text-primary-foreground/70">
-            {ownerName ? `${ownerName}، ` : ''}رصيد {monthName}
+            {ownerName ? t('common.ownerPrefix', { name: ownerName }) : ''}
+            {t('common.balanceOfMonth', { month: monthName })}
           </p>
           <p className="num mt-1 text-[38px] font-semibold leading-tight md:text-[44px]">
             {isPositive ? '' : '−'}
@@ -50,8 +55,8 @@ export function BalancePanel({
         <div className="flex flex-col items-end gap-2">
           <div className="rounded-full bg-white/10 px-3 py-1.5 text-[12px] font-medium">
             {summary.income > 0
-              ? `توفير ${Math.round(summary.savingRate * 100)}٪ من الدخل`
-              : 'لم يُسجّل دخل بعد'}
+              ? t('common.savingShare', { percent: percent(summary.savingRate) })
+              : t('common.noIncomeYet')}
           </div>
           {onShare && (
             <button
@@ -60,7 +65,7 @@ export function BalancePanel({
               className="flex items-center gap-1.5 rounded-full bg-primary-foreground/10 px-3 py-1.5 text-[11.5px] font-medium text-primary-foreground transition-colors hover:bg-primary-foreground hover:text-primary focus-visible:ring-2 focus-visible:ring-primary-foreground"
             >
               <ImageIcon className="h-3.5 w-3.5" strokeWidth={1.9} />
-              مشاركة كصورة
+              {t('common.shareAsImage')}
             </button>
           )}
         </div>
@@ -70,33 +75,33 @@ export function BalancePanel({
         <div className="flex h-2 w-full overflow-hidden rounded-full bg-white/15">
           <div
             className="h-full rounded-full bg-[hsl(var(--income))] transition-[width] duration-300"
-            style={{ width: `${incomeShare}%` }}
+            style={{ width: `${incomeShare * 100}%` }}
             aria-hidden
           />
           <div className="h-full flex-1 bg-[#E0745A]" aria-hidden />
         </div>
         <div className="mt-2 flex items-center justify-between text-[12px] text-primary-foreground/70">
-          <span>دخل {Math.round(incomeShare)}٪</span>
-          <span>مصروف {Math.round(100 - incomeShare)}٪</span>
+          <span>{t('common.incomeShare', { percent: percent(incomeShare) })}</span>
+          <span>{t('common.expenseShare', { percent: percent(1 - incomeShare) })}</span>
         </div>
       </div>
 
       <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3">
         <Metric
           icon={<ArrowDownLeft className="h-4 w-4" strokeWidth={2} />}
-          label="الدخل"
+          label={t('common.income')}
           value={formatNumber(summary.income)}
           symbol={symbol}
         />
         <Metric
           icon={<ArrowUpRight className="h-4 w-4" strokeWidth={2} />}
-          label="المصروف"
+          label={t('common.expense')}
           value={formatNumber(summary.expense)}
           symbol={symbol}
         />
         <Metric
           icon={<PiggyBank className="h-4 w-4" strokeWidth={1.8} />}
-          label="المتبقي للتوفير"
+          label={t('common.savingsLeft')}
           value={formatNumber(Math.max(summary.balance, 0))}
           symbol={symbol}
           className="col-span-2 md:col-span-1"
@@ -110,7 +115,7 @@ export function BalancePanel({
         )}
       >
         <Wallet className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.8} />
-        {insight.text}
+        {t(insight.key, insight.params)}
       </p>
     </section>
   );

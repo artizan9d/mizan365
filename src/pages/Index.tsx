@@ -76,8 +76,11 @@ export default function DashboardPage() {
     [data.transactions, month],
   );
   const insight = useMemo(
-    () => buildInsight(summary, expenseByCategory.find((item) => item.total > 0)),
-    [summary, expenseByCategory],
+    () =>
+      buildInsight(summary, expenseByCategory.find((item) => item.total > 0), (ratio) =>
+        formatNumber(ratio, { style: 'percent', maximumFractionDigits: 0 }),
+      ),
+    [summary, expenseByCategory, formatNumber],
   );
   const recent = useMemo(
     () =>

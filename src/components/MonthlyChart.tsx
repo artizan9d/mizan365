@@ -7,7 +7,8 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { CURRENCIES, AR_MONTHS, formatNumber, type CurrencyCode } from '@/lib/ledger';
+import { CURRENCIES, type CurrencyCode } from '@/lib/ledger';
+import { useI18n } from '@/i18n';
 import type { MonthPoint } from '@/lib/calc';
 
 interface Props {
@@ -16,8 +17,9 @@ interface Props {
 }
 
 export function MonthlyChart({ series, currency }: Props) {
+  const { t, dir, formatNumber, formatDate } = useI18n();
   const data = series.map((point) => ({
-    name: AR_MONTHS[Number(point.label) - 1],
+    name: formatDate(new Date(2024, Number(point.label) - 1, 1), { month: 'short' }),
     income: point.income,
     expense: point.expense,
     saved: Math.max(point.balance, 0),
@@ -29,16 +31,16 @@ export function MonthlyChart({ series, currency }: Props) {
   return (
     <section className="rounded-2xl border border-border bg-card p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-[15px] font-semibold text-foreground">آخر 6 أشهر</h2>
+        <h2 className="text-[15px] font-semibold text-foreground">{t('common.last6Months')}</h2>
         <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
-          <Legend color="hsl(var(--income))" label="دخل" />
-          <Legend color="#C2563C" label="مصروف" />
+          <Legend color="hsl(var(--income))" label={t('common.income')} />
+          <Legend color="#C2563C" label={t('common.expense')} />
         </div>
       </div>
 
       {!hasData ? (
         <p className="py-12 text-center text-[13px] text-muted-foreground">
-          ستظهر المقارنة بعد تسجيل حركات في أكثر من شهر.
+          {t('common.chartEmpty')}
         </p>
       ) : (
         <div className="mt-4 h-[210px] w-full" dir="ltr">
@@ -65,12 +67,12 @@ export function MonthlyChart({ series, currency }: Props) {
                   border: '1px solid hsl(var(--border))',
                   background: 'hsl(var(--card))',
                   fontSize: 12,
-                  direction: 'rtl',
+                  direction: dir,
                   fontFamily: 'IBM Plex Sans Arabic, sans-serif',
                 }}
                 formatter={(value: number, name: string) => [
                   `${formatNumber(value)} ${symbol}`,
-                  name === 'income' ? 'دخل' : 'مصروف',
+                  name === 'income' ? t('common.income') : t('common.expense'),
                 ]}
                 cursor={{ fill: 'hsl(var(--secondary))', opacity: 0.6 }}
               />

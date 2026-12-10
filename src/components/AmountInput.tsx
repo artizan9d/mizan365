@@ -1,5 +1,6 @@
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/i18n';
 import {
   containsOperator,
   evaluateExpression,
@@ -60,6 +61,7 @@ export function AmountInput({
   className,
   'aria-label': ariaLabel,
 }: AmountInputProps) {
+  const { t } = useI18n();
   const inputRef = useRef<HTMLInputElement>(null);
   const [focused, setFocused] = useState(false);
 
@@ -150,7 +152,7 @@ export function AmountInput({
             <button
               key={key.label}
               type="button"
-              aria-label={key.insert ? `إدراج ${key.label}` : 'احسب الناتج'}
+              aria-label={key.insert ? t('common.insertKey', { key: key.label }) : t('common.calculateResult')}
               disabled={disabled}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => (key.insert ? insertSymbol(key.insert) : commit())}

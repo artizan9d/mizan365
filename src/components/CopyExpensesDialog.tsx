@@ -15,14 +15,12 @@ import { AmountInput } from '@/components/AmountInput';
 import { cn } from '@/lib/utils';
 import { useLedger } from '@/state/LedgerContext';
 import { categoryIcon } from '@/lib/icons';
+import { useI18n } from '@/i18n';
 import { resolveAmount } from '@/lib/mathEval';
 import {
   daysInMonth,
-  formatMoney,
   monthKeyOf,
-  monthLabel,
   shiftMonth,
-  shortDate,
   todayIso,
   type Transaction,
 } from '@/lib/ledger';
@@ -38,9 +36,14 @@ interface Props {
 }
 
 export function CopyExpensesDialog({ open, onOpenChange, defaultMonth }: Props) {
+  const { t, formatCurrency, formatDate } = useI18n();
   const { data, addTransactions } = useLedger();
   const currency = data.settings.currency;
   const fallbackMonth = shiftMonth(monthKeyOf(todayIso()), -1);
+  const monthName = (key: string) => {
+    const [year, month] = key.split('-').map(Number);
+    return formatDate(new Date(year, month - 1, 1), { month: 'long', year: 'numeric' });
+  };
 
   const [month, setMonth] = useState(defaultMonth ?? fallbackMonth);
   const [query, setQuery] = useState('');
@@ -147,7 +150,12 @@ export function CopyExpensesDialog({ open, onOpenChange, defaultMonth }: Props) 
         method: tx.method,
       })),
     );
-    toast.success(`تم نسخ ${chosenRows.length} مصروف إلى ${monthLabel(monthKeyOf(todayIso()))}`);
+    toast.success(
+      t('common.copiedExpenses', {
+        count: chosenRows.length,
+        month: monthName(monthKeyOf(todayIso())),
+      }),
+    );
     onOpenChange(false);
   };
 
@@ -155,9 +163,9 @@ export function CopyExpensesDialog({ open, onOpenChange, defaultMonth }: Props) 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[calc(100vw-1.5rem)] min-w-0 max-w-full overflow-x-hidden sm:max-w-lg">
         <DialogHeader className="text-start">
-          <DialogTitle className="text-lg font-semibold">نسخ مصروفات شهر سابق</DialogTitle>
+          <DialogTitle className="text-lg font-semibold">{t('common.copyPrevMonthTitle')}</DialogTitle>
           <DialogDescription className="text-[13px] leading-6">
-            اختر الفواتير التي تكررت هذا الشهر، عدّل مبالغها إن تغيّرت، ثم انسخها دفعة واحدة.
+            {t('common.copyPrevMonthDesc')}
           </DialogDescription>
         </DialogHeader>
 
@@ -165,7 +173,7 @@ export function CopyExpensesDialog({ open, onOpenChange, defaultMonth }: Props) 
           <div className="grid gap-2 sm:grid-cols-2">
             <div className="min-w-0 space-y-1.5">
               <label htmlFor="copy-month" className="block text-[12px] text-muted-foreground">
-                الشهر المصدر
+                {t('common.sourceMonth')}
               </label>
               <select
                 id="copy-month"
@@ -175,14 +183,14 @@ export function CopyExpensesDialog({ open, onOpenChange, defaultMonth }: Props) 
               >
                 {monthOptions.map((key) => (
                   <option key={key} value={key}>
-                    {monthLabel(key)}
+                    {monthName(key)}
                   </option>
                 ))}
               </select>
             </div>
             <div className="min-w-0 space-y-1.5">
               <label htmlFor="copy-search" className="block text-[12px] text-muted-foreground">
-                بحث سريع
+                {t('common.quickSearch')}
               </label>
               <div className="relative min-w-0">
                 <Search className="pointer-events-none absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -190,7 +198,7 @@ export function CopyExpensesDialog({ open, onOpenChange, defaultMonth }: Props) 
                   id="copy-search"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder="اسم الفئة أو الملاحظة"
+                  placeholder={t('common.searchPlaceholder')}
                   className="h-10 min-w-0 rounded-xl pe-9 text-[13px]"
                 />
               </div>
@@ -200,7 +208,10 @@ export function CopyExpensesDialog({ open, onOpenChange, defaultMonth }: Props) 
           {sourceRows.length > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-secondary/60 px-3 py-2">
               <span className="num text-[12px] text-muted-foreground">
-                {sourceRows.length} مصروف في {monthLabel(month)}
+                {t('common.expensesInMonth', {
+                  count: sourceRows.length,
+                  month: monthName(month),
+                })}
               </span>
               <button
                 type="button"
@@ -208,7 +219,7 @@ export function CopyExpensesDialog({ open, onOpenChange, defaultMonth }: Props) 
                 className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-[12px] font-medium text-primary hover:bg-primary/10"
               >
                 <ListChecks className="h-3.5 w-3.5" strokeWidth={2} />
-                {allVisibleSelected ? 'إلغاء تحديد الكل' : 'تحديد الكل'}
+                {allVisibleSelected ? t('common.deselectAll') : t('common.selectAll')}
               </button>
             </div>
           )}
@@ -219,15 +230,15 @@ export function CopyExpensesDialog({ open, onOpenChange, defaultMonth }: Props) 
                 <Receipt className="h-5 w-5" strokeWidth={1.8} />
               </span>
               <p className="text-[13px] font-medium text-foreground">
-                لا توجد مصروفات في {monthLabel(month)}
+                {t('common.noExpensesInMonth', { month: monthName(month) })}
               </p>
               <p className="text-[12px] leading-6 text-muted-foreground">
-                اختر شهرًا آخر من القائمة أعلاه يحتوي على مصروفات لنسخها.
+                {t('common.pickAnotherMonth')}
               </p>
             </div>
           ) : visibleRows.length === 0 ? (
             <p className="rounded-xl bg-secondary/60 px-3 py-6 text-center text-[12.5px] text-muted-foreground">
-              لا نتائج مطابقة لكلمة البحث.
+              {t('common.noSearchResults')}
             </p>
           ) : (
             <ul className="max-h-[42dvh] min-w-0 divide-y divide-border/70 overflow-y-auto rounded-xl border border-border">
@@ -253,13 +264,17 @@ export function CopyExpensesDialog({ open, onOpenChange, defaultMonth }: Props) 
                     </label>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[13px] font-medium text-foreground">
-                        {category?.name ?? 'فئة محذوفة'}
+                        {category?.name ?? t('common.deletedCategory')}
                       </p>
                       {tx.note && (
                         <p className="truncate text-[11.5px] text-muted-foreground">{tx.note}</p>
                       )}
                       <p className="truncate text-[11px] text-muted-foreground">
-                        {accountById.get(tx.accountId)?.name ?? 'حساب محذوف'} · {shortDate(tx.date)}
+                        {accountById.get(tx.accountId)?.name ?? t('common.deletedAccount')} ·{' '}
+                        {formatDate(new Date(`${tx.date}T12:00:00`), {
+                          day: 'numeric',
+                          month: 'short',
+                        })}
                       </p>
                     </div>
                     <div className="w-[92px] shrink-0 sm:w-28">
@@ -271,7 +286,7 @@ export function CopyExpensesDialog({ open, onOpenChange, defaultMonth }: Props) 
                         variant="sm"
                         showKeypad={false}
                         invalid={invalid}
-                        aria-label={`مبلغ ${category?.name ?? ''}`}
+                        aria-label={t('common.amountAria', { name: category?.name ?? '' })}
                       />
                     </div>
                   </li>
@@ -281,15 +296,24 @@ export function CopyExpensesDialog({ open, onOpenChange, defaultMonth }: Props) 
           )}
 
           <div className="min-w-0 space-y-2">
-            <p className="text-[12px] font-medium text-muted-foreground">تاريخ التسجيل</p>
+            <p className="text-[12px] font-medium text-muted-foreground">
+              {t('common.recordDate')}
+            </p>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {(
                 [
-                  { value: 'today', label: 'تاريخ اليوم', hint: shortDate(todayIso()) },
+                  {
+                    value: 'today',
+                    label: t('common.todayDate'),
+                    hint: formatDate(new Date(`${todayIso()}T12:00:00`), {
+                      day: 'numeric',
+                      month: 'short',
+                    }),
+                  },
                   {
                     value: 'sameDay',
-                    label: 'نفس يوم الشهر',
-                    hint: 'يوم الحركة الأصلي في الشهر الحالي',
+                    label: t('common.sameDayOfMonth'),
+                    hint: t('common.sameDayHint'),
                   },
                 ] as { value: DateMode; label: string; hint: string }[]
               ).map((option) => (
@@ -323,10 +347,13 @@ export function CopyExpensesDialog({ open, onOpenChange, defaultMonth }: Props) 
         <div className="mt-2 flex min-w-0 flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
           <div className="min-w-0">
             <p className="num text-[12.5px] text-foreground">
-              المحدد: {chosenRows.length} · المجموع: {formatMoney(total, currency)}
+              {t('common.selectedTotal', {
+                selected: chosenRows.length,
+                total: formatCurrency(total, currency),
+              })}
             </p>
             {hasInvalidAmount && (
-              <p className="text-[11.5px] text-destructive">راجع المبالغ: يجب أن تكون أكبر من صفر.</p>
+              <p className="text-[11.5px] text-destructive">{t('common.amountsInvalid')}</p>
             )}
           </div>
           <div className="flex shrink-0 gap-2">
@@ -335,7 +362,7 @@ export function CopyExpensesDialog({ open, onOpenChange, defaultMonth }: Props) 
               onClick={() => onOpenChange(false)}
               className="h-11 rounded-xl px-4 text-muted-foreground"
             >
-              إلغاء
+              {t('common.cancel')}
             </Button>
             <Button
               onClick={submit}
@@ -343,7 +370,7 @@ export function CopyExpensesDialog({ open, onOpenChange, defaultMonth }: Props) 
               className="h-11 gap-2 rounded-xl px-4 text-sm font-semibold"
             >
               <Copy className="h-4 w-4" strokeWidth={2} />
-              نسخ المحددة
+              {t('common.copySelected')}
             </Button>
           </div>
         </div>

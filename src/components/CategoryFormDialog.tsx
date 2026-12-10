@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { useLedger } from '@/state/LedgerContext';
 import { categoryIcon, CATEGORY_ICON_OPTIONS } from '@/lib/icons';
+import { useI18n } from '@/i18n';
 import { type Category, type TxType } from '@/lib/ledger';
 
 const PALETTE = [
@@ -40,6 +41,7 @@ interface Props {
 }
 
 export function CategoryFormDialog({ open, onOpenChange, type, category = null, onSaved }: Props) {
+  const { t } = useI18n();
   const { data, addCategory, updateCategory } = useLedger();
   const effectiveType: TxType = category?.type ?? type;
 
@@ -59,21 +61,21 @@ export function CategoryFormDialog({ open, onOpenChange, type, category = null, 
   const submit = () => {
     const trimmed = name.trim();
     if (!trimmed) {
-      setError('اكتب اسمًا للفئة');
+      setError(t('common.categoryNameRequired'));
       return;
     }
     const duplicate = data.categories.some(
       (item) => item.id !== category?.id && item.type === effectiveType && item.name === trimmed,
     );
     if (duplicate) {
-      setError('هذه الفئة موجودة بالفعل');
+      setError(t('common.categoryExists'));
       return;
     }
     if (category) {
       const patch = { name: trimmed, icon, color };
       updateCategory(category.id, patch);
       onSaved?.({ ...category, ...patch });
-      toast.success('تم تحديث الفئة');
+      toast.success(t('common.categoryUpdated'));
     } else {
       const created = addCategory({
         name: trimmed,
@@ -83,7 +85,7 @@ export function CategoryFormDialog({ open, onOpenChange, type, category = null, 
         budget: null,
       });
       onSaved?.(created);
-      toast.success('تمت إضافة الفئة');
+      toast.success(t('common.categoryAdded'));
     }
     onOpenChange(false);
   };
@@ -93,19 +95,19 @@ export function CategoryFormDialog({ open, onOpenChange, type, category = null, 
       <DialogContent className="max-h-[92dvh] w-[calc(100vw-1.5rem)] max-w-md overflow-x-hidden overflow-y-auto rounded-2xl">
         <DialogHeader className="text-start">
           <DialogTitle className="text-lg font-semibold">
-            {category ? 'تعديل الفئة' : 'فئة جديدة'}
+            {category ? t('common.editCategory') : t('common.newCategory')}
           </DialogTitle>
           <DialogDescription className="text-[13px]">
             {effectiveType === 'expense'
-              ? 'فئة ضمن فئات المصروف — مثال: دروس الأطفال.'
-              : 'فئة ضمن فئات الدخل — مثال: بيع منتج.'}
+              ? t('common.expenseCategoryDesc')
+              : t('common.incomeCategoryDesc')}
           </DialogDescription>
         </DialogHeader>
 
         <div className="min-w-0 max-w-full space-y-4 pt-2 text-foreground">
           <div className="space-y-2">
             <Label htmlFor="cat-form-name" className="text-[13px] text-muted-foreground">
-              الاسم
+              {t('common.name')}
             </Label>
             <Input
               id="cat-form-name"
@@ -114,14 +116,14 @@ export function CategoryFormDialog({ open, onOpenChange, type, category = null, 
                 setName(event.target.value);
                 setError('');
               }}
-              placeholder="مثال: دروس الأطفال"
+              placeholder={t('common.categoryNamePlaceholder')}
               className="h-11 rounded-xl"
             />
             {error && <p className="text-[13px] text-destructive">{error}</p>}
           </div>
 
           <div className="space-y-2">
-            <span className="block text-[13px] text-muted-foreground">الأيقونة</span>
+            <span className="block text-[13px] text-muted-foreground">{t('common.icon')}</span>
             <div className="flex flex-wrap gap-1.5">
               {CATEGORY_ICON_OPTIONS.map((option) => {
                 const Icon = categoryIcon(option.value);
@@ -148,14 +150,14 @@ export function CategoryFormDialog({ open, onOpenChange, type, category = null, 
           </div>
 
           <div className="space-y-2">
-            <span className="block text-[13px] text-muted-foreground">اللون</span>
+            <span className="block text-[13px] text-muted-foreground">{t('common.color')}</span>
             <div className="flex flex-wrap gap-2">
               {PALETTE.map((item) => (
                 <button
                   key={item}
                   type="button"
                   onClick={() => setColor(item)}
-                  aria-label={`لون ${item}`}
+                  aria-label={t('common.colorAria', { color: item })}
                   aria-pressed={color === item}
                   className={cn(
                     'h-8 w-8 rounded-full ring-offset-2 ring-offset-card transition-shadow',
@@ -169,14 +171,14 @@ export function CategoryFormDialog({ open, onOpenChange, type, category = null, 
 
           <div className="flex gap-2 pt-1">
             <Button onClick={submit} className="h-11 min-w-0 flex-1 rounded-xl text-sm font-semibold">
-              {category ? 'حفظ التعديل' : 'إضافة الفئة'}
+              {category ? t('common.saveEdit') : t('common.addCategory')}
             </Button>
             <Button
               variant="ghost"
               onClick={() => onOpenChange(false)}
               className="h-11 shrink-0 rounded-xl px-4 text-muted-foreground"
             >
-              إلغاء
+              {t('common.cancel')}
             </Button>
           </div>
         </div>

@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { CalendarClock, TrendingDown, TrendingUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { formatMoney, shortDate, type Category, type CurrencyCode } from '@/lib/ledger';
+import { type Category, type CurrencyCode } from '@/lib/ledger';
+import { useI18n } from '@/i18n';
 import type { ForecastMonth } from '@/lib/calc';
 import { categoryIcon } from '@/lib/icons';
 
@@ -17,6 +18,7 @@ const TONE = {
 } as const;
 
 export function RecurringForecast({ months, currency, categoryById }: Props) {
+  const { t, formatCurrency, formatDate } = useI18n();
   const [selected, setSelected] = useState(months[0]?.key ?? '');
   const active = useMemo(
     () => months.find((month) => month.key === selected) ?? months[0],
@@ -41,13 +43,15 @@ export function RecurringForecast({ months, currency, categoryById }: Props) {
     <section className="rounded-2xl border border-border bg-card">
       <div className="flex flex-wrap items-start justify-between gap-2 border-b border-border/70 px-4 py-3.5">
         <div>
-          <h2 className="text-[15px] font-semibold text-foreground">الأشهر القادمة</h2>
+          <h2 className="text-[15px] font-semibold text-foreground">{t('common.upcomingMonths')}</h2>
           <p className="mt-0.5 text-[11.5px] leading-5 text-muted-foreground">
-            توقّع من قواعدك النشطة فقط، قبل أن تُسجَّل الحركات فعليًا.
+            {t('common.forecastDesc')}
           </p>
         </div>
         <p className="num text-[11.5px] text-muted-foreground">
-          مصروف ٦ أشهر: <span className="font-semibold text-foreground">{formatMoney(totals.expense, currency)}</span>
+          {t('common.sixMonthExpense', {
+            amount: formatCurrency(totals.expense, currency),
+          })}
         </p>
       </div>
 
@@ -69,7 +73,7 @@ export function RecurringForecast({ months, currency, categoryById }: Props) {
             >
               <span className="text-[11.5px] font-medium">{month.label}</span>
               <span className="num text-[12.5px] font-semibold">
-                {formatMoney(month.expense, currency)}
+                {formatCurrency(month.expense, currency)}
               </span>
             </button>
           );
@@ -81,24 +85,24 @@ export function RecurringForecast({ months, currency, categoryById }: Props) {
           <div className="grid grid-cols-3 gap-2">
             <Tally
               icon={<TrendingDown className="h-3.5 w-3.5" strokeWidth={1.9} />}
-              label="مصروف متوقع"
-              value={formatMoney(active.expense, currency)}
+              label={t('common.expectedExpense')}
+              value={formatCurrency(active.expense, currency)}
             />
             <Tally
               icon={<TrendingUp className="h-3.5 w-3.5" strokeWidth={1.9} />}
-              label="دخل متوقع"
-              value={formatMoney(active.income, currency)}
+              label={t('common.expectedIncome')}
+              value={formatCurrency(active.income, currency)}
             />
             <Tally
               icon={<CalendarClock className="h-3.5 w-3.5" strokeWidth={1.9} />}
-              label="الصافي"
-              value={formatMoney(active.net, currency)}
+              label={t('common.net')}
+              value={formatCurrency(active.net, currency)}
             />
           </div>
 
           {active.hits.length === 0 ? (
             <p className="mt-3 rounded-xl bg-secondary px-3 py-3 text-[12px] leading-6 text-muted-foreground">
-              لا استحقاقات في هذا الشهر — كل قواعدك منتهية أو موقوفة.
+              {t('common.noDuesThisMonth')}
             </p>
           ) : (
             <ul className="mt-3 space-y-2">
@@ -117,12 +121,14 @@ export function RecurringForecast({ months, currency, categoryById }: Props) {
                       <Icon className="h-4 w-4" strokeWidth={1.8} />
                     </span>
                     <span className="min-w-0 flex-1 truncate text-[12.5px] text-foreground">
-                      {rule.note || category?.name || 'مصروف متكرر'}
+                      {rule.note || category?.name || t('common.recurringExpense')}
                     </span>
-                    <span className="num text-[11px] text-muted-foreground">{shortDate(date)}</span>
+                    <span className="num text-[11px] text-muted-foreground">
+                      {formatDate(new Date(`${date}T12:00:00`), { day: 'numeric', month: 'short' })}
+                    </span>
                     <span className={cn('num text-[12.5px] font-semibold', TONE[rule.type])}>
                       {rule.type === 'income' ? '+' : '−'}
-                      {formatMoney(rule.amount, currency)}
+                      {formatCurrency(rule.amount, currency)}
                     </span>
                   </li>
                 );

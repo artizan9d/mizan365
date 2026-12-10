@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/dialog';
 import { AmountInput } from '@/components/AmountInput';
 import { useLedger } from '@/state/LedgerContext';
+import { useI18n } from '@/i18n';
 import { CURRENCIES, todayIso, type Transfer } from '@/lib/ledger';
 import { resolveAmount } from '@/lib/mathEval';
 
@@ -23,6 +24,7 @@ interface Props {
 }
 
 export function TransferDialog({ open, onOpenChange, onSubmit, defaultFromAccountId }: Props) {
+  const { t } = useI18n();
   const { data } = useLedger();
   const [from, setFrom] = useState(data.accounts[0]?.id ?? '');
   const [to, setTo] = useState(data.accounts[1]?.id ?? '');
@@ -57,15 +59,15 @@ export function TransferDialog({ open, onOpenChange, onSubmit, defaultFromAccoun
   const submit = () => {
     const parsed = resolveAmount(amount);
     if (!from || !to) {
-      setError('اختر الحسابين');
+      setError(t('common.chooseTwoAccounts'));
       return;
     }
     if (from === to) {
-      setError('لا يمكن التحويل إلى نفس الحساب');
+      setError(t('common.transferSameAccount'));
       return;
     }
     if (parsed <= 0) {
-      setError('أدخل مبلغًا أكبر من صفر');
+      setError(t('common.enterPositiveAmount'));
       return;
     }
     onSubmit({ fromAccountId: from, toAccountId: to, amount: parsed, date, note: note.trim() });
@@ -82,9 +84,9 @@ export function TransferDialog({ open, onOpenChange, onSubmit, defaultFromAccoun
     >
       <DialogContent className="w-[calc(100vw-24px)] max-w-md rounded-2xl">
         <DialogHeader className="text-start">
-          <DialogTitle className="text-lg font-semibold">تحويل بين حسابين</DialogTitle>
+          <DialogTitle className="text-lg font-semibold">{t('common.transferBetweenAccounts')}</DialogTitle>
           <DialogDescription className="text-[13px]">
-            التحويل ينقل الرصيد فقط، ولا يُحسب مصروفًا.
+            {t('common.transferDesc')}
           </DialogDescription>
         </DialogHeader>
 
@@ -92,7 +94,7 @@ export function TransferDialog({ open, onOpenChange, onSubmit, defaultFromAccoun
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label htmlFor="from" className="text-[13px] text-muted-foreground">
-                من
+                {t('common.from')}
               </Label>
               <select
                 id="from"
@@ -109,7 +111,7 @@ export function TransferDialog({ open, onOpenChange, onSubmit, defaultFromAccoun
             </div>
             <div className="space-y-2">
               <Label htmlFor="to" className="text-[13px] text-muted-foreground">
-                إلى
+                {t('common.to')}
               </Label>
               <select
                 id="to"
@@ -128,7 +130,7 @@ export function TransferDialog({ open, onOpenChange, onSubmit, defaultFromAccoun
 
           <div className="space-y-2">
             <Label htmlFor="trf-amount" className="text-[13px] text-muted-foreground">
-              المبلغ
+              {t('common.amount')}
             </Label>
             <AmountInput
               id="trf-amount"
@@ -140,7 +142,7 @@ export function TransferDialog({ open, onOpenChange, onSubmit, defaultFromAccoun
               placeholder="0.00"
               suffix={CURRENCIES[data.settings.currency].symbol}
               invalid={Boolean(error) && resolveAmount(amount) <= 0}
-              aria-label="مبلغ التحويل"
+              aria-label={t('common.transferAmountAria')}
             />
             {error && <p className="text-[13px] text-destructive">{error}</p>}
           </div>
@@ -148,7 +150,7 @@ export function TransferDialog({ open, onOpenChange, onSubmit, defaultFromAccoun
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label htmlFor="trf-date" className="text-[13px] text-muted-foreground">
-                التاريخ
+                {t('common.date')}
               </Label>
               <Input
                 id="trf-date"
@@ -161,13 +163,13 @@ export function TransferDialog({ open, onOpenChange, onSubmit, defaultFromAccoun
             </div>
             <div className="space-y-2">
               <Label htmlFor="trf-note" className="text-[13px] text-muted-foreground">
-                ملاحظة
+                {t('common.note')}
               </Label>
               <Input
                 id="trf-note"
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
-                placeholder="اختياري"
+                placeholder={t('common.optional')}
                 className="h-11 rounded-xl"
               />
             </div>
@@ -175,14 +177,14 @@ export function TransferDialog({ open, onOpenChange, onSubmit, defaultFromAccoun
 
           <div className="flex gap-2 pt-1">
             <Button onClick={submit} className="h-11 flex-1 rounded-xl text-sm font-semibold">
-              تحويل
+              {t('common.transfer')}
             </Button>
             <Button
               variant="ghost"
               onClick={() => onOpenChange(false)}
               className="h-11 rounded-xl px-4 text-muted-foreground"
             >
-              إلغاء
+              {t('common.cancel')}
             </Button>
           </div>
         </div>

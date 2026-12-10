@@ -9,6 +9,7 @@ import React, {
 import { toast } from 'sonner';
 import { authApi, handleGoogleCredential } from '../lib/auth';
 import { isPlatformOwnerEmail } from '../lib/platform';
+import { useI18n } from '../i18n';
 
 interface User {
   id: string;
@@ -45,6 +46,7 @@ interface AuthProviderProps {
 }
 
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
+  const { t } = useI18n();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -69,13 +71,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       const signedIn = handleGoogleCredential(credential);
       setError(null);
       setUser(signedIn);
-      toast.success(`مرحبًا ${signedIn.name || signedIn.email}`);
+      toast.success(t('common.welcomeUser', { name: signedIn.name || signedIn.email }));
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'تعذّر إكمال تسجيل الدخول عبر Google';
+      const message = err instanceof Error ? err.message : t('common.googleLoginFailed');
       setError(message);
       toast.error(message);
     }
-  }, []);
+  }, [t]);
 
   const logout = useCallback(async () => {
     try {

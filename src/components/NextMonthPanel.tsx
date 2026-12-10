@@ -1,8 +1,9 @@
 import { ArrowLeft, CalendarClock, Repeat } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { formatMoney, shortDate, type Category, type CurrencyCode } from '@/lib/ledger';
+import { type Category, type CurrencyCode } from '@/lib/ledger';
 import { categoryIcon } from '@/lib/icons';
+import { useI18n } from '@/i18n';
 import type { ForecastMonth } from '@/lib/calc';
 
 interface Props {
@@ -28,6 +29,7 @@ export function NextMonthPanel({
   onAction,
   emphasis = false,
 }: Props) {
+  const { t, formatCurrency, formatDate } = useI18n();
   const hits = forecast?.hits ?? [];
   const expense = forecast?.expense ?? 0;
   const income = forecast?.income ?? 0;
@@ -48,9 +50,11 @@ export function NextMonthPanel({
           <p className="mt-1 text-[11.5px] leading-5 text-muted-foreground">{subtitle}</p>
         </div>
         <div className="text-end">
-          <p className="text-[11px] text-muted-foreground">مصروف متوقع · {monthName}</p>
+          <p className="text-[11px] text-muted-foreground">
+            {t('common.expectedExpenseMonth', { month: monthName })}
+          </p>
           <p className="num text-[18px] font-semibold text-foreground">
-            {formatMoney(expense, currency)}
+            {formatCurrency(expense, currency)}
           </p>
         </div>
       </div>
@@ -58,7 +62,7 @@ export function NextMonthPanel({
       {hits.length === 0 ? (
         <p className="mt-3 flex items-start gap-2 rounded-xl bg-secondary/70 px-3 py-2.5 text-[12px] leading-6 text-muted-foreground">
           <Repeat className="mt-1 h-3.5 w-3.5 shrink-0 text-primary" strokeWidth={1.9} />
-          لا استحقاقات متكررة في {monthName}. أضف قاعدة متكررة لتظهر هنا تلقائيًا.
+          {t('common.noRecurringHits', { month: monthName })}
         </p>
       ) : (
         <ul className="mt-3 space-y-2">
@@ -77,9 +81,11 @@ export function NextMonthPanel({
                   <Icon className="h-4 w-4" strokeWidth={1.8} />
                 </span>
                 <span className="min-w-0 flex-1 truncate text-[12.5px] text-foreground">
-                  {rule.note || category?.name || 'مصروف متكرر'}
+                  {rule.note || category?.name || t('common.recurringExpense')}
                 </span>
-                <span className="num text-[11px] text-muted-foreground">{shortDate(date)}</span>
+                <span className="num text-[11px] text-muted-foreground">
+                  {formatDate(new Date(`${date}T12:00:00`), { day: 'numeric', month: 'short' })}
+                </span>
                 <span
                   className={cn(
                     'num text-[12.5px] font-semibold',
@@ -87,7 +93,7 @@ export function NextMonthPanel({
                   )}
                 >
                   {rule.type === 'income' ? '+' : '−'}
-                  {formatMoney(rule.amount, currency)}
+                  {formatCurrency(rule.amount, currency)}
                 </span>
               </li>
             );
@@ -97,8 +103,8 @@ export function NextMonthPanel({
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
         <p className="num text-[11.5px] text-muted-foreground">
-          {hits.length} استحقاق
-          {income > 0 ? ` · دخل متوقع ${formatMoney(income, currency)}` : ''}
+          {t('common.dueCount', { count: hits.length })}
+          {income > 0 ? ` · ${t('common.expectedIncome', { amount: formatCurrency(income, currency) })}` : ''}
         </p>
         <Button
           onClick={onAction}
