@@ -106,6 +106,10 @@ export default function DashboardPage() {
 
   const accounts = useMemo(() => accountsOverview(data, month), [data, month]);
   const netWorth = useMemo(() => totalBalance(data), [data]);
+  const excludedAccounts = useMemo(
+    () => data.accounts.filter((account) => account.includeInTotal === false).length,
+    [data.accounts],
+  );
   const debts = useMemo(() => debtSummary(data.debts), [data.debts]);
   const recurring = useMemo(() => upcomingRecurring(data.recurring, 14), [data.recurring]);
   const commitment = useMemo(() => recurringMonthlyCommitment(data.recurring), [data.recurring]);
@@ -201,7 +205,11 @@ export default function DashboardPage() {
               icon={<Landmark className="h-4 w-4" strokeWidth={1.9} />}
               label="إجمالي الحسابات"
               value={formatMoney(netWorth, currency)}
-              hint={`${accounts.length} حسابات`}
+              hint={
+                excludedAccounts > 0
+                  ? `${accounts.length} حسابات · (يُستثنى ${excludedAccounts} من الإجمالي)`
+                  : `${accounts.length} حسابات`
+              }
             />
             <QuickStat
               to="/commitments"

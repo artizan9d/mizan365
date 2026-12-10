@@ -20,6 +20,8 @@ export interface Account {
   openingBalance: number;
   color: string;
   note: string;
+  /** Whether the account's balance counts towards the grand total (default true). */
+  includeInTotal?: boolean;
 }
 
 export interface Transaction {

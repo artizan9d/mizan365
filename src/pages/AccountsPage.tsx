@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeftRight, Landmark, Plus, ScrollText, Trash2 } from 'lucide-react';
+import { ArrowLeftRight, Eye, EyeOff, Landmark, Plus, ScrollText, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { useLedger } from '@/state/LedgerContext';
+import { Checkbox } from '@/components/ui/checkbox';
 import { TotalBalanceCard, accountKindIcon } from '@/components/AccountRow';
 import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
 import { TransferDialog } from '@/components/TransferDialog';
@@ -35,7 +36,7 @@ import {
 const PALETTE = ['#145043', '#3E6F8E', '#C08A2E', '#8A5A9B', '#C2563C', '#4A7C59', '#6B7A75'];
 
 export default function AccountsPage() {
-  const { data, addAccount, deleteAccount, addTransfer, deleteTransfer } = useLedger();
+  const { data, addAccount, updateAccount, deleteAccount, addTransfer, deleteTransfer } = useLedger();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const currency = data.settings.currency;
@@ -67,6 +68,10 @@ export default function AccountsPage() {
   const rows = useMemo(() => accountsOverview(data, month), [data, month]);
   const summary = useMemo(() => monthSummary(data.transactions, month), [data.transactions, month]);
   const total = useMemo(() => totalBalance(data), [data]);
+  const excludedCount = useMemo(
+    () => data.accounts.filter((account) => account.includeInTotal === false).length,
+    [data.accounts],
+  );
   const transfers = useMemo(
     () => [...data.transfers].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8),
     [data.transfers],
@@ -115,6 +120,7 @@ export default function AccountsPage() {
         total={total}
         currency={currency}
         accountsCount={data.accounts.length}
+        excludedCount={excludedCount}
         monthIncome={summary.income}
         monthExpense={summary.expense}
       />
@@ -146,8 +152,13 @@ export default function AccountsPage() {
                       <span className="block truncate text-[14.5px] font-semibold text-foreground">
                         {row.account.name}
                       </span>
-                      <span className="mt-0.5 block text-xs text-muted-foreground">
+                      <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                         {ACCOUNT_LABELS[row.account.kind]}
+                        {row.account.includeInTotal === false && (
+                          <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                            مستبعد من الإجمالي
+                          </span>
+                        )}
                       </span>
                     </span>
                   </button>
@@ -173,6 +184,33 @@ export default function AccountsPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5 border-t border-border/40 pt-1.5 text-xs">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateAccount(row.account.id, {
+                        includeInTotal: row.account.includeInTotal === false,
+                      })
+                    }
+                    aria-pressed={row.account.includeInTotal !== false}
+                    title={
+                      row.account.includeInTotal === false
+                        ? 'إضافة هذا الحساب إلى إجمالي الرصيد'
+                        : 'استبعاد هذا الحساب من إجمالي الرصيد'
+                    }
+                    className={cn(
+                      'inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 font-medium transition-colors',
+                      row.account.includeInTotal === false
+                        ? 'bg-muted/60 text-muted-foreground hover:bg-muted'
+                        : 'bg-primary/10 text-primary hover:bg-primary/20',
+                    )}
+                  >
+                    {row.account.includeInTotal === false ? (
+                      <EyeOff className="h-3 w-3" strokeWidth={1.9} />
+                    ) : (
+                      <Eye className="h-3 w-3" strokeWidth={1.9} />
+                    )}
+                    {row.account.includeInTotal === false ? 'خارج الإجمالي' : 'ضمن الإجمالي'}
+                  </button>
                   {row.opening > 0 && (
                     <span className="whitespace-nowrap rounded-md bg-muted/60 px-2 py-0.5 text-muted-foreground">
                       افتتاحي{' '}
@@ -344,6 +382,7 @@ function AddAccountDialog({
     openingBalance: number;
     color: string;
     note: string;
+    includeInTotal: boolean;
   }) => void;
 }) {
   const { data } = useLedger();
@@ -351,6 +390,7 @@ function AddAccountDialog({
   const [kind, setKind] = useState<AccountKind>('bank');
   const [opening, setOpening] = useState('');
   const [color, setColor] = useState(PALETTE[1]);
+  const [includeInTotal, setIncludeInTotal] = useState(true);
   const [error, setError] = useState('');
 
   const reset = () => {
@@ -358,6 +398,7 @@ function AddAccountDialog({
     setKind('bank');
     setOpening('');
     setColor(PALETTE[1]);
+    setIncludeInTotal(true);
     setError('');
   };
 
@@ -377,6 +418,7 @@ function AddAccountDialog({
       openingBalance: resolveAmount(opening),
       color,
       note: '',
+      includeInTotal,
     });
     reset();
   };
@@ -455,6 +497,25 @@ function AddAccountDialog({
             <p className="text-[11.5px] text-muted-foreground">
               المبلغ الموجود في الحساب الآن قبل أي حركة تسجّلها.
             </p>
+          </div>
+
+          <div className="rounded-xl border border-border p-3">
+            <label htmlFor="acc-include-total" className="flex cursor-pointer items-start gap-3">
+              <Checkbox
+                id="acc-include-total"
+                checked={includeInTotal}
+                onCheckedChange={(value) => setIncludeInTotal(value === true)}
+                className="mt-0.5"
+              />
+              <span className="min-w-0">
+                <span className="block text-[13px] font-medium text-foreground">
+                  إظهار واحتساب ضمن إجمالي الرصيد
+                </span>
+                <span className="mt-0.5 block text-[11.5px] leading-5 text-muted-foreground">
+                  عند إيقافها، يُعرض الحساب في القائمة دون جمع رصيده مع إجمالي حساباتك.
+                </span>
+              </span>
+            </label>
           </div>
 
           <div className="flex flex-wrap gap-2">

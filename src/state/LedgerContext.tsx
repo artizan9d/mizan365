@@ -148,12 +148,17 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
 
   const addAccount = useCallback(
     (input: Omit<Account, 'id'>) => {
+      const includeInTotal = input.includeInTotal !== false;
       const opening = Number(input.openingBalance) || 0;
       mutate((prev) => {
-        const account: Account = { ...input, openingBalance: 0, id: createId('acc') };
+        // Accounts excluded from the total keep their opening balance on the
+        // account itself (shown, but never added to the month's income).
+        const account: Account = includeInTotal
+          ? { ...input, openingBalance: 0, id: createId('acc') }
+          : { ...input, id: createId('acc') };
         const categoryId = openingIncomeCategoryId(prev.categories);
         const openingMovement: Transaction | null =
-          opening > 0 && categoryId
+          includeInTotal && opening > 0 && categoryId
             ? {
                 id: createId('tx'),
                 type: 'income',

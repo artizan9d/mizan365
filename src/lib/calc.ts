@@ -274,10 +274,10 @@ export function accountsOverview(
 export function totalBalance(
   data: Pick<LedgerData, 'accounts' | 'transactions' | 'transfers'>,
 ): number {
-  return data.accounts.reduce(
-    (sum, account) => sum + accountBalance(account, data.transactions, data.transfers, data.accounts),
-    0,
-  );
+  return data.accounts.reduce((sum, account) => {
+    if (account.includeInTotal === false) return sum;
+    return sum + accountBalance(account, data.transactions, data.transfers, data.accounts);
+  }, 0);
 }
 
 /* ---------- debts, loans & advances ---------- */

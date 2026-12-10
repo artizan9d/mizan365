@@ -116,12 +116,14 @@ export function TotalBalanceCard({
   total,
   currency,
   accountsCount,
+  excludedCount = 0,
   monthIncome,
   monthExpense,
 }: {
   total: number;
   currency: CurrencyCode;
   accountsCount: number;
+  excludedCount?: number;
   monthIncome: number;
   monthExpense: number;
 }) {
@@ -135,9 +137,16 @@ export function TotalBalanceCard({
             {formatMoney(total, currency)}
           </p>
         </div>
-        <span className="rounded-full bg-white/10 px-3 py-1.5 text-[12px]">
-          {accountsCount} حسابات
-        </span>
+        <div className="text-end">
+          <span className="inline-block rounded-full bg-white/10 px-3 py-1.5 text-[12px]">
+            {accountsCount} حسابات
+          </span>
+          {excludedCount > 0 && (
+            <p className="mt-1.5 text-[11px] text-primary-foreground/70">
+              (يُستثنى {excludedCount} حساب من الإجمالي)
+            </p>
+          )}
+        </div>
       </div>
 
       <div className="mt-5 grid grid-cols-2 gap-3">

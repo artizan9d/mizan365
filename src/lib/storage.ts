@@ -42,8 +42,13 @@ function mergeDefaultCategories(stored?: Category[]): Category[] {
 
 function normalize(raw: Partial<LedgerData>): LedgerData {
   const categories = mergeDefaultCategories(raw.categories);
-  const accounts: Account[] =
-    Array.isArray(raw.accounts) && raw.accounts.length > 0 ? raw.accounts : DEFAULT_ACCOUNTS;
+  const accounts: Account[] = (
+    Array.isArray(raw.accounts) && raw.accounts.length > 0 ? raw.accounts : DEFAULT_ACCOUNTS
+  ).map((account) => ({
+    ...account,
+    // Keep the flag in sync across devices; only an explicit `false` opts out.
+    includeInTotal: account.includeInTotal === false ? false : undefined,
+  }));
   const fallbackAccount = accounts[0]?.id ?? 'acc_cash';
 
   const transactions: Transaction[] = (raw.transactions ?? []).map((tx) => ({
