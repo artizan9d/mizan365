@@ -568,6 +568,76 @@ const fil: Partial<Record<MessageKey, string>> = {
   'support.catBug': 'Teknikal na isyu',
   'support.catBilling': 'Subscription at bayad',
   'support.catContent': 'Nilalaman o ads',
+  // Legal pages
+  'legal.backToProfile': 'Bumalik sa aking account',
+  'legal.lastUpdated': 'Huling na-update: {date}',
+  'legal.serverLoading': 'Ina-update ang teksto mula sa server…',
+  'legal.relatedTerms': 'Mga tuntunin at kundisyon',
+  'legal.relatedPrivacy': 'Patakaran sa privacy',
+  'legal.relatedSupport': 'Suporta',
+  'legal.termsTitle': 'Mga tuntunin at kundisyon',
+  'legal.termsBody': `## Paggamit ng serbisyo
+Ang Mizan ay personal na app para sa pamamahala ng pera na nagbibigay-daan sa iyong magtala ng mga galaw, pangako, at badyet at makita ang mga ulat nito. Sa paggamit ng app, sumasang-ayon ka sa mga tuntuning ito. Kung hindi ka sang-ayon, itigil ang paggamit ng serbisyo.
+
+## Account at data
+- Ikaw ang may responsibilidad sa kawastuhan ng data na ipinasok mo at sa pagpapanatiling lihim ng iyong paraan ng pag-sign in.
+- Sa iyo pa rin ang data mo. Naka-save ito muna sa device mo at ina-upload lamang sa cloud kapag pinagana mo ang sync at tahasang pinili ito.
+- Maaari mong burahin ang data mo anumang oras mula sa pahina ng mga setting.
+
+## Kalikasan ng serbisyo at financial disclaimer
+- Ang Mizan ay kasangkapan sa pag-aayos at pag-aaral, hindi lisensyadong financial, tax, o legal na tagapayo.
+- Ang mga numerong, buod, at hula na ipinapakita ay batay sa data na ipinasok mo at hindi investment advice o garantiya ng anumang financial na resulta.
+- Ang mga financial na desisyong gagawin mo ay responsibilidad mo lamang.
+
+## Katanggap-tanggap na paggamit
+Bawal gamitin ang app sa anumang ilegal na gawain, subukang abalahin o pasukin ang serbisyo, o abusuhin ang mga channel ng suporta.
+
+## Mga pagbabago
+Maaari naming i-update ang mga tuntuning ito habang umuunlad ang serbisyo, at ang patuloy na paggamit pagkatapos mailathala ang update ay itinuturing na pagtanggap dito.
+
+## Makipag-ugnayan
+Para sa anumang tanong tungkol sa mga tuntuning ito, magbukas ng ticket mula sa pahina ng suporta sa app.`,
+  'legal.privacyTitle': 'Patakaran sa privacy',
+  'legal.privacyBody': `## Pangunahing prinsipyo
+Ang financial data mo ay personal at sensitibo. Dinisenyo ang Mizan upang gumana muna sa device mo, at hindi namin kinokolekta ang financial data mo para sa anumang komersyal na layunin.
+
+## Ano ang iniimbak namin
+- Ang mga galaw, account, pangako, at badyet na ikaw mismo ang nagpasok.
+- Ang mga lokal na setting mo: pera, pangalan ng app, at mga kagustuhan sa pagpapakita.
+- Ang pangunahing impormasyon sa pag-sign in (email mo) kapag pinili mong gumawa ng account para paganahin ang sync.
+
+Ang data na ito ay naka-save sa storage ng browser sa device mo at hindi ipinapadala sa labas maliban kung ikaw mismo ang magpapagana ng cloud sync.
+
+## Cloud sync
+Ang sync ay ganap na opsyonal. Kapag pinagana, ang ledger mo ay ina-upload nang naka-encrypt sa secure na channel papunta sa cloud account na naka-link sa email mo, para lamang maibalik ito sa iba mong device. Maaari mong ihinto ang sync o burahin ang cloud copy mo anumang oras.
+
+## Pagbabahagi at pag-export
+- Ang mga larawan ng statement at PDF file ay ginagawa sa device mo at hindi ipinapadala sa panlabas na serbisyo.
+- Ikaw ang magpapasya kung ibabahagi ang anumang larawan o file, at hindi namin nakikita ang ibinabahagi mo.
+
+## Mga ad
+Maaaring lumitaw ang limitadong espasyo para sa ad sa app. Hindi namin ibinabahagi ang financial data mo sa mga advertiser at hindi ginagamit ang mga numero mo sa ad targeting.
+
+## Cookies at lokal na storage
+Ginagamit namin ang lokal na storage para lang itago ang mga setting at session ng pag-sign in mo. Hindi kami gumagamit ng panlabas na tool sa pagsubaybay ng ad.
+
+## Mga karapatan mo
+- Tingnan at i-export ang naka-save na data mo.
+- Itama o burahin ang anumang data.
+- Burahin ang account mo at ang kaugnay na data.
+- Bawiin ang pahintulot mo sa sync anumang oras.
+
+## Seguridad ng data
+Sinusunod namin ang makatuwirang mga kasanayan sa proteksyon kabilang ang naka-encrypt na koneksyon at mapagkakatiwalaang tool sa pag-sign in. Gayunpaman, hindi magagarantiya ang lubos na seguridad ng anumang digital na serbisyo, kaya inirerekomenda namin ang paggamit ng mapagkakatiwalaang device at matibay na password.
+
+## Privacy ng mga bata
+Ang serbisyo ay hindi nakatuon sa mga wala pang 18 taong gulang, at hindi namin sinasadyang kinokolekta ang kanilang data.
+
+## Mga update sa patakaran
+Maaari naming i-update ang patakarang ito kapag may bagong feature, at ang petsa ng huling update ay lalabas sa itaas ng pahina.
+
+## Makipag-ugnayan
+Para sa anumang kahilingang may kinalaman sa privacy, magbukas ng ticket mula sa pahina ng suporta.`,
 };
 
 export default fil;

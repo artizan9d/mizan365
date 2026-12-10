@@ -567,6 +567,76 @@ const en: Partial<Record<MessageKey, string>> = {
   'support.catBug': 'Technical issue',
   'support.catBilling': 'Subscription and payment',
   'support.catContent': 'Content or ads',
+  // Legal pages
+  'legal.backToProfile': 'Back to my account',
+  'legal.lastUpdated': 'Last updated: {date}',
+  'legal.serverLoading': 'Updating the text from the server…',
+  'legal.relatedTerms': 'Terms and conditions',
+  'legal.relatedPrivacy': 'Privacy policy',
+  'legal.relatedSupport': 'Support',
+  'legal.termsTitle': 'Terms and conditions',
+  'legal.termsBody': `## Using the service
+Mizan is a personal money-management app that lets you record transactions, commitments, and budgets and view their reports. By using the app, you agree to these terms. If you do not agree, please stop using the service.
+
+## Account and data
+- You are responsible for the accuracy of the data you enter and for keeping your sign-in method confidential.
+- Your data remains yours. It is stored on your device first and is only uploaded to the cloud when you enable sync and explicitly choose it.
+- You can delete your data at any time from the settings page.
+
+## Nature of the service and financial disclaimer
+- Mizan is an organizational and educational tool, not a licensed financial, tax, or legal advisor.
+- The figures, summaries, and forecasts shown are based on the data you enter and are not investment advice or a guarantee of any financial outcome.
+- The financial decisions you make are your sole responsibility.
+
+## Acceptable use
+You may not use the app for any unlawful activity, attempt to disrupt or breach the service, or misuse the support contact points.
+
+## Changes
+We may update these terms as the service evolves, and your continued use after an update is published constitutes acceptance of it.
+
+## Contact
+For any question about these terms, open a ticket from the support page in the app.`,
+  'legal.privacyTitle': 'Privacy policy',
+  'legal.privacyBody': `## Core principle
+Your financial data is personal and sensitive. Mizan is designed to work on your device first, and we do not collect your financial data for any commercial purpose.
+
+## What we store
+- The transactions, accounts, commitments, and budgets you enter yourself.
+- Your local settings: currency, app name, and display preferences.
+- Basic sign-in information (your email) when you choose to create an account to enable sync.
+
+This data is saved in your browser storage on your device and is not sent to any external party unless you enable cloud sync yourself.
+
+## Cloud sync
+Sync is entirely optional. When enabled, your ledger is uploaded encrypted over a secure channel to your cloud account linked to your email, for the sole purpose of restoring it on your other devices. You can stop sync or delete your cloud copy at any time.
+
+## Sharing and export
+- Statement images and PDF files are generated on your device and are not sent to an external service.
+- You decide whether to share any image or file, and we do not see what you share.
+
+## Ads
+Limited ad spaces may appear in the app. We do not share your financial data with advertisers, and your figures are not used for ad targeting.
+
+## Cookies and local storage
+We use local storage only to keep your settings and sign-in session. We do not use external ad-tracking tools.
+
+## Your rights
+- View and export your saved data.
+- Correct or delete any data.
+- Delete your account and its associated data.
+- Withdraw your consent to sync at any time.
+
+## Data security
+We follow reasonable protection practices including encrypted connections and trusted sign-in tools. However, absolute security cannot be guaranteed for any digital service, so we recommend using a trusted device and a strong password.
+
+## Children's privacy
+The service is not directed at anyone under 18, and we do not knowingly collect their data.
+
+## Policy updates
+We may update this policy as new features are added, and the last-updated date will appear at the top of the page.
+
+## Contact
+For any privacy-related request, open a ticket from the support page.`,
 };
 
 export default en;

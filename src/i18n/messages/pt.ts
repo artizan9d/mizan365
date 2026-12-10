@@ -566,6 +566,76 @@ const pt: Partial<Record<MessageKey, string>> = {
   'support.catBug': 'Problema técnico',
   'support.catBilling': 'Subscrição e pagamento',
   'support.catContent': 'Conteúdo ou anúncios',
+  // Legal pages
+  'legal.backToProfile': 'Voltar à minha conta',
+  'legal.lastUpdated': 'Última atualização: {date}',
+  'legal.serverLoading': 'A atualizar o texto a partir do servidor…',
+  'legal.relatedTerms': 'Termos e condições',
+  'legal.relatedPrivacy': 'Política de privacidade',
+  'legal.relatedSupport': 'Apoio',
+  'legal.termsTitle': 'Termos e condições',
+  'legal.termsBody': `## Utilização do serviço
+O Mizan é uma aplicação pessoal de gestão de dinheiro que lhe permite registar movimentos, compromissos e orçamentos e consultar os respetivos relatórios. Ao utilizar a aplicação, aceita estes termos. Se não concordar, deixe de utilizar o serviço.
+
+## Conta e dados
+- É responsável pela exatidão dos dados que introduz e por manter a confidencialidade do seu método de acesso.
+- Os seus dados continuam a ser seus. São guardados primeiro no seu dispositivo e só são enviados para a nuvem quando ativa a sincronização e a escolhe explicitamente.
+- Pode eliminar os seus dados em qualquer momento na página de definições.
+
+## Natureza do serviço e exoneração de responsabilidade financeira
+- O Mizan é uma ferramenta organizacional e educativa, não um consultor financeiro, fiscal ou jurídico licenciado.
+- Os valores, resumos e previsões apresentados baseiam-se nos dados que introduz e não constituem aconselhamento de investimento nem garantia de qualquer resultado financeiro.
+- As decisões financeiras que toma são da sua exclusiva responsabilidade.
+
+## Utilização aceitável
+Não é permitido utilizar a aplicação em qualquer atividade ilegal, tentar interromper ou comprometer o serviço, nem abusar dos canais de contacto do apoio.
+
+## Alterações
+Podemos atualizar estes termos à medida que o serviço evolui, e a utilização continuada após a publicação de uma atualização constitui a sua aceitação.
+
+## Contacto
+Para qualquer questão sobre estes termos, abra um ticket na página de apoio dentro da aplicação.`,
+  'legal.privacyTitle': 'Política de privacidade',
+  'legal.privacyBody': `## Princípio fundamental
+Os seus dados financeiros são pessoais e sensíveis. O Mizan foi concebido para funcionar primeiro no seu dispositivo, e não recolhemos os seus dados financeiros para qualquer fim comercial.
+
+## O que guardamos
+- Os movimentos, contas, compromissos e orçamentos que introduz.
+- As suas definições locais: moeda, nome da aplicação e preferências de visualização.
+- As informações básicas de acesso (o seu email) quando opta por criar uma conta para ativar a sincronização.
+
+Estes dados são guardados no armazenamento do seu navegador no seu dispositivo e não são enviados a terceiros, a menos que ative você mesmo a sincronização na nuvem.
+
+## Sincronização na nuvem
+A sincronização é totalmente opcional. Quando a ativa, o seu livro é enviado encriptado através de um canal seguro para a sua conta na nuvem associada ao seu email, com o único objetivo de o restaurar nos seus outros dispositivos. Pode parar a sincronização ou eliminar a sua cópia na nuvem em qualquer momento.
+
+## Partilha e exportação
+- As imagens do extrato e os ficheiros PDF são gerados no seu dispositivo e não são enviados a nenhum serviço externo.
+- É você quem decide partilhar qualquer imagem ou ficheiro, e nós não vemos o que partilha.
+
+## Anúncios
+Podem aparecer espaços publicitários limitados dentro da aplicação. Não partilhamos os seus dados financeiros com os anunciantes nem usamos os seus valores para segmentação publicitária.
+
+## Cookies e armazenamento local
+Utilizamos o armazenamento local apenas para conservar as suas definições e a sua sessão de acesso. Não utilizamos ferramentas externas de rastreamento publicitário.
+
+## Os seus direitos
+- Consultar e exportar os seus dados guardados.
+- Corrigir ou eliminar quaisquer dados.
+- Eliminar a sua conta e os dados associados.
+- Retirar o seu consentimento para a sincronização em qualquer momento.
+
+## Segurança dos dados
+Seguimos práticas de proteção razoáveis que incluem ligações encriptadas e ferramentas de acesso fiáveis. No entanto, a segurança absoluta não pode ser garantida em nenhum serviço digital, pelo que recomendamos a utilização de um dispositivo de confiança e de uma palavra-passe forte.
+
+## Privacidade das crianças
+O serviço não se destina a menores de 18 anos e não recolhemos os seus dados intencionalmente.
+
+## Atualizações da política
+Podemos atualizar esta política quando forem adicionadas novas funcionalidades, e a data da última atualização aparecerá no topo da página.
+
+## Contacto
+Para qualquer pedido relacionado com a sua privacidade, abra um ticket na página de apoio.`,
 };
 
 export default pt;
