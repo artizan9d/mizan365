@@ -16,6 +16,7 @@ import { useLedger } from '@/state/LedgerContext';
 import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
 import { AmountInput } from '@/components/AmountInput';
 import { categoryIcon } from '@/lib/icons';
+import { useI18n, type MessageKey } from '@/i18n';
 import {
   nextOccurrence,
   ruleOccurrenceDates,
@@ -26,24 +27,22 @@ import { RecurringForecast } from '@/components/RecurringForecast';
 import { resolveAmount } from '@/lib/mathEval';
 import {
   CURRENCIES,
-  formatMoney,
   monthKeyOf,
-  monthLabel,
-  shortDate,
   todayIso,
   type RecurringRule,
   type TxType,
 } from '@/lib/ledger';
 
-const INTERVAL_OPTIONS = [
-  { value: 1, label: 'كل شهر' },
-  { value: 2, label: 'كل شهرين' },
-  { value: 3, label: 'كل 3 أشهر' },
-  { value: 6, label: 'كل 6 أشهر' },
-  { value: 12, label: 'كل سنة' },
+const INTERVAL_OPTIONS: { value: number; key: MessageKey }[] = [
+  { value: 1, key: 'recurring.interval.monthly' },
+  { value: 2, key: 'recurring.interval.every2' },
+  { value: 3, key: 'recurring.interval.every3' },
+  { value: 6, key: 'recurring.interval.every6' },
+  { value: 12, key: 'recurring.interval.yearly' },
 ];
 
 export default function RecurringPage() {
+  const { t, formatCurrency, formatNumber, formatDate } = useI18n();
   const { data, addRule, updateRule, deleteRule } = useLedger();
   const currency = data.settings.currency;
 
@@ -75,14 +74,12 @@ export default function RecurringPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-semibold text-foreground md:text-[26px]">
-            المصروفات المتكررة
+            {t('recurring.title')}
           </h1>
-          <p className="mt-1 text-[13px] text-muted-foreground">
-            الإيجار والاشتراكات والأقساط تُسجّل تلقائيًا في موعدها.
-          </p>
+          <p className="mt-1 text-[13px] text-muted-foreground">{t('recurring.subtitle')}</p>
           <p className="mt-1.5 flex items-center gap-1.5 text-[12px] text-primary">
             <Plus className="h-3.5 w-3.5" strokeWidth={2.2} />
-            أضف واحدة من زر «مصروف متكرر» أعلى الصفحة، وستظهر في توقّع الأشهر القادمة.
+            {t('recurring.addHint')}
           </p>
         </div>
         <Button
@@ -90,7 +87,7 @@ export default function RecurringPage() {
           className="h-10 gap-1.5 rounded-xl px-3 text-[13px] font-semibold"
         >
           <Plus className="h-4 w-4" strokeWidth={2.2} />
-          مصروف متكرر
+          {t('recurring.addButton')}
         </Button>
       </div>
 
@@ -98,27 +95,29 @@ export default function RecurringPage() {
         <div className="rounded-2xl bg-primary p-4 text-primary-foreground">
           <p className="flex items-center gap-1.5 text-[12px] text-primary-foreground/70">
             <Repeat className="h-3.5 w-3.5" strokeWidth={2} />
-            التزام شهري ثابت
+            {t('recurring.fixedCommitment')}
           </p>
           <p className="num mt-1.5 text-[21px] font-semibold">
-            {formatMoney(commitment, currency)}
+            {formatCurrency(commitment, currency)}
           </p>
         </div>
         <div className="rounded-2xl border border-border bg-card p-4">
-          <p className="text-[12px] text-muted-foreground">قواعد نشطة</p>
+          <p className="text-[12px] text-muted-foreground">{t('recurring.activeRules')}</p>
           <p className="num mt-1.5 text-[21px] font-semibold text-foreground">
-            {data.recurring.filter((rule) => rule.active).length}
+            {formatNumber(data.recurring.filter((rule) => rule.active).length)}
           </p>
         </div>
         <div className="rounded-2xl border border-border bg-card p-4">
-          <p className="text-[12px] text-muted-foreground">استحقاقات 30 يومًا</p>
-          <p className="num mt-1.5 text-[21px] font-semibold text-foreground">{upcoming.length}</p>
+          <p className="text-[12px] text-muted-foreground">{t('recurring.due30')}</p>
+          <p className="num mt-1.5 text-[21px] font-semibold text-foreground">
+            {formatNumber(upcoming.length)}
+          </p>
         </div>
       </section>
 
       {upcoming.length > 0 && (
         <section className="rounded-2xl border border-border bg-card p-4">
-          <h2 className="text-[14px] font-semibold text-foreground">القادم</h2>
+          <h2 className="text-[14px] font-semibold text-foreground">{t('recurring.upcoming')}</h2>
           <ul className="mt-2 space-y-2">
             {upcoming.slice(0, 4).map(({ rule, date }) => {
               const category = categoryById.get(rule.categoryId);
@@ -137,9 +136,11 @@ export default function RecurringPage() {
                   <span className="min-w-0 flex-1 truncate text-[13px] text-foreground">
                     {rule.note || category?.name}
                   </span>
-                  <span className="num text-[11.5px] text-muted-foreground">{shortDate(date)}</span>
+                  <span className="num text-[11.5px] text-muted-foreground">
+                    {formatDate(new Date(`${date}T12:00:00`), { day: 'numeric', month: 'short' })}
+                  </span>
                   <span className="num text-[13px] font-semibold text-foreground">
-                    {formatMoney(rule.amount, currency)}
+                    {formatCurrency(rule.amount, currency)}
                   </span>
                 </li>
               );
@@ -155,16 +156,16 @@ export default function RecurringPage() {
           <span className="grid h-12 w-12 place-items-center rounded-xl bg-secondary text-primary">
             <Repeat className="h-5 w-5" strokeWidth={1.8} />
           </span>
-          <p className="text-[14px] font-medium text-foreground">لا قواعد متكررة بعد</p>
+          <p className="text-[14px] font-medium text-foreground">{t('recurring.noRulesTitle')}</p>
           <p className="max-w-sm text-[13px] leading-6 text-muted-foreground">
-            أضف الإيجار أو اشتراك الإنترنت مرة واحدة، ولن تحتاج لتسجيله كل شهر.
+            {t('recurring.noRulesDesc')}
           </p>
           <Button
             onClick={() => setAddOpen(true)}
             className="mt-1 h-10 gap-1.5 rounded-xl px-4 text-[13px] font-semibold"
           >
             <Plus className="h-4 w-4" strokeWidth={2.2} />
-            أضف أول مصروف متكرر
+            {t('recurring.addFirst')}
           </Button>
         </section>
       ) : (
@@ -192,7 +193,7 @@ export default function RecurringPage() {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <p className="truncate text-[14px] font-medium text-foreground">
-                        {rule.note || category?.name || 'مصروف متكرر'}
+                        {rule.note || category?.name || t('common.recurringExpense')}
                       </p>
                       <span
                         className={cn(
@@ -202,21 +203,35 @@ export default function RecurringPage() {
                             : 'bg-secondary text-muted-foreground',
                         )}
                       >
-                        {finished ? 'انتهت' : rule.active ? 'نشطة' : 'موقوفة'}
+                        {finished
+                          ? t('recurring.statusFinished')
+                          : rule.active
+                            ? t('recurring.statusActive')
+                            : t('recurring.statusPaused')}
                       </span>
                     </div>
                     <p className="num mt-0.5 text-[11.5px] text-muted-foreground">
-                      {INTERVAL_OPTIONS.find((option) => option.value === rule.intervalMonths)
-                        ?.label ?? `كل ${rule.intervalMonths} أشهر`}
-                      {' · يوم '}
-                      {rule.dayOfMonth}
+                      {t(
+                        INTERVAL_OPTIONS.find((option) => option.value === rule.intervalMonths)
+                          ?.key ?? 'recurring.interval.everyN',
+                        { count: rule.intervalMonths },
+                      )}
                       {' · '}
-                      {rule.occurrences ? `محدد بـ ${rule.occurrences} مرة` : 'بلا حد'}
+                      {t('recurring.dayLabel', { day: rule.dayOfMonth })}
+                      {' · '}
+                      {rule.occurrences
+                        ? t('recurring.limitTimes', { count: rule.occurrences })
+                        : t('recurring.noLimit')}
                     </p>
                     {next && (
                       <p className="mt-1 flex items-center gap-1 text-[11.5px] text-primary">
                         <CalendarClock className="h-3 w-3" strokeWidth={1.9} />
-                        القادم {shortDate(next)}
+                        {t('recurring.nextOn', {
+                          date: formatDate(new Date(`${next}T12:00:00`), {
+                            day: 'numeric',
+                            month: 'short',
+                          }),
+                        })}
                       </p>
                     )}
                   </div>
@@ -229,13 +244,15 @@ export default function RecurringPage() {
                       )}
                     >
                       {rule.type === 'income' ? '+' : '−'}
-                      {formatMoney(rule.amount, currency)}
+                      {formatCurrency(rule.amount, currency)}
                     </span>
                     <div className="flex items-center gap-0.5">
                       <button
                         type="button"
                         onClick={() => updateRule(rule.id, { active: !rule.active })}
-                        aria-label={rule.active ? 'إيقاف القاعدة' : 'تشغيل القاعدة'}
+                        aria-label={
+                          rule.active ? t('recurring.pauseRule') : t('recurring.resumeRule')
+                        }
                         className="grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         {rule.active ? (
@@ -249,12 +266,12 @@ export default function RecurringPage() {
                         onClick={() => setEditing(rule)}
                         className="rounded-lg px-2 py-1 text-[11.5px] font-medium text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                       >
-                        تعديل
+                        {t('common.edit')}
                       </button>
                       <button
                         type="button"
                         onClick={() => setPendingDelete(rule)}
-                        aria-label="حذف القاعدة"
+                        aria-label={t('recurring.deleteRule')}
                         className="grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <Trash2 className="h-3.5 w-3.5" strokeWidth={1.8} />
@@ -280,10 +297,10 @@ export default function RecurringPage() {
         onSubmit={(input) => {
           if (editing) {
             updateRule(editing.id, input);
-            toast.success('تم تحديث القاعدة');
+            toast.success(t('recurring.updated'));
           } else {
             addRule(input);
-            toast.success('تمت إضافة المصروف المتكرر');
+            toast.success(t('recurring.added'));
           }
           setAddOpen(false);
           setEditing(null);
@@ -293,12 +310,12 @@ export default function RecurringPage() {
       <ConfirmDeleteDialog
         open={Boolean(pendingDelete)}
         onOpenChange={(open) => !open && setPendingDelete(null)}
-        title="حذف القاعدة المتكررة؟"
-        description="ستُحذف القاعدة والحركات التي أنشأتها القاعدة فقط، ولن تتأثر حركاتك اليدوية."
+        title={t('recurring.deleteTitle')}
+        description={t('recurring.deleteDesc')}
         onConfirm={() => {
           if (pendingDelete) deleteRule(pendingDelete.id);
           setPendingDelete(null);
-          toast.success('تم حذف القاعدة');
+          toast.success(t('recurring.deleted'));
         }}
       />
     </div>
@@ -318,6 +335,7 @@ function RecurringDialog({
   onOpenChange: (open: boolean) => void;
   onSubmit: (input: RuleForm) => void;
 }) {
+  const { t, formatDate } = useI18n();
   const { data } = useLedger();
   const [type, setType] = useState<TxType>(rule?.type ?? 'expense');
   const [note, setNote] = useState(rule?.note ?? '');
@@ -348,11 +366,11 @@ function RecurringDialog({
   const submit = () => {
     const parsed = resolveAmount(amount);
     if (parsed <= 0) {
-      setError('أدخل مبلغًا أكبر من صفر');
+      setError(t('common.enterPositiveAmount'));
       return;
     }
     if (!activeCategoryId) {
-      setError('اختر فئة');
+      setError(t('recurring.chooseCategory'));
       return;
     }
     onSubmit({
@@ -371,7 +389,10 @@ function RecurringDialog({
     setInitialised(false);
   };
 
-  const startMonthLabel = monthLabel(startMonth);
+  const startMonthLabel = (() => {
+    const [year, month] = startMonth.split('-').map(Number);
+    return formatDate(new Date(year, month - 1, 1), { month: 'long', year: 'numeric' });
+  })();
 
   return (
     <Dialog
@@ -387,10 +408,10 @@ function RecurringDialog({
       <DialogContent className="max-h-[92vh] w-[calc(100vw-24px)] max-w-lg overflow-y-auto rounded-2xl">
         <DialogHeader className="text-start">
           <DialogTitle className="text-lg font-semibold">
-            {rule ? 'تعديل مصروف متكرر' : 'مصروف متكرر جديد'}
+            {rule ? t('recurring.editTitle') : t('recurring.newTitle')}
           </DialogTitle>
           <DialogDescription className="text-[13px]">
-            نُسجّله تلقائيًا كل مدة تحددها، بعدد مرات أو بلا حد.
+            {t('recurring.dialogDesc')}
           </DialogDescription>
         </DialogHeader>
 
@@ -409,7 +430,7 @@ function RecurringDialog({
                     : 'text-muted-foreground',
                 )}
               >
-                {value === 'expense' ? 'مصروف' : 'دخل'}
+                {value === 'expense' ? t('common.expense') : t('common.income')}
               </button>
             ))}
           </div>
@@ -417,19 +438,19 @@ function RecurringDialog({
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="rec-note" className="text-[13px] text-muted-foreground">
-                الوصف
+                {t('recurring.noteLabel')}
               </Label>
               <Input
                 id="rec-note"
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
-                placeholder="مثال: إيجار الشقة"
+                placeholder={t('recurring.notePlaceholder')}
                 className="h-11 rounded-xl"
               />
             </div>
             <div className="space-y-2">
               <Label htmlFor="rec-amount" className="text-[13px] text-muted-foreground">
-                المبلغ
+                {t('recurring.amountLabel')}
               </Label>
               <AmountInput
                 id="rec-amount"
@@ -441,14 +462,16 @@ function RecurringDialog({
                 placeholder="0.00"
                 suffix={CURRENCIES[data.settings.currency].symbol}
                 invalid={Boolean(error) && resolveAmount(amount) <= 0}
-                aria-label="المبلغ"
+                aria-label={t('common.amount')}
               />
             </div>
           </div>
           {error && <p className="text-[13px] text-destructive">{error}</p>}
 
           <div className="space-y-2">
-            <span className="block text-[13px] text-muted-foreground">الفئة</span>
+            <span className="block text-[13px] text-muted-foreground">
+              {t('recurring.categoryLabel')}
+            </span>
             <div className="flex flex-wrap gap-2">
               {categories.map((category) => (
                 <button
@@ -472,7 +495,7 @@ function RecurringDialog({
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="rec-interval" className="text-[13px] text-muted-foreground">
-                التكرار
+                {t('recurring.intervalLabel')}
               </Label>
               <select
                 id="rec-interval"
@@ -482,14 +505,14 @@ function RecurringDialog({
               >
                 {INTERVAL_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
-                    {option.label}
+                    {t(option.key, { count: option.value })}
                   </option>
                 ))}
               </select>
             </div>
             <div className="space-y-2">
               <Label htmlFor="rec-day" className="text-[13px] text-muted-foreground">
-                يوم الاستحقاق
+                {t('recurring.dueDayLabel')}
               </Label>
               <Input
                 id="rec-day"
@@ -507,7 +530,7 @@ function RecurringDialog({
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="rec-account" className="text-[13px] text-muted-foreground">
-                {type === 'income' ? 'إلى أي حساب؟' : 'من أي حساب؟'}
+                {type === 'income' ? t('common.toWhichAccount') : t('common.fromWhichAccount')}
               </Label>
               <select
                 id="rec-account"
@@ -524,7 +547,7 @@ function RecurringDialog({
             </div>
             <div className="space-y-2">
               <Label htmlFor="rec-start" className="text-[13px] text-muted-foreground">
-                بدءًا من
+                {t('recurring.startFrom')}
               </Label>
               <select
                 id="rec-start"
@@ -538,7 +561,10 @@ function RecurringDialog({
                   const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
                   return (
                     <option key={key} value={key}>
-                      {monthLabel(key)}
+                      {formatDate(new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1), {
+                        month: 'long',
+                        year: 'numeric',
+                      })}
                     </option>
                   );
                 })}
@@ -554,7 +580,7 @@ function RecurringDialog({
                 onChange={(event) => setLimited(event.target.checked)}
                 className="mt-0.5 h-4 w-4 accent-[hsl(var(--primary))]"
               />
-              عدد مرات محدد
+              {t('recurring.limitedCount')}
             </label>
             {limited && (
               <div className="mt-2 flex items-center gap-2">
@@ -562,27 +588,27 @@ function RecurringDialog({
                   inputMode="numeric"
                   value={occurrences}
                   onChange={(event) => setOccurrences(event.target.value.replace(/\D/g, ''))}
-                  aria-label="عدد المرات"
+                  aria-label={t('recurring.timesAria')}
                   className="num h-10 w-24 rounded-lg bg-card text-center"
                 />
-                <span className="text-[12px] text-muted-foreground">مرة فقط</span>
+                <span className="text-[12px] text-muted-foreground">{t('recurring.timesOnly')}</span>
               </div>
             )}
             <p className="mt-2 text-[11.5px] leading-6 text-muted-foreground">
-              يبدأ التسجيل من {startMonthLabel} في يوم {day} من كل دورة.
+              {t('recurring.startHint', { month: startMonthLabel, day })}
             </p>
           </div>
 
           <div className="flex gap-2 pt-1">
             <Button onClick={submit} className="h-11 flex-1 rounded-xl text-sm font-semibold">
-              {rule ? 'حفظ التعديل' : 'إضافة القاعدة'}
+              {rule ? t('common.saveEdit') : t('recurring.saveRule')}
             </Button>
             <Button
               variant="ghost"
               onClick={() => onOpenChange(false)}
               className="h-11 rounded-xl px-4 text-muted-foreground"
             >
-              إلغاء
+              {t('common.cancel')}
             </Button>
           </div>
         </div>

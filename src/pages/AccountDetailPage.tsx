@@ -17,13 +17,14 @@ import { moneyText } from '@/lib/shareImage';
 import {
   ACCOUNT_LABELS,
   CURRENCIES,
-  formatMoney,
   monthKeyOf,
   todayIso,
 } from '@/lib/ledger';
+import { useI18n } from '@/i18n';
 import { useCompose } from '@/components/AppShell';
 
 export default function AccountDetailPage() {
+  const { t, formatCurrency, formatNumber } = useI18n();
   const { accountId = '' } = useParams();
   const navigate = useNavigate();
   const compose = useCompose();
@@ -67,9 +68,9 @@ export default function AccountDetailPage() {
   if (!account) {
     return (
       <div className="space-y-4">
-        <p className="text-[13px] text-muted-foreground">هذا الحساب غير موجود أو تم حذفه.</p>
+        <p className="text-[13px] text-muted-foreground">{t('accountDetail.notFound')}</p>
         <Link to="/accounts" className="text-[13px] font-medium text-primary hover:underline">
-          العودة إلى الحسابات
+          {t('accountDetail.backToAccounts')}
         </Link>
       </div>
     );
@@ -77,10 +78,10 @@ export default function AccountDetailPage() {
 
   const Icon = accountKindIcon(account.kind);
   const rows = [
-    { label: 'الرصيد الافتتاحي', value: moneyText(account.openingBalance, currency) },
-    { label: 'إجمالي الداخل', value: moneyText(totals?.summary.inflow ?? 0, currency, { sign: true }), tone: 'income' as const },
-    { label: 'إجمالي الخارج', value: moneyText(-(totals?.summary.outflow ?? 0), currency, { sign: true }), tone: 'expense' as const },
-    { label: 'الرصيد الحالي', value: moneyText(balance, currency) },
+    { label: t('accountDetail.rowOpening'), value: moneyText(account.openingBalance, currency) },
+    { label: t('accountDetail.rowInflow'), value: moneyText(totals?.summary.inflow ?? 0, currency, { sign: true }), tone: 'income' as const },
+    { label: t('accountDetail.rowOutflow'), value: moneyText(-(totals?.summary.outflow ?? 0), currency, { sign: true }), tone: 'expense' as const },
+    { label: t('accountDetail.currentBalance'), value: moneyText(balance, currency) },
   ];
 
   return (
@@ -90,7 +91,7 @@ export default function AccountDetailPage() {
           <button
             type="button"
             onClick={() => navigate('/accounts')}
-            aria-label="رجوع"
+            aria-label={t('accountDetail.backAria')}
             className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           >
             <ArrowLeft className="h-4 w-4 rotate-180" strokeWidth={2} />
@@ -106,7 +107,7 @@ export default function AccountDetailPage() {
           className="h-10 gap-1.5 rounded-xl px-3 text-[12.5px] font-medium"
         >
           <ImageIcon className="h-4 w-4" strokeWidth={1.9} />
-          مشاركة كصورة
+          {t('common.shareAsImage')}
         </Button>
       </div>
 
@@ -116,20 +117,30 @@ export default function AccountDetailPage() {
             <Icon className="h-5 w-5" strokeWidth={1.8} />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[12px] text-primary-foreground/70">الرصيد الحالي</p>
+            <p className="text-[12px] text-primary-foreground/70">
+              {t('accountDetail.currentBalance')}
+            </p>
             <p className="num mt-1 text-[28px] font-semibold leading-tight">
-              {formatMoney(balance, currency)}
+              {formatCurrency(balance, currency)}
             </p>
           </div>
         </div>
         <div className="mt-4 grid grid-cols-2 gap-2">
           <div className="rounded-xl bg-white/10 px-3 py-2">
-            <p className="text-[11px] text-primary-foreground/70">دخل هذا الشهر</p>
-            <p className="num mt-0.5 text-[14px] font-semibold">{formatMoney(monthIncome, currency)}</p>
+            <p className="text-[11px] text-primary-foreground/70">
+              {t('accountDetail.monthIncome')}
+            </p>
+            <p className="num mt-0.5 text-[14px] font-semibold">
+              {formatCurrency(monthIncome, currency)}
+            </p>
           </div>
           <div className="rounded-xl bg-white/10 px-3 py-2">
-            <p className="text-[11px] text-primary-foreground/70">مصروف هذا الشهر</p>
-            <p className="num mt-0.5 text-[14px] font-semibold">{formatMoney(monthExpense, currency)}</p>
+            <p className="text-[11px] text-primary-foreground/70">
+              {t('accountDetail.monthExpense')}
+            </p>
+            <p className="num mt-0.5 text-[14px] font-semibold">
+              {formatCurrency(monthExpense, currency)}
+            </p>
           </div>
         </div>
       </section>
@@ -139,7 +150,7 @@ export default function AccountDetailPage() {
           onClick={() => compose.openNew('expense', account.id)}
           className="h-10 gap-1.5 rounded-xl px-3 text-[12.5px] font-semibold"
         >
-          أضف حركة
+          {t('accountDetail.addMovement')}
         </Button>
         <Button
           variant="outline"
@@ -147,7 +158,7 @@ export default function AccountDetailPage() {
           className="h-10 gap-1.5 rounded-xl px-3 text-[12.5px] font-medium"
         >
           <ArrowLeftRight className="h-4 w-4" strokeWidth={1.9} />
-          تحويل بين الحسابات
+          {t('accountDetail.transferBetweenAccounts')}
         </Button>
         <Button
           variant="outline"
@@ -155,7 +166,7 @@ export default function AccountDetailPage() {
           className={cn('h-10 gap-1.5 rounded-xl px-3 text-[12.5px] font-medium')}
         >
           <Landmark className="h-4 w-4" strokeWidth={1.9} />
-          كشف حساب مفصّل
+          {t('accountDetail.detailedStatement')}
         </Button>
         <Button
           variant="outline"
@@ -165,8 +176,8 @@ export default function AccountDetailPage() {
                 buildStatement(data, { accountId: account.id, filter: 'all', from: '', to: '' }),
                 {
                   accountName: account.name,
-                  rangeLabel: 'كل الفترات',
-                  filterLabel: 'كل الحركات',
+                  rangeLabel: t('reports.allPeriods'),
+                  filterLabel: t('reports.filterAllFull'),
                   currency,
                   appName: data.settings.appName,
                 },
@@ -176,14 +187,14 @@ export default function AccountDetailPage() {
           className="h-10 gap-1.5 rounded-xl px-3 text-[12.5px] font-medium"
         >
           <FileDown className="h-4 w-4" strokeWidth={1.9} />
-          تصدير PDF
+          {t('reports.exportPdf')}
         </Button>
       </div>
 
       <AccountStatement
         accountId={account.id}
-        title="حركات الحساب"
-        subtitle={`كل حركات وتحويلات ${account.name}`}
+        title={t('accountDetail.movementsTitle')}
+        subtitle={t('accountDetail.movementsSubtitle', { account: account.name })}
         showFilters={false}
         shareFilename={`mizan-${account.name}`}
       />
@@ -192,19 +203,24 @@ export default function AccountDetailPage() {
         open={shareOpen}
         onOpenChange={setShareOpen}
         filename={`mizan-account-${account.id}.png`}
-        shareText={`حساب ${account.name} من ميزان`}
+        shareText={t('accountDetail.shareText', { account: account.name })}
         options={{
           appName: data.settings.appName,
           title: account.name,
           subtitle: `${ACCOUNT_LABELS[account.kind]} · ${CURRENCIES[currency].label}`,
           headline: moneyText(balance, currency),
-          headlineCaption: 'الرصيد الحالي',
+          headlineCaption: t('accountDetail.currentBalance'),
           headlineTone: balance < 0 ? 'expense' : 'default',
           rows,
-          meta: `${totals?.summary.count ?? 0} حركة و${data.transfers.filter(
-            (transfer) =>
-              transfer.fromAccountId === account.id || transfer.toAccountId === account.id,
-          ).length} تحويل`,
+          meta: t('accountDetail.meta', {
+            movements: formatNumber(totals?.summary.count ?? 0),
+            transfers: formatNumber(
+              data.transfers.filter(
+                (transfer) =>
+                  transfer.fromAccountId === account.id || transfer.toAccountId === account.id,
+              ).length,
+            ),
+          }),
           badges: [ACCOUNT_LABELS[account.kind], CURRENCIES[currency].label],
         }}
       />
@@ -217,7 +233,7 @@ export default function AccountDetailPage() {
         defaultFromAccountId={account.id}
         onSubmit={(input) => {
           addTransfer(input);
-          toast.success('تم تسجيل التحويل');
+          toast.success(t('accountDetail.transferSaved'));
           setTransferOpen(false);
         }}
       />
