@@ -1,0 +1,76 @@
+import { useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
+import { useI18n, type MessageKey } from '@/i18n';
+import type { Lang } from '@/i18n/locales';
+
+/** Route path → translation key of its page title. */
+const PAGE_KEYS: Record<string, MessageKey> = {
+  '/': 'seo.page.home',
+  '/transactions': 'seo.page.transactions',
+  '/accounts': 'seo.page.accounts',
+  '/budgets': 'seo.page.budgets',
+  '/commitments': 'seo.page.commitments',
+  '/recurring': 'seo.page.recurring',
+  '/statement': 'seo.page.statement',
+  '/profile': 'seo.page.profile',
+  '/support': 'seo.page.support',
+  '/terms': 'seo.page.terms',
+  '/privacy': 'seo.page.privacy',
+};
+
+/** Open Graph locale codes (language_TERRITORY). */
+const OG_LOCALE: Record<Lang, string> = {
+  ar: 'ar_AR',
+  en: 'en_US',
+  es: 'es_ES',
+  pt: 'pt_BR',
+  ru: 'ru_RU',
+  zh: 'zh_CN',
+  ja: 'ja_JP',
+  fil: 'fil_PH',
+  'ar-MA': 'ar_MA',
+  'ar-EG': 'ar_EG',
+  'ar-SD': 'ar_SD',
+};
+
+function setMeta(attr: 'name' | 'property', key: string, content: string): void {
+  let tag = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
+  if (!tag) {
+    tag = document.createElement('meta');
+    tag.setAttribute(attr, key);
+    document.head.appendChild(tag);
+  }
+  tag.setAttribute('content', content);
+}
+
+/**
+ * Keeps <title>, description/keywords, Open Graph and Twitter tags, plus the
+ * <html lang="…" dir="…"> attributes in sync with the active language and route.
+ */
+export function SeoHead() {
+  const { lang, dir, t } = useI18n();
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    const appName = t('common.appDefaultName');
+    const pageKey =
+      PAGE_KEYS[pathname] ?? (pathname.startsWith('/accounts/') ? 'seo.page.accounts' : undefined);
+    const title = pageKey ? `${t(pageKey)} | ${appName}` : t('seo.title');
+    const description = t('seo.description');
+
+    document.title = title;
+    setMeta('name', 'description', description);
+    setMeta('name', 'keywords', t('seo.keywords'));
+    setMeta('property', 'og:title', title);
+    setMeta('property', 'og:description', description);
+    setMeta('property', 'og:locale', OG_LOCALE[lang] ?? 'ar_AR');
+    setMeta('property', 'og:type', 'website');
+    setMeta('property', 'og:site_name', appName);
+    setMeta('name', 'twitter:title', title);
+    setMeta('name', 'twitter:description', description);
+    document.documentElement.lang = lang;
+    document.documentElement.dir = dir;
+  }, [lang, dir, pathname, t]);
+
+  return null;
+}

@@ -961,6 +961,21 @@ Mizan — это личное приложение для управления �
   'share.typeLabel': 'Тип операции',
   'share.accountUnset': 'Не указан',
   'share.transactionMeta': 'Операция записана в {app}',
+  // Search engine metadata (dynamic <head>)
+  'seo.title': 'Mizan — умное управление финансами на каждый день',
+  'seo.description': 'Mizan — умное управление финансами на каждый день: записывайте операции, следите за счетами, планируйте бюджеты и управляйте долгами ясно и сбалансированно на mizan365.com.',
+  'seo.keywords': 'Mizan, управление финансами, бюджет, расходы, доходы, счета, долги, накопления, личные финансы, финансовое приложение',
+  'seo.page.home': 'Главная',
+  'seo.page.transactions': 'Операции',
+  'seo.page.accounts': 'Счета',
+  'seo.page.budgets': 'Бюджет',
+  'seo.page.commitments': 'Обязательства',
+  'seo.page.recurring': 'Регулярные операции',
+  'seo.page.statement': 'Выписка',
+  'seo.page.profile': 'Мой аккаунт',
+  'seo.page.support': 'Поддержка',
+  'seo.page.terms': 'Условия и положения',
+  'seo.page.privacy': 'Политика конфиденциальности',
 };
 
 export default ru;

@@ -950,6 +950,21 @@ const arMA: Partial<Record<MessageKey, string>> = {
   'share.typeLabel': 'نوع الحركة',
   'share.accountUnset': 'غير محدّد',
   'share.transactionMeta': 'حركة مسجّلة ف {app}',
+  // Search engine metadata (dynamic <head>)
+  'seo.title': 'ميزان — تدبير مالي ذكي لحياتك اليومية',
+  'seo.description': 'ميزان — تدبير مالي ذكي لحياتك اليومية: سجّل حركاتك، تبع حساباتك، خطط ميزانياتك، ودبّر ديونك بوضوح واتزان على mizan365.com.',
+  'seo.keywords': 'ميزان, تدبير مالي, ميزانية, مصاريف, مدخول, حسابات, ديون, توفير, محاسبة شخصية, تطبيق مالي',
+  'seo.page.home': 'الرئيسية',
+  'seo.page.transactions': 'الحركات',
+  'seo.page.accounts': 'الحسابات',
+  'seo.page.budgets': 'الميزانية',
+  'seo.page.commitments': 'الالتزامات',
+  'seo.page.recurring': 'الحركات المتكررة',
+  'seo.page.statement': 'كشف الحساب',
+  'seo.page.profile': 'حسابي',
+  'seo.page.support': 'الدعم الفني',
+  'seo.page.terms': 'الشروط والأحكام',
+  'seo.page.privacy': 'سياسة الخصوصية',
 };
 
 export default arMA;

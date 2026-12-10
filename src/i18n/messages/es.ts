@@ -963,6 +963,21 @@ Para cualquier solicitud relacionada con tu privacidad, abre un ticket desde la 
   'share.typeLabel': 'Tipo de movimiento',
   'share.accountUnset': 'Sin definir',
   'share.transactionMeta': 'Movimiento registrado en {app}',
+  // Search engine metadata (dynamic <head>)
+  'seo.title': 'Mizan — Gestión financiera inteligente para tu día a día',
+  'seo.description': 'Mizan — gestión financiera inteligente para tu día a día: registra movimientos, sigue tus cuentas, planifica presupuestos y gestiona tus deudas con claridad y equilibrio en mizan365.com.',
+  'seo.keywords': 'Mizan, gestión financiera, presupuesto, gastos, ingresos, cuentas, deudas, ahorro, finanzas personales, app financiera',
+  'seo.page.home': 'Inicio',
+  'seo.page.transactions': 'Movimientos',
+  'seo.page.accounts': 'Cuentas',
+  'seo.page.budgets': 'Presupuesto',
+  'seo.page.commitments': 'Compromisos',
+  'seo.page.recurring': 'Movimientos recurrentes',
+  'seo.page.statement': 'Extracto',
+  'seo.page.profile': 'Mi cuenta',
+  'seo.page.support': 'Soporte',
+  'seo.page.terms': 'Términos y condiciones',
+  'seo.page.privacy': 'Política de privacidad',
 };
 
 export default es;

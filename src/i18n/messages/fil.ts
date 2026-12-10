@@ -965,6 +965,21 @@ Para sa anumang kahilingang may kinalaman sa privacy, magbukas ng ticket mula sa
   'share.typeLabel': 'Uri ng galaw',
   'share.accountUnset': 'Hindi nakatakda',
   'share.transactionMeta': 'Galaw na naitala sa {app}',
+  // Search engine metadata (dynamic <head>)
+  'seo.title': 'Mizan — Matalinong pamamahala ng pera para sa araw-araw',
+  'seo.description': 'Mizan — matalinong pamamahala ng pera para sa araw-araw: itala ang mga galaw, subaybayan ang mga account, magplano ng badyet, at pamahalaan ang mga utang nang malinaw at balanse sa mizan365.com.',
+  'seo.keywords': 'Mizan, pamamahala ng pera, badyet, gastos, kita, account, utang, ipon, personal na pananalapi, finance app',
+  'seo.page.home': 'Home',
+  'seo.page.transactions': 'Mga Galaw',
+  'seo.page.accounts': 'Mga Account',
+  'seo.page.budgets': 'Badyet',
+  'seo.page.commitments': 'Mga Obligasyon',
+  'seo.page.recurring': 'Mga paulit-ulit na galaw',
+  'seo.page.statement': 'Statement',
+  'seo.page.profile': 'Aking Account',
+  'seo.page.support': 'Suporta',
+  'seo.page.terms': 'Mga Tuntunin at Kundisyon',
+  'seo.page.privacy': 'Patakaran sa Privacy',
 };
 
 export default fil;

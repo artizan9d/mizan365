@@ -8,6 +8,7 @@ import { LedgerProvider } from '@/state/LedgerContext';
 import { LocalAccountProvider } from '@/state/LocalAccountContext';
 import { AppShell } from '@/components/AppShell';
 import { ScrollToTop } from '@/components/ScrollToTop';
+import { SeoHead } from '@/components/SeoHead';
 import ProtectedAdminRoute from '@/components/ProtectedAdminRoute';
 import Index from './pages/Index';
 import TransactionsPage from './pages/TransactionsPage';
@@ -71,6 +72,7 @@ const App = () => (
       <TooltipProvider>
         <AppToaster />
         <BrowserRouter>
+          <SeoHead />
           <ScrollToTop />
           <AuthProvider>
             <LocalAccountProvider>

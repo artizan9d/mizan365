@@ -941,6 +941,21 @@ Mizan 是一款个人财务管理应用，让你记录流水、承诺和预算�
   'share.typeLabel': '交易类型',
   'share.accountUnset': '未设置',
   'share.transactionMeta': '在 {app} 中记录的交易',
+  // Search engine metadata (dynamic <head>)
+  'seo.title': 'Mizan — 智能管理你的日常财务',
+  'seo.description': 'Mizan — 智能管理你的日常财务：记录收支、管理账户、规划预算、清晰平衡地管理债务，尽在 mizan365.com。',
+  'seo.keywords': 'Mizan, 财务管理, 预算, 支出, 收入, 账户, 债务, 储蓄, 个人理财, 财务应用',
+  'seo.page.home': '首页',
+  'seo.page.transactions': '交易',
+  'seo.page.accounts': '账户',
+  'seo.page.budgets': '预算',
+  'seo.page.commitments': '承诺',
+  'seo.page.recurring': '定期交易',
+  'seo.page.statement': '对账单',
+  'seo.page.profile': '我的账户',
+  'seo.page.support': '技术支持',
+  'seo.page.terms': '条款和条件',
+  'seo.page.privacy': '隐私政策',
 };
 
 export default zh;

@@ -963,6 +963,21 @@ For any privacy-related request, open a ticket from the support page.`,
   'share.typeLabel': 'Movement type',
   'share.accountUnset': 'Not set',
   'share.transactionMeta': 'Movement recorded in {app}',
+  // Search engine metadata (dynamic <head>)
+  'seo.title': 'Mizan — Smart money management for your everyday life',
+  'seo.description': 'Mizan — smart money management for your everyday life: record transactions, track accounts, plan budgets, and manage debts with clarity and balance on mizan365.com.',
+  'seo.keywords': 'Mizan, money management, budget, expenses, income, accounts, debts, savings, personal finance, finance app',
+  'seo.page.home': 'Home',
+  'seo.page.transactions': 'Transactions',
+  'seo.page.accounts': 'Accounts',
+  'seo.page.budgets': 'Budgets',
+  'seo.page.commitments': 'Commitments',
+  'seo.page.recurring': 'Recurring transactions',
+  'seo.page.statement': 'Statement',
+  'seo.page.profile': 'My account',
+  'seo.page.support': 'Support',
+  'seo.page.terms': 'Terms and conditions',
+  'seo.page.privacy': 'Privacy policy',
 };
 
 export default en;

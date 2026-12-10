@@ -962,6 +962,21 @@ Para qualquer pedido relacionado com a sua privacidade, abra um ticket na págin
   'share.typeLabel': 'Tipo de movimento',
   'share.accountUnset': 'Não definido',
   'share.transactionMeta': 'Movimento registado em {app}',
+  // Search engine metadata (dynamic <head>)
+  'seo.title': 'Mizan — Gestão financeira inteligente para o seu dia a dia',
+  'seo.description': 'Mizan — gestão financeira inteligente para o seu dia a dia: registe movimentos, acompanhe as suas contas, planeie orçamentos e gerencie dívidas com clareza e equilíbrio em mizan365.com.',
+  'seo.keywords': 'Mizan, gestão financeira, orçamento, despesas, receitas, contas, dívidas, poupança, finanças pessoais, aplicação financeira',
+  'seo.page.home': 'Início',
+  'seo.page.transactions': 'Movimentos',
+  'seo.page.accounts': 'Contas',
+  'seo.page.budgets': 'Orçamento',
+  'seo.page.commitments': 'Compromissos',
+  'seo.page.recurring': 'Movimentos recorrentes',
+  'seo.page.statement': 'Extrato',
+  'seo.page.profile': 'A minha conta',
+  'seo.page.support': 'Suporte',
+  'seo.page.terms': 'Termos e condições',
+  'seo.page.privacy': 'Política de privacidade',
 };
 
 export default pt;

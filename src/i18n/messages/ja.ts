@@ -954,6 +954,21 @@ Mizan は、取引・約束・予算を記録し、そのレポートを表示�
   'share.typeLabel': '取引の種類',
   'share.accountUnset': '未設定',
   'share.transactionMeta': '{app} に記録された取引',
+  // Search engine metadata (dynamic <head>)
+  'seo.title': 'Mizan — 毎日の家計をスマートに管理',
+  'seo.description': 'Mizan — 毎日の家計をスマートに管理：収支の記録、口座の管理、予算の計画、借金の管理をわかりやすくバランスよく。mizan365.com。',
+  'seo.keywords': 'Mizan, 家計管理, 予算, 支出, 収入, 口座, 借金, 貯蓄, 個人金融, 家計アプリ',
+  'seo.page.home': 'ホーム',
+  'seo.page.transactions': '取引',
+  'seo.page.accounts': '口座',
+  'seo.page.budgets': '予算',
+  'seo.page.commitments': '支払い義務',
+  'seo.page.recurring': '定期取引',
+  'seo.page.statement': '明細',
+  'seo.page.profile': 'マイアカウント',
+  'seo.page.support': 'サポート',
+  'seo.page.terms': '利用規約',
+  'seo.page.privacy': 'プライバシーポリシー',
 };
 
 export default ja;
