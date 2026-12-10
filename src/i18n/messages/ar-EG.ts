@@ -934,6 +934,19 @@ const arEG: Partial<Record<MessageKey, string>> = {
   'authPage.countdown': 'هرجعك للصفحة الرئيسية لوحدنا خلال {count} ثانية',
   'authPage.redirecting': 'جاري التحويل...',
   'authPage.returnHome': 'ارجع للرئيسية',
+  // Share canvas
+  'share.tagline': 'إدارة فلوسك بذكاء في حياتك اليومية',
+  'share.exportDate': 'تاريخ التصدير · {date}',
+  'share.amountCaption': 'المبلغ',
+  'share.transactionAmountCaption': 'قيمة المعاملة',
+  'share.transactionIncomeSubtitle': 'دخل متسجل',
+  'share.transactionExpenseSubtitle': 'مصاريف متسجلة',
+  'share.incomeTitle': 'دخل',
+  'share.expenseTitle': 'مصروف',
+  'share.accountLabel': 'الحساب',
+  'share.typeLabel': 'نوع المعاملة',
+  'share.accountUnset': 'مش محدد',
+  'share.transactionMeta': 'معاملة متسجلة في {app}',
 };
 
 export default arEG;

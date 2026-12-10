@@ -934,6 +934,19 @@ const arMA: Partial<Record<MessageKey, string>> = {
   'authPage.countdown': 'غادي نرجعو للصفحة الرئيسية أوتوماتيكيًا من بعد {count} ثانية',
   'authPage.redirecting': 'كايتحوّل...',
   'authPage.returnHome': 'رجع للرئيسية',
+  // Share canvas
+  'share.tagline': 'تسيير مالي ذكي لحياتك اليومية',
+  'share.exportDate': 'تاريخ التصدير · {date}',
+  'share.amountCaption': 'المبلغ',
+  'share.transactionAmountCaption': 'قيمة الحركة',
+  'share.transactionIncomeSubtitle': 'مدخول مسجّل',
+  'share.transactionExpenseSubtitle': 'مصروف مسجّل',
+  'share.incomeTitle': 'مدخول',
+  'share.expenseTitle': 'مصروف',
+  'share.accountLabel': 'الحساب',
+  'share.typeLabel': 'نوع الحركة',
+  'share.accountUnset': 'غير محدّد',
+  'share.transactionMeta': 'حركة مسجّلة ف {app}',
 };
 
 export default arMA;

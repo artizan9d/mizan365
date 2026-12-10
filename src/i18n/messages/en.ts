@@ -947,6 +947,19 @@ For any privacy-related request, open a ticket from the support page.`,
   'authPage.countdown': 'Returning to the home page automatically in {count} seconds',
   'authPage.redirecting': 'Redirecting...',
   'authPage.returnHome': 'Return to home',
+  // Share canvas
+  'share.tagline': 'Smart money management for your everyday life',
+  'share.exportDate': 'Export date · {date}',
+  'share.amountCaption': 'Amount',
+  'share.transactionAmountCaption': 'Movement value',
+  'share.transactionIncomeSubtitle': 'Recorded income',
+  'share.transactionExpenseSubtitle': 'Recorded expense',
+  'share.incomeTitle': 'Income',
+  'share.expenseTitle': 'Expense',
+  'share.accountLabel': 'Account',
+  'share.typeLabel': 'Movement type',
+  'share.accountUnset': 'Not set',
+  'share.transactionMeta': 'Movement recorded in {app}',
 };
 
 export default en;

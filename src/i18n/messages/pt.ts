@@ -946,6 +946,19 @@ Para qualquer pedido relacionado com a sua privacidade, abra um ticket na págin
   'authPage.countdown': 'A regressar automaticamente à página inicial em {count} segundos',
   'authPage.redirecting': 'A redirecionar...',
   'authPage.returnHome': 'Voltar ao início',
+  // Share canvas
+  'share.tagline': 'Gestão financeira inteligente para o seu dia a dia',
+  'share.exportDate': 'Data de exportação · {date}',
+  'share.amountCaption': 'Valor',
+  'share.transactionAmountCaption': 'Valor do movimento',
+  'share.transactionIncomeSubtitle': 'Receita registada',
+  'share.transactionExpenseSubtitle': 'Despesa registada',
+  'share.incomeTitle': 'Receita',
+  'share.expenseTitle': 'Despesa',
+  'share.accountLabel': 'Conta',
+  'share.typeLabel': 'Tipo de movimento',
+  'share.accountUnset': 'Não definido',
+  'share.transactionMeta': 'Movimento registado em {app}',
 };
 
 export default pt;

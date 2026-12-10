@@ -948,6 +948,20 @@ Para sa anumang kahilingang may kinalaman sa privacy, magbukas ng ticket mula sa
   'authPage.countdown': 'Awtomatikong babalik sa home page sa loob ng {count} segundo',
   'authPage.redirecting': 'Nagre-redirect...',
   'authPage.returnHome': 'Bumalik sa home',
+
+  // Share canvas
+  'share.tagline': 'Matalinong pamamahala ng pera para sa araw-araw mong pamumuhay',
+  'share.exportDate': 'Petsa ng export · {date}',
+  'share.amountCaption': 'Halaga',
+  'share.transactionAmountCaption': 'Halaga ng galaw',
+  'share.transactionIncomeSubtitle': 'Naitalang kita',
+  'share.transactionExpenseSubtitle': 'Naitalang gastos',
+  'share.incomeTitle': 'Kita',
+  'share.expenseTitle': 'Gastos',
+  'share.accountLabel': 'Account',
+  'share.typeLabel': 'Uri ng galaw',
+  'share.accountUnset': 'Hindi nakatakda',
+  'share.transactionMeta': 'Galaw na naitala sa {app}',
 };
 
 export default fil;

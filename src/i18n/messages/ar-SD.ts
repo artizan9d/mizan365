@@ -934,6 +934,19 @@ const arSD: Partial<Record<MessageKey, string>> = {
   'authPage.countdown': 'بنرجعك للصفحة الرئيسية تلقائي خلال {count} ثانية',
   'authPage.redirecting': 'بنحوّلك...',
   'authPage.returnHome': 'ارجع للرئيسية',
+  // Share canvas
+  'share.tagline': 'إدارة فلوسك بذكاء في حياتك اليومية',
+  'share.exportDate': 'تاريخ التصدير · {date}',
+  'share.amountCaption': 'المبلغ',
+  'share.transactionAmountCaption': 'قيمة الحركة',
+  'share.transactionIncomeSubtitle': 'دخل مسجّل',
+  'share.transactionExpenseSubtitle': 'منصرف مسجّل',
+  'share.incomeTitle': 'دخل',
+  'share.expenseTitle': 'منصرف',
+  'share.accountLabel': 'الحساب',
+  'share.typeLabel': 'نوع الحركة',
+  'share.accountUnset': 'ما محدد',
+  'share.transactionMeta': 'حركة مسجّلة في {app}',
 };
 
 export default arSD;

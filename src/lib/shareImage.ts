@@ -1,12 +1,13 @@
 import {
   CURRENCIES,
-  formatNumber,
   shortDate,
   type Account,
   type Category,
   type CurrencyCode,
   type Transaction,
 } from './ledger';
+import { formatCurrencyText, getActiveLang, translate } from '@/i18n';
+import { dirFor } from '@/i18n/locales';
 
 const SIZE = 1080;
 const PAD = 72;
@@ -36,7 +37,7 @@ export interface ShareCardOptions {
   /** Small chips under the headline, e.g. account type and currency. */
   badges?: string[];
   rows?: ShareCardRow[];
-  /** Footer detail line, e.g. «12 حركة». */
+  /** Footer detail line, e.g. "12 transactions". */
   meta?: string;
   appName?: string;
   appUrl?: string;
@@ -135,13 +136,24 @@ function toneColor(tone: ShareCardRow['tone'] | ShareCardOptions['headlineTone']
 function formatExportDate(value?: string): string {
   const date = value ? new Date(value) : new Date();
   try {
-    return new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+    return new Intl.DateTimeFormat(getActiveLang(), {
       day: 'numeric',
       month: 'long',
       year: 'numeric',
     }).format(date);
   } catch {
     return shortDate(date.toISOString().slice(0, 10));
+  }
+}
+
+function formatRowDate(iso: string): string {
+  try {
+    return new Intl.DateTimeFormat(getActiveLang(), {
+      day: 'numeric',
+      month: 'short',
+    }).format(new Date(`${iso}T12:00:00`));
+  } catch {
+    return shortDate(iso);
   }
 }
 
@@ -167,6 +179,12 @@ function fitText(
 export async function renderShareCard(options: ShareCardOptions): Promise<Blob> {
   await ensureFonts();
 
+  const lang = getActiveLang();
+  const dir = dirFor(lang);
+  const rtl = dir === 'rtl';
+  const startAlign: CanvasTextAlign = rtl ? 'right' : 'left';
+  const endAlign: CanvasTextAlign = rtl ? 'left' : 'right';
+
   const rows = (options.rows ?? []).slice(0, 4);
   const badges = (options.badges ?? []).slice(0, 3);
 
@@ -189,12 +207,13 @@ export async function renderShareCard(options: ShareCardOptions): Promise<Blob> 
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('canvas-unavailable');
 
-  ctx.direction = 'rtl';
-  ctx.textAlign = 'right';
+  ctx.direction = dir;
+  ctx.textAlign = startAlign;
   ctx.textBaseline = 'alphabetic';
 
-  const appName = options.appName?.trim() || 'ميزان';
+  const appName = options.appName?.trim() || translate('common.appDefaultName');
   const appUrl = options.appUrl?.trim() || 'mizan365.com';
+  const tagline = translate('share.tagline');
 
   // Paper
   ctx.fillStyle = PAPER;
@@ -210,40 +229,49 @@ export async function renderShareCard(options: ShareCardOptions): Promise<Blob> 
   ctx.fill();
   ctx.restore();
 
-  // Logo badge
+  // Logo badge sits on the reading-start side.
   const badgeSize = 92;
-  const badgeX = SIZE - PAD - 44 - badgeSize;
+  const badgeX = rtl ? SIZE - PAD - 44 - badgeSize : PAD + 44;
   const badgeY = PAD + 44;
   ctx.fillStyle = 'rgba(251, 247, 239, 0.14)';
   roundedRect(ctx, badgeX, badgeY, badgeSize, badgeSize, 28);
   ctx.fill();
   drawScaleMark(ctx, badgeX + badgeSize / 2, badgeY + badgeSize / 2, badgeSize * 0.62, PAPER);
 
-  // Name + slogan
-  ctx.textAlign = 'right';
-  ctx.fillStyle = PAPER;
-  ctx.font = `600 54px ${FONT_STACK}`;
-  ctx.fillText(appName, badgeX - 26, badgeY + 52);
-
-  ctx.font = `400 25px ${FONT_STACK}`;
-  ctx.fillStyle = 'rgba(251, 247, 239, 0.72)';
-  ctx.fillText('إدارة مالية ذكية لحياتك اليومية', badgeX - 26, badgeY + 94);
-
-  // Export date chip (opposite corner, same row as the logo)
-  const dateText = formatExportDate(options.exportDate);
+  // Export date chip on the opposite corner of the same row.
   ctx.font = `500 24px ${FONT_STACK}`;
-  const dateLabel = `تاريخ التصدير · ${dateText}`;
-  const dateWidth = Math.min(ctx.measureText(dateLabel).width + 44, badgeX - PAD - 120);
+  const dateText = formatExportDate(options.exportDate);
+  const dateLabel = translate('share.exportDate', { date: dateText });
+  const maxDateWidth = SIZE - PAD * 2 - 88 - badgeSize - 60 - 220;
+  const dateWidth = Math.min(ctx.measureText(dateLabel).width + 44, maxDateWidth);
+  const dateX = rtl ? PAD + 44 : SIZE - PAD - 44 - dateWidth;
   ctx.fillStyle = 'rgba(251, 247, 239, 0.12)';
-  roundedRect(ctx, PAD + 44, badgeY + 20, dateWidth, 54, 27);
+  roundedRect(ctx, dateX, badgeY + 20, dateWidth, 54, 27);
   ctx.fill();
   ctx.fillStyle = 'rgba(251, 247, 239, 0.86)';
-  ctx.textAlign = 'right';
-  ctx.fillText(dateLabel, PAD + 44 + dateWidth - 22, badgeY + 55);
+  ctx.textAlign = rtl ? 'right' : 'left';
+  ctx.fillText(dateLabel, rtl ? dateX + dateWidth - 22 : dateX + 22, badgeY + 55);
+
+  // Name + slogan next to the badge, never crossing the date chip.
+  const nameX = rtl ? badgeX - 26 : badgeX + badgeSize + 26;
+  const brandMax = rtl
+    ? badgeX - 26 - (dateX + dateWidth + 24)
+    : dateX - 24 - (badgeX + badgeSize + 26);
+  ctx.textAlign = startAlign;
+  ctx.fillStyle = PAPER;
+  const nameSize = fitText(ctx, appName, brandMax, 54, 600, 26);
+  ctx.font = `600 ${nameSize}px ${FONT_STACK}`;
+  ctx.fillText(appName, nameX, badgeY + 52);
+
+  const taglineSize = fitText(ctx, tagline, brandMax, 25, 400, 14);
+  ctx.font = `400 ${taglineSize}px ${FONT_STACK}`;
+  ctx.fillStyle = 'rgba(251, 247, 239, 0.72)';
+  ctx.fillText(tagline, nameX, badgeY + 94);
 
   /* -------------------------------- Title line ------------------------------- */
   const titleY = TITLE_TOP;
-  ctx.textAlign = 'right';
+  const titleX = rtl ? SIZE - PAD : PAD;
+  ctx.textAlign = startAlign;
   ctx.fillStyle = TEXT;
   const titleSize = fitText(
     ctx,
@@ -254,14 +282,16 @@ export async function renderShareCard(options: ShareCardOptions): Promise<Blob> 
     28,
   );
   ctx.font = `600 ${titleSize}px ${FONT_STACK}`;
-  ctx.fillText(options.title, SIZE - PAD, titleY);
+  ctx.fillText(options.title, titleX, titleY);
 
   if (options.subtitle) {
-    ctx.textAlign = 'left';
-    ctx.font = `400 24px ${FONT_STACK}`;
+    const subtitleX = rtl ? PAD : SIZE - PAD;
+    const subtitleSize = fitText(ctx, options.subtitle, 300, 24, 400, 15);
+    ctx.textAlign = endAlign;
+    ctx.font = `400 ${subtitleSize}px ${FONT_STACK}`;
     ctx.fillStyle = MUTED;
-    ctx.fillText(options.subtitle, PAD, titleY - 6);
-    ctx.textAlign = 'right';
+    ctx.fillText(options.subtitle, subtitleX, titleY - 6);
+    ctx.textAlign = startAlign;
   }
 
   /* ------------------------------ Headline card ------------------------------ */
@@ -282,10 +312,15 @@ export async function renderShareCard(options: ShareCardOptions): Promise<Blob> 
   ctx.stroke();
 
   const cardPad = 40;
-  ctx.textAlign = 'right';
+  const cardTextX = rtl ? SIZE - PAD - cardPad : PAD + cardPad;
+  ctx.textAlign = startAlign;
   ctx.font = `400 27px ${FONT_STACK}`;
   ctx.fillStyle = MUTED;
-  ctx.fillText(options.headlineCaption ?? 'المبلغ', SIZE - PAD - cardPad, headTop + 58);
+  ctx.fillText(
+    options.headlineCaption ?? translate('share.amountCaption'),
+    cardTextX,
+    headTop + 58,
+  );
 
   if (options.headline) {
     const size = fitText(
@@ -298,55 +333,61 @@ export async function renderShareCard(options: ShareCardOptions): Promise<Blob> 
     );
     ctx.font = `600 ${size}px ${FONT_STACK}`;
     ctx.fillStyle = toneColor(options.headlineTone);
-    ctx.fillText(options.headline, SIZE - PAD - cardPad, headTop + 148);
+    ctx.fillText(options.headline, cardTextX, headTop + 148);
   }
 
-  // Badge chips (right to left, RTL flow)
-  let chipCursor = SIZE - PAD - cardPad;
+  // Badge chips flow from the reading-start side.
+  let chipCursor = cardTextX;
   const chipY = headTop + headHeight - 64;
   badges.forEach((label) => {
     ctx.font = `500 23px ${FONT_STACK}`;
     const width = ctx.measureText(label).width + 42;
-    if (chipCursor - width < PAD + cardPad) return;
+    const fits = rtl
+      ? chipCursor - width >= PAD + cardPad
+      : chipCursor + width <= SIZE - PAD - cardPad;
+    if (!fits) return;
+    const boxX = rtl ? chipCursor - width : chipCursor;
     ctx.fillStyle = 'rgba(20, 80, 67, 0.08)';
-    roundedRect(ctx, chipCursor - width, chipY, width, 46, 23);
+    roundedRect(ctx, boxX, chipY, width, 46, 23);
     ctx.fill();
     ctx.strokeStyle = 'rgba(20, 80, 67, 0.16)';
     ctx.lineWidth = 1.5;
-    roundedRect(ctx, chipCursor - width, chipY, width, 46, 23);
+    roundedRect(ctx, boxX, chipY, width, 46, 23);
     ctx.stroke();
     ctx.fillStyle = INK;
     ctx.textAlign = 'center';
-    ctx.fillText(label, chipCursor - width / 2, chipY + 31);
-    ctx.textAlign = 'right';
-    chipCursor -= width + 14;
+    ctx.fillText(label, boxX + width / 2, chipY + 31);
+    ctx.textAlign = startAlign;
+    chipCursor = rtl ? chipCursor - width - 14 : chipCursor + width + 14;
   });
 
   /* ---------------------------------- Table --------------------------------- */
   const tableTop = TABLE_TOP;
   const rowHeight = ROW_HEIGHT;
+  const labelX = rtl ? SIZE - PAD - 8 : PAD + 8;
+  const valueX = rtl ? PAD + 8 : SIZE - PAD - 8;
 
   rows.forEach((row, index) => {
     const baseline = tableTop + index * rowHeight + 42;
 
-    ctx.textAlign = 'right';
+    ctx.textAlign = startAlign;
     ctx.font = `400 27px ${FONT_STACK}`;
     ctx.fillStyle = MUTED;
-    ctx.fillText(row.label, SIZE - PAD - 8, baseline);
+    ctx.fillText(row.label, labelX, baseline);
 
-    ctx.textAlign = 'left';
+    ctx.textAlign = endAlign;
     ctx.font = `600 31px ${FONT_STACK}`;
     ctx.fillStyle = toneColor(row.tone);
-    ctx.fillText(row.value, PAD + 8, baseline);
+    ctx.fillText(row.value, valueX, baseline);
 
     if (row.hint) {
-      ctx.textAlign = 'right';
+      ctx.textAlign = startAlign;
       ctx.font = `400 21px ${FONT_STACK}`;
       ctx.fillStyle = MUTED;
-      ctx.fillText(row.hint, SIZE - PAD - 8, baseline + 26);
+      ctx.fillText(row.hint, labelX, baseline + 26);
     }
 
-    ctx.textAlign = 'right';
+    ctx.textAlign = startAlign;
     ctx.strokeStyle = LINE;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -364,25 +405,27 @@ export async function renderShareCard(options: ShareCardOptions): Promise<Blob> 
   ctx.lineTo(SIZE - PAD, footerTop);
   ctx.stroke();
 
-  // Brand + scale mark on the right
+  // Brand + scale mark on the reading-start side (mirrored in LTR).
   const markSize = 26;
-  drawScaleMark(ctx, SIZE - PAD - 12, footerTop + 44, markSize, INK);
-  ctx.textAlign = 'right';
+  const markX = rtl ? SIZE - PAD - 12 : PAD + 12;
+  drawScaleMark(ctx, markX, footerTop + 44, markSize, INK);
+  const brandTextX = rtl ? SIZE - PAD - 34 : PAD + 34;
+  ctx.textAlign = startAlign;
   ctx.fillStyle = INK;
   ctx.font = `600 27px ${FONT_STACK}`;
-  ctx.fillText(appName, SIZE - PAD - 34, footerTop + 54);
+  ctx.fillText(appName, brandTextX, footerTop + 54);
 
   if (options.meta) {
     ctx.font = `400 22px ${FONT_STACK}`;
     ctx.fillStyle = MUTED;
-    ctx.fillText(options.meta, SIZE - PAD - 34, footerTop + 88);
+    ctx.fillText(options.meta, brandTextX, footerTop + 88);
   }
 
-  // Platform link on the left, aligned with the brand baseline
-  ctx.textAlign = 'left';
+  // Platform link on the opposite side, aligned with the brand baseline.
+  ctx.textAlign = endAlign;
   ctx.font = `500 25px ${FONT_STACK}`;
   ctx.fillStyle = MUTED;
-  ctx.fillText(appUrl, PAD, footerTop + 54);
+  ctx.fillText(appUrl, rtl ? PAD : SIZE - PAD, footerTop + 54);
 
   return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((blob) => {
@@ -419,7 +462,7 @@ export async function shareCard(
   const file = new File([blob], filename, { type: 'image/png' });
   if (!canShareFiles(file)) return 'unsupported';
   try {
-    await navigator.share({ files: [file], title: 'ميزان', text });
+    await navigator.share({ files: [file], title: translate('common.appDefaultName'), text });
     return 'shared';
   } catch (error) {
     const aborted = error instanceof Error && error.name === 'AbortError';
@@ -437,34 +480,55 @@ export function transactionShareOptions(
   appName: string,
 ): ShareCardOptions {
   const isIncome = transaction.type === 'income';
-  const title = transaction.note || category?.name || (isIncome ? 'إيراد' : 'مصروف');
+  const incomeLabel = translate('share.incomeTitle');
+  const expenseLabel = translate('share.expenseTitle');
+  const typeLabel = isIncome ? incomeLabel : expenseLabel;
+  const title = transaction.note || category?.name || typeLabel;
 
   return {
     appName,
     title,
-    subtitle: isIncome ? 'دخل مسجّل' : 'مصروف مسجّل',
+    subtitle: translate(
+      isIncome ? 'share.transactionIncomeSubtitle' : 'share.transactionExpenseSubtitle',
+    ),
     headline: moneyText(isIncome ? transaction.amount : -transaction.amount, currency, {
       sign: true,
     }),
-    headlineCaption: 'قيمة الحركة',
+    headlineCaption: translate('share.transactionAmountCaption'),
     headlineTone: isIncome ? 'income' : 'expense',
-    badges: [isIncome ? 'دخل' : 'مصروف', CURRENCIES[currency].label],
+    badges: [typeLabel, CURRENCIES[currency].label],
     rows: [
-      { label: 'الفئة', value: category?.name ?? 'غير مصنّفة' },
-      { label: 'الحساب', value: account?.name ?? 'غير محدّد' },
-      { label: 'التاريخ', value: shortDate(transaction.date), tone: 'muted' },
-      { label: 'نوع الحركة', value: isIncome ? 'دخل' : 'مصروف', tone: isIncome ? 'income' : 'expense' },
+      { label: translate('common.category'), value: category?.name ?? translate('common.uncategorized') },
+      {
+        label: translate('share.accountLabel'),
+        value: account?.name ?? translate('share.accountUnset'),
+      },
+      { label: translate('common.date'), value: formatRowDate(transaction.date), tone: 'muted' },
+      {
+        label: translate('share.typeLabel'),
+        value: typeLabel,
+        tone: isIncome ? 'income' : 'expense',
+      },
     ],
-    meta: `حركة مسجّلة في ${appName}`,
+    meta: translate('share.transactionMeta', { app: appName }),
   };
 }
 
+/**
+ * Currency text for the canvas: Intl keeps the symbol on the correct side in
+ * every locale (e.g. "R$ 9,543" instead of "$R 9,543").
+ */
 export function moneyText(
   amount: number,
   currency: CurrencyCode,
   options?: { sign?: boolean },
 ): string {
-  const body = formatNumber(amount, amount % 1 !== 0);
+  const absolute = Math.abs(amount);
+  const hasFraction = absolute % 1 !== 0;
+  const text = formatCurrencyText(absolute, currency, {
+    minimumFractionDigits: hasFraction ? 2 : 0,
+    maximumFractionDigits: hasFraction ? 2 : 0,
+  });
   const marker = options?.sign ? (amount < 0 ? '−' : '+') : amount < 0 ? '−' : '';
-  return `${marker}${body} ${CURRENCIES[currency].symbol}`;
+  return `${marker}${text}`;
 }

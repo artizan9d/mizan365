@@ -945,6 +945,19 @@ Mizan — это личное приложение для управления �
   'authPage.countdown': 'Автоматический возврат на главную страницу через {count} с',
   'authPage.redirecting': 'Перенаправление...',
   'authPage.returnHome': 'Вернуться на главную',
+  // Share canvas
+  'share.tagline': 'Умное управление финансами на каждый день',
+  'share.exportDate': 'Дата экспорта · {date}',
+  'share.amountCaption': 'Сумма',
+  'share.transactionAmountCaption': 'Сумма операции',
+  'share.transactionIncomeSubtitle': 'Учтённый доход',
+  'share.transactionExpenseSubtitle': 'Учтённый расход',
+  'share.incomeTitle': 'Доход',
+  'share.expenseTitle': 'Расход',
+  'share.accountLabel': 'Счёт',
+  'share.typeLabel': 'Тип операции',
+  'share.accountUnset': 'Не указан',
+  'share.transactionMeta': 'Операция записана в {app}',
 };
 
 export default ru;

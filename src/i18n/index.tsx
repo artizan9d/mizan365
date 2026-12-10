@@ -180,5 +180,26 @@ export function translate(key: MessageKey, params?: TranslateParams): string {
   );
 }
 
+/** Currency formatting outside React, following the active language. */
+export function formatCurrencyText(
+  value: number,
+  currency = 'SAR',
+  options?: Intl.NumberFormatOptions,
+): string {
+  try {
+    return new Intl.NumberFormat(activeLang, {
+      style: 'currency',
+      currency,
+      ...options,
+    }).format(value);
+  } catch {
+    try {
+      return new Intl.NumberFormat(activeLang, { maximumFractionDigits: 2 }).format(value);
+    } catch {
+      return String(value);
+    }
+  }
+}
+
 export { LANGS };
 export type { Lang, Dir, MessageKey };

@@ -941,6 +941,19 @@ const ar = {
   'authPage.countdown': 'سيتم الرجوع إلى الصفحة الرئيسية تلقائيًا خلال {count} ثانية',
   'authPage.redirecting': 'جارٍ التحويل...',
   'authPage.returnHome': 'العودة إلى الرئيسية',
+  // Share canvas
+  'share.tagline': 'إدارة مالية ذكية لحياتك اليومية',
+  'share.exportDate': 'تاريخ التصدير · {date}',
+  'share.amountCaption': 'المبلغ',
+  'share.transactionAmountCaption': 'قيمة الحركة',
+  'share.transactionIncomeSubtitle': 'دخل مسجّل',
+  'share.transactionExpenseSubtitle': 'مصروف مسجّل',
+  'share.incomeTitle': 'إيراد',
+  'share.expenseTitle': 'مصروف',
+  'share.accountLabel': 'الحساب',
+  'share.typeLabel': 'نوع الحركة',
+  'share.accountUnset': 'غير محدّد',
+  'share.transactionMeta': 'حركة مسجّلة في {app}',
 };
 
 export default ar;

@@ -938,6 +938,19 @@ Mizan は、取引・約束・予算を記録し、そのレポートを表示�
   'authPage.countdown': '{count}秒後に自動でホームに戻ります',
   'authPage.redirecting': 'リダイレクトしています...',
   'authPage.returnHome': 'ホームに戻る',
+  // Share canvas
+  'share.tagline': '毎日の暮らしのためのスマートなお金の管理',
+  'share.exportDate': 'エクスポート日 · {date}',
+  'share.amountCaption': '金額',
+  'share.transactionAmountCaption': '取引額',
+  'share.transactionIncomeSubtitle': '記録された収入',
+  'share.transactionExpenseSubtitle': '記録された支出',
+  'share.incomeTitle': '収入',
+  'share.expenseTitle': '支出',
+  'share.accountLabel': '口座',
+  'share.typeLabel': '取引の種類',
+  'share.accountUnset': '未設定',
+  'share.transactionMeta': '{app} に記録された取引',
 };
 
 export default ja;

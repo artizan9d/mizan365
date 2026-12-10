@@ -947,6 +947,19 @@ Para cualquier solicitud relacionada con tu privacidad, abre un ticket desde la 
   'authPage.countdown': 'Volverás a la página principal automáticamente en {count} segundos',
   'authPage.redirecting': 'Redirigiendo...',
   'authPage.returnHome': 'Volver al inicio',
+  // Share canvas
+  'share.tagline': 'Gestión inteligente del dinero para tu día a día',
+  'share.exportDate': 'Fecha de exportación · {date}',
+  'share.amountCaption': 'Importe',
+  'share.transactionAmountCaption': 'Valor del movimiento',
+  'share.transactionIncomeSubtitle': 'Ingreso registrado',
+  'share.transactionExpenseSubtitle': 'Gasto registrado',
+  'share.incomeTitle': 'Ingreso',
+  'share.expenseTitle': 'Gasto',
+  'share.accountLabel': 'Cuenta',
+  'share.typeLabel': 'Tipo de movimiento',
+  'share.accountUnset': 'Sin definir',
+  'share.transactionMeta': 'Movimiento registrado en {app}',
 };
 
 export default es;
