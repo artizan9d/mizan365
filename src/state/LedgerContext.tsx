@@ -34,6 +34,7 @@ interface LedgerContextValue {
   data: LedgerData;
   ready: boolean;
   addTransaction: (input: Omit<Transaction, 'id'>) => void;
+  addTransactions: (inputs: Omit<Transaction, 'id'>[]) => void;
   updateTransaction: (id: string, input: Omit<Transaction, 'id'>) => void;
   deleteTransaction: (id: string) => void;
   addTransfer: (input: Omit<Transfer, 'id'>) => void;
@@ -87,6 +88,20 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       mutate((prev) => ({
         ...prev,
         transactions: [...prev.transactions, { ...input, id: createId('tx') }],
+      }));
+    },
+    [mutate],
+  );
+
+  const addTransactions = useCallback(
+    (inputs: Omit<Transaction, 'id'>[]) => {
+      if (inputs.length === 0) return;
+      mutate((prev) => ({
+        ...prev,
+        transactions: [
+          ...prev.transactions,
+          ...inputs.map((input) => ({ ...input, id: createId('tx') })),
+        ],
       }));
     },
     [mutate],
@@ -381,6 +396,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       data,
       ready,
       addTransaction,
+      addTransactions,
       updateTransaction,
       deleteTransaction,
       addTransfer,
@@ -410,6 +426,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       data,
       ready,
       addTransaction,
+      addTransactions,
       updateTransaction,
       deleteTransaction,
       addTransfer,

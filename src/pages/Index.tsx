@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleDollarSign,
+  Copy,
   HandCoins,
   Landmark,
   Plus,
@@ -25,6 +26,7 @@ import { MonthCompare, DailyAverage } from '@/components/MonthCompare';
 import { TransactionRow } from '@/components/TransactionRow';
 import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
 import { ShareImageDialog } from '@/components/ShareImageDialog';
+import { CopyExpensesDialog } from '@/components/CopyExpensesDialog';
 import { AdSlotBanner } from '@/components/AdSlotBanner';
 import { moneyText } from '@/lib/shareImage';
 import {
@@ -62,6 +64,7 @@ export default function DashboardPage() {
   const [month, setMonth] = useState(monthKeyOf(todayIso()));
   const [pendingDelete, setPendingDelete] = useState<Transaction | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
+  const [copyOpen, setCopyOpen] = useState(false);
 
   const currency = data.settings.currency;
   const currentKey = monthKeyOf(todayIso());
@@ -132,27 +135,38 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-1 rounded-xl border border-border bg-card p-1">
-          <button
-            type="button"
-            onClick={() => setMonth((prev) => shiftMonth(prev, -1))}
-            className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-            aria-label="الشهر السابق"
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setCopyOpen(true)}
+            className="h-10 shrink-0 gap-2 rounded-xl border-primary/30 text-[12.5px] font-semibold text-primary hover:bg-primary/10"
           >
-            <ChevronRight className="h-4 w-4" strokeWidth={2} />
-          </button>
-          <span className="min-w-[104px] text-center text-[13px] font-semibold text-foreground">
-            {monthLabel(month)}
-          </span>
-          <button
-            type="button"
-            onClick={() => setMonth((prev) => shiftMonth(prev, 1))}
-            disabled={month >= shiftMonth(currentKey, 6)}
-            className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-ring"
-            aria-label="الشهر التالي"
-          >
-            <ChevronLeft className="h-4 w-4" strokeWidth={2} />
-          </button>
+            <Copy className="h-4 w-4" strokeWidth={2} />
+            نسخ مصروفات الشهر الماضي
+          </Button>
+          <div className="flex items-center gap-1 rounded-xl border border-border bg-card p-1">
+            <button
+              type="button"
+              onClick={() => setMonth((prev) => shiftMonth(prev, -1))}
+              className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              aria-label="الشهر السابق"
+            >
+              <ChevronRight className="h-4 w-4" strokeWidth={2} />
+            </button>
+            <span className="min-w-[104px] text-center text-[13px] font-semibold text-foreground">
+              {monthLabel(month)}
+            </span>
+            <button
+              type="button"
+              onClick={() => setMonth((prev) => shiftMonth(prev, 1))}
+              disabled={month >= shiftMonth(currentKey, 6)}
+              className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-ring"
+              aria-label="الشهر التالي"
+            >
+              <ChevronLeft className="h-4 w-4" strokeWidth={2} />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -367,6 +381,12 @@ export default function DashboardPage() {
           meta: `ملخص شهري · ${data.transactions.length} حركة`,
           badges: [monthLabel(month), CURRENCIES[currency].label],
         }}
+      />
+
+      <CopyExpensesDialog
+        open={copyOpen}
+        onOpenChange={setCopyOpen}
+        defaultMonth={shiftMonth(month, -1)}
       />
 
       <ConfirmDeleteDialog

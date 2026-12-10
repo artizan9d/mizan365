@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Plus, Search, SlidersHorizontal } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Copy, Plus, Search, SlidersHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -8,6 +8,7 @@ import { useCompose } from '@/components/AppShell';
 import { TransactionRow } from '@/components/TransactionRow';
 import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
 import { ShareImageDialog } from '@/components/ShareImageDialog';
+import { CopyExpensesDialog } from '@/components/CopyExpensesDialog';
 import { transactionShareOptions } from '@/lib/shareImage';
 import { groupByDate, monthSummary, transactionsOfMonth } from '@/lib/calc';
 import {
@@ -31,6 +32,7 @@ export default function TransactionsPage() {
   const [query, setQuery] = useState('');
   const [pendingDelete, setPendingDelete] = useState<Transaction | null>(null);
   const [pendingShare, setPendingShare] = useState<Transaction | null>(null);
+  const [copyOpen, setCopyOpen] = useState(false);
 
   const currentKey = monthKeyOf(todayIso());
   const currency = data.settings.currency;
@@ -75,27 +77,37 @@ export default function TransactionsPage() {
             كل ما دخل وخرج، مرتّبًا باليوم.
           </p>
         </div>
-        <div className="flex items-center gap-1 rounded-xl border border-border bg-card p-1">
-          <button
-            type="button"
-            onClick={() => setMonth((prev) => shiftMonth(prev, -1))}
-            className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-            aria-label="الشهر السابق"
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={() => setCopyOpen(true)}
+            className="h-11 shrink-0 gap-2 rounded-xl border-primary/30 text-[13px] font-semibold text-primary hover:bg-primary/10"
           >
-            <ChevronRight className="h-4 w-4" strokeWidth={2} />
-          </button>
-          <span className="min-w-[104px] text-center text-[13px] font-semibold text-foreground">
-            {monthLabel(month)}
-          </span>
-          <button
-            type="button"
-            onClick={() => setMonth((prev) => shiftMonth(prev, 1))}
-            disabled={month >= currentKey}
-            className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-ring"
-            aria-label="الشهر التالي"
-          >
-            <ChevronLeft className="h-4 w-4" strokeWidth={2} />
-          </button>
+            <Copy className="h-4 w-4" strokeWidth={2} />
+            نسخ مصروفات الشهر الماضي
+          </Button>
+          <div className="flex items-center gap-1 rounded-xl border border-border bg-card p-1">
+            <button
+              type="button"
+              onClick={() => setMonth((prev) => shiftMonth(prev, -1))}
+              className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              aria-label="الشهر السابق"
+            >
+              <ChevronRight className="h-4 w-4" strokeWidth={2} />
+            </button>
+            <span className="min-w-[104px] text-center text-[13px] font-semibold text-foreground">
+              {monthLabel(month)}
+            </span>
+            <button
+              type="button"
+              onClick={() => setMonth((prev) => shiftMonth(prev, 1))}
+              disabled={month >= currentKey}
+              className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-ring"
+              aria-label="الشهر التالي"
+            >
+              <ChevronLeft className="h-4 w-4" strokeWidth={2} />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -214,6 +226,12 @@ export default function TransactionsPage() {
           </div>
         )}
       </section>
+
+      <CopyExpensesDialog
+        open={copyOpen}
+        onOpenChange={setCopyOpen}
+        defaultMonth={shiftMonth(month, -1)}
+      />
 
       <ConfirmDeleteDialog
         open={Boolean(pendingDelete)}
