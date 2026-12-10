@@ -212,6 +212,34 @@ const fil: Partial<Record<MessageKey, string>> = {
   'dashboard.feature3Body': 'Ang upa at hulugan ay naitala sa takdang oras nang walang paalala.',
   'dashboard.emptyDataNote':
     'Naka-save ang iyong data sa device at awtomatikong nagsi-sync kapag nag-sign in gamit ang Google.',
+
+  // Transactions page
+  'transactions.title': 'Mga transaksyon',
+  'transactions.subtitle': 'Lahat ng pumapasok at lumalabas, nakaayos ayon sa araw.',
+  'transactions.copyLastMonth': 'Kopyahin ang gastos ng nakaraang buwan',
+  'transactions.recurring': 'Mga paulit-ulit na gastos',
+  'transactions.prevMonthAria': 'Nakaraang buwan',
+  'transactions.nextMonthAria': 'Susunod na buwan',
+  'transactions.today': 'Ngayon',
+  'transactions.yesterday': 'Kahapon',
+  'transactions.monthIncome': 'Kita ng buwan',
+  'transactions.monthExpense': 'Gastos ng buwan',
+  'transactions.remaining': 'Natitira',
+  'transactions.filterAll': 'Lahat',
+  'transactions.filterExpense': 'Gastos',
+  'transactions.filterIncome': 'Kita',
+  'transactions.searchPlaceholder': 'Maghanap sa mga tala o kategorya',
+  'transactions.searchAria': 'Maghanap ng transaksyon',
+  'transactions.newTransaction': 'Bagong transaksyon',
+  'transactions.emptyTitle': 'Walang tugmang transaksyon',
+  'transactions.emptyBody': 'Subukan ang ibang buwan o burahin ang hinahanap.',
+  'transactions.count': '{count} transaksyon',
+  'transactions.incomeTotal': 'Kita {amount}',
+  'transactions.expenseTotal': 'Gastos {amount}',
+  'transactions.deleteTitle': 'Burahin ang transaksyon?',
+  'transactions.deleteDesc': 'Permanenteng buburahin ang “{name}” mula sa iyong ledger.',
+  'transactions.transactionFallback': 'Transaksyon',
+  'transactions.shareText': 'Isang transaksyon mula sa {app} app',
 };
 
 export default fil;

@@ -210,6 +210,34 @@ const ja: Partial<Record<MessageKey, string>> = {
   'dashboard.feature3Body': '家賃や分割払いはリマインダーなしで期日に記録されます。',
   'dashboard.emptyDataNote':
     'データは端末に保存され、Google でログインすると自動で同期されます。',
+
+  // Transactions page
+  'transactions.title': '取引',
+  'transactions.subtitle': 'すべての収支を日付ごとに整理しています。',
+  'transactions.copyLastMonth': '先月の支出をコピー',
+  'transactions.recurring': '定期的な支出',
+  'transactions.prevMonthAria': '前の月',
+  'transactions.nextMonthAria': '次の月',
+  'transactions.today': '今日',
+  'transactions.yesterday': '昨日',
+  'transactions.monthIncome': '今月の収入',
+  'transactions.monthExpense': '今月の支出',
+  'transactions.remaining': '残り',
+  'transactions.filterAll': 'すべて',
+  'transactions.filterExpense': '支出',
+  'transactions.filterIncome': '収入',
+  'transactions.searchPlaceholder': 'メモやカテゴリを検索',
+  'transactions.searchAria': '取引を検索',
+  'transactions.newTransaction': '新しい取引',
+  'transactions.emptyTitle': '一致する取引がありません',
+  'transactions.emptyBody': '別の月を試すか、検索語を消してください。',
+  'transactions.count': '取引 {count} 件',
+  'transactions.incomeTotal': '収入 {amount}',
+  'transactions.expenseTotal': '支出 {amount}',
+  'transactions.deleteTitle': '取引を削除しますか？',
+  'transactions.deleteDesc': '「{name}」は帳簿から完全に削除されます。',
+  'transactions.transactionFallback': '取引',
+  'transactions.shareText': '{app} アプリの取引',
 };
 
 export default ja;

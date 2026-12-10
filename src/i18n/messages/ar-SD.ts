@@ -210,6 +210,34 @@ const arSD: Partial<Record<MessageKey, string>> = {
   'dashboard.feature3Body': 'الإيجار والأقساط بتتسجل في موعدها بلا تذكير.',
   'dashboard.emptyDataNote':
     'بياناتك محفوظة على جهازك، وبتتزامن تلقائيًا عند الدخول بحساب Google.',
+
+  // Transactions page
+  'transactions.title': 'الحركات',
+  'transactions.subtitle': 'كل اللي دخل وخرج، مرتب باليوم.',
+  'transactions.copyLastMonth': 'انسخ منصرفات الشهر الفات',
+  'transactions.recurring': 'المنصرفات المتكررة',
+  'transactions.prevMonthAria': 'الشهر الفات',
+  'transactions.nextMonthAria': 'الشهر الجاي',
+  'transactions.today': 'اليوم',
+  'transactions.yesterday': 'أمس',
+  'transactions.monthIncome': 'دخل الشهر',
+  'transactions.monthExpense': 'منصرفات الشهر',
+  'transactions.remaining': 'الباقي',
+  'transactions.filterAll': 'الكل',
+  'transactions.filterExpense': 'منصرفات',
+  'transactions.filterIncome': 'دخل',
+  'transactions.searchPlaceholder': 'ابحث في الملاحظات أو الفئات',
+  'transactions.searchAria': 'بحث في الحركات',
+  'transactions.newTransaction': 'أضف حركة',
+  'transactions.emptyTitle': 'ما في حركات مطابقة',
+  'transactions.emptyBody': 'جرّب شهر تاني أو امسح كلمة البحث.',
+  'transactions.count': '{count} حركة',
+  'transactions.incomeTotal': 'دخل {amount}',
+  'transactions.expenseTotal': 'منصرفات {amount}',
+  'transactions.deleteTitle': 'تحذف الحركة؟',
+  'transactions.deleteDesc': '«{name}» بتتحذف نهائيًا من دفترك.',
+  'transactions.transactionFallback': 'الحركة',
+  'transactions.shareText': 'حركة من تطبيق {app}',
 };
 
 export default arSD;

@@ -210,6 +210,34 @@ const en: Partial<Record<MessageKey, string>> = {
   'dashboard.feature3Body': 'Rent and instalments are recorded on time without reminders.',
   'dashboard.emptyDataNote':
     'Your data is saved on your device and synced automatically when you sign in with Google.',
+
+  // Transactions page
+  'transactions.title': 'Transactions',
+  'transactions.subtitle': 'Everything in and out, organised by day.',
+  'transactions.copyLastMonth': 'Copy last month’s expenses',
+  'transactions.recurring': 'Recurring expenses',
+  'transactions.prevMonthAria': 'Previous month',
+  'transactions.nextMonthAria': 'Next month',
+  'transactions.today': 'Today',
+  'transactions.yesterday': 'Yesterday',
+  'transactions.monthIncome': 'Month income',
+  'transactions.monthExpense': 'Month expenses',
+  'transactions.remaining': 'Remaining',
+  'transactions.filterAll': 'All',
+  'transactions.filterExpense': 'Expense',
+  'transactions.filterIncome': 'Income',
+  'transactions.searchPlaceholder': 'Search notes or categories',
+  'transactions.searchAria': 'Search transactions',
+  'transactions.newTransaction': 'New transaction',
+  'transactions.emptyTitle': 'No matching transactions',
+  'transactions.emptyBody': 'Try another month or clear the search term.',
+  'transactions.count': '{count} transactions',
+  'transactions.incomeTotal': 'Income {amount}',
+  'transactions.expenseTotal': 'Expense {amount}',
+  'transactions.deleteTitle': 'Delete transaction?',
+  'transactions.deleteDesc': '“{name}” will be permanently deleted from your ledger.',
+  'transactions.transactionFallback': 'Transaction',
+  'transactions.shareText': 'A transaction from the {app} app',
 };
 
 export default en;

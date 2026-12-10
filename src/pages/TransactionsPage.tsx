@@ -13,12 +13,11 @@ import { CopyExpensesDialog } from '@/components/CopyExpensesDialog';
 import { AdSlotBanner } from '@/components/AdSlotBanner';
 import { transactionShareOptions } from '@/lib/shareImage';
 import { groupByDate, monthSummary, transactionsOfMonth } from '@/lib/calc';
+import { useI18n } from '@/i18n';
 import {
-  dayLabel,
-  formatMoney,
   monthKeyOf,
-  monthLabel,
   shiftMonth,
+  toIso,
   todayIso,
   type Transaction,
   type TxType,
@@ -29,6 +28,7 @@ type Filter = 'all' | TxType;
 export default function TransactionsPage() {
   const { data, deleteTransaction } = useLedger();
   const compose = useCompose();
+  const { t, formatNumber, formatCurrency, formatDate } = useI18n();
   const [month, setMonth] = useState(monthKeyOf(todayIso()));
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
@@ -70,14 +70,33 @@ export default function TransactionsPage() {
     [rows],
   );
 
+  // Localized month name from a YYYY-MM key.
+  const monthName = (key: string) => {
+    const [year, monthIndex] = key.split('-').map(Number);
+    return formatDate(new Date(year, monthIndex - 1, 1), { month: 'long', year: 'numeric' });
+  };
+
+  // Localized day heading ("Today", "Yesterday", or weekday + day + month).
+  const dayName = (iso: string) => {
+    if (iso === todayIso()) return t('transactions.today');
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    if (iso === toIso(yesterday)) return t('transactions.yesterday');
+    return formatDate(new Date(`${iso}T12:00:00`), {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+    });
+  };
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-[22px] font-semibold text-foreground md:text-[26px]">الحركات</h1>
-          <p className="mt-1 text-[13px] text-muted-foreground">
-            كل ما دخل وخرج، مرتّبًا باليوم.
-          </p>
+          <h1 className="text-[22px] font-semibold text-foreground md:text-[26px]">
+            {t('transactions.title')}
+          </h1>
+          <p className="mt-1 text-[13px] text-muted-foreground">{t('transactions.subtitle')}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button
@@ -86,7 +105,7 @@ export default function TransactionsPage() {
             className="h-11 shrink-0 gap-2 rounded-xl border-primary/30 text-[13px] font-semibold text-primary hover:bg-primary/10"
           >
             <Copy className="h-4 w-4" strokeWidth={2} />
-            نسخ مصروفات الشهر الماضي
+            {t('transactions.copyLastMonth')}
           </Button>
           <Button
             asChild
@@ -95,7 +114,7 @@ export default function TransactionsPage() {
           >
             <Link to="/recurring">
               <Repeat className="h-4 w-4" strokeWidth={2} />
-              المصروفات المتكررة
+              {t('transactions.recurring')}
             </Link>
           </Button>
           <div className="flex items-center gap-1 rounded-xl border border-border bg-card p-1">
@@ -103,19 +122,19 @@ export default function TransactionsPage() {
               type="button"
               onClick={() => setMonth((prev) => shiftMonth(prev, -1))}
               className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-              aria-label="الشهر السابق"
+              aria-label={t('transactions.prevMonthAria')}
             >
               <ChevronRight className="h-4 w-4" strokeWidth={2} />
             </button>
             <span className="min-w-[104px] text-center text-[13px] font-semibold text-foreground">
-              {monthLabel(month)}
+              {monthName(month)}
             </span>
             <button
               type="button"
               onClick={() => setMonth((prev) => shiftMonth(prev, 1))}
               disabled={month >= currentKey}
               className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-ring"
-              aria-label="الشهر التالي"
+              aria-label={t('transactions.nextMonthAria')}
             >
               <ChevronLeft className="h-4 w-4" strokeWidth={2} />
             </button>
@@ -126,11 +145,17 @@ export default function TransactionsPage() {
       <AdSlotBanner placement="transactions_top" />
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <SummaryTile label="دخل الشهر" value={formatMoney(summary.income, currency)} />
-        <SummaryTile label="مصروف الشهر" value={formatMoney(summary.expense, currency)} />
         <SummaryTile
-          label="المتبقي"
-          value={formatMoney(summary.balance, currency)}
+          label={t('transactions.monthIncome')}
+          value={formatCurrency(summary.income, currency)}
+        />
+        <SummaryTile
+          label={t('transactions.monthExpense')}
+          value={formatCurrency(summary.expense, currency)}
+        />
+        <SummaryTile
+          label={t('transactions.remaining')}
+          value={formatCurrency(summary.balance, currency)}
           highlight
         />
       </div>
@@ -140,9 +165,9 @@ export default function TransactionsPage() {
           <div className="flex gap-1 rounded-xl bg-secondary p-1">
             {(
               [
-                { value: 'all', label: 'الكل' },
-                { value: 'expense', label: 'مصروف' },
-                { value: 'income', label: 'دخل' },
+                { value: 'all', label: t('transactions.filterAll') },
+                { value: 'expense', label: t('transactions.filterExpense') },
+                { value: 'income', label: t('transactions.filterIncome') },
               ] as { value: Filter; label: string }[]
             ).map((item) => (
               <button
@@ -167,8 +192,8 @@ export default function TransactionsPage() {
             <Input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="ابحث في الملاحظات أو الفئات"
-              aria-label="بحث في الحركات"
+              placeholder={t('transactions.searchPlaceholder')}
+              aria-label={t('transactions.searchAria')}
               className="h-11 rounded-xl bg-background pe-9 text-[13px]"
             />
           </div>
@@ -178,7 +203,7 @@ export default function TransactionsPage() {
             className="h-11 shrink-0 gap-2 rounded-xl text-[13px] font-semibold"
           >
             <Plus className="h-4 w-4" strokeWidth={2.2} />
-            حركة جديدة
+            {t('transactions.newTransaction')}
           </Button>
         </div>
 
@@ -187,10 +212,10 @@ export default function TransactionsPage() {
             <span className="grid h-12 w-12 place-items-center rounded-xl bg-secondary text-muted-foreground">
               <SlidersHorizontal className="h-5 w-5" strokeWidth={1.8} />
             </span>
-            <p className="text-[14px] font-medium text-foreground">لا توجد حركات مطابقة</p>
-            <p className="text-[13px] text-muted-foreground">
-              جرّب شهرًا آخر أو امسح كلمة البحث.
+            <p className="text-[14px] font-medium text-foreground">
+              {t('transactions.emptyTitle')}
             </p>
+            <p className="text-[13px] text-muted-foreground">{t('transactions.emptyBody')}</p>
           </div>
         ) : (
           <div className="divide-y divide-border">
@@ -198,16 +223,15 @@ export default function TransactionsPage() {
               <div key={group.date} className="px-4 py-3">
                 <div className="mb-1 flex items-center justify-between">
                   <p className="text-[12px] font-medium text-muted-foreground">
-                    {dayLabel(group.date)}
+                    {dayName(group.date)}
                   </p>
                   <p className="num text-[11px] text-muted-foreground">
-                    {formatMoney(
+                    {formatCurrency(
                       group.items.reduce(
                         (sum, tx) => sum + (tx.type === 'income' ? tx.amount : -tx.amount),
                         0,
                       ),
                       currency,
-                      { sign: true },
                     )}
                   </p>
                 </div>
@@ -232,10 +256,20 @@ export default function TransactionsPage() {
 
         {rows.length > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3 text-[12px] text-muted-foreground">
-            <span className="num">{rows.length} حركة</span>
+            <span className="num">
+              {t('transactions.count', { count: formatNumber(rows.length) })}
+            </span>
             <span className="num flex gap-3">
-              <span>دخل {formatMoney(filteredTotals.income, currency)}</span>
-              <span>مصروف {formatMoney(filteredTotals.expense, currency)}</span>
+              <span>
+                {t('transactions.incomeTotal', {
+                  amount: formatCurrency(filteredTotals.income, currency),
+                })}
+              </span>
+              <span>
+                {t('transactions.expenseTotal', {
+                  amount: formatCurrency(filteredTotals.expense, currency),
+                })}
+              </span>
             </span>
           </div>
         )}
@@ -250,10 +284,15 @@ export default function TransactionsPage() {
       <ConfirmDeleteDialog
         open={Boolean(pendingDelete)}
         onOpenChange={(open) => !open && setPendingDelete(null)}
-        title="حذف الحركة؟"
+        title={t('transactions.deleteTitle')}
         description={
           pendingDelete
-            ? `سيتم حذف «${pendingDelete.note || categoryById.get(pendingDelete.categoryId)?.name || 'الحركة'}» نهائيًا من دفترك.`
+            ? t('transactions.deleteDesc', {
+                name:
+                  pendingDelete.note ||
+                  categoryById.get(pendingDelete.categoryId)?.name ||
+                  t('transactions.transactionFallback'),
+              })
             : ''
         }
         onConfirm={() => {
@@ -267,7 +306,7 @@ export default function TransactionsPage() {
           open={Boolean(pendingShare)}
           onOpenChange={(open) => !open && setPendingShare(null)}
           filename={`mizan-tx-${pendingShare.id}.png`}
-          shareText={`حركة من تطبيق ${data.settings.appName}`}
+          shareText={t('transactions.shareText', { app: data.settings.appName })}
           options={transactionShareOptions(
             pendingShare,
             categoryById.get(pendingShare.categoryId),

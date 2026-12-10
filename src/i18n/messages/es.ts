@@ -210,6 +210,34 @@ const es: Partial<Record<MessageKey, string>> = {
   'dashboard.feature3Body': 'El alquiler y las cuotas se registran a tiempo sin recordatorios.',
   'dashboard.emptyDataNote':
     'Tus datos se guardan en tu dispositivo y se sincronizan automáticamente al iniciar sesión con Google.',
+
+  // Transactions page
+  'transactions.title': 'Movimientos',
+  'transactions.subtitle': 'Todo lo que entra y sale, ordenado por día.',
+  'transactions.copyLastMonth': 'Copiar los gastos del mes pasado',
+  'transactions.recurring': 'Gastos recurrentes',
+  'transactions.prevMonthAria': 'Mes anterior',
+  'transactions.nextMonthAria': 'Mes siguiente',
+  'transactions.today': 'Hoy',
+  'transactions.yesterday': 'Ayer',
+  'transactions.monthIncome': 'Ingresos del mes',
+  'transactions.monthExpense': 'Gastos del mes',
+  'transactions.remaining': 'Restante',
+  'transactions.filterAll': 'Todos',
+  'transactions.filterExpense': 'Gasto',
+  'transactions.filterIncome': 'Ingreso',
+  'transactions.searchPlaceholder': 'Busca en notas o categorías',
+  'transactions.searchAria': 'Buscar movimientos',
+  'transactions.newTransaction': 'Nuevo movimiento',
+  'transactions.emptyTitle': 'No hay movimientos coincidentes',
+  'transactions.emptyBody': 'Prueba otro mes o borra el término de búsqueda.',
+  'transactions.count': '{count} movimientos',
+  'transactions.incomeTotal': 'Ingresos {amount}',
+  'transactions.expenseTotal': 'Gastos {amount}',
+  'transactions.deleteTitle': '¿Eliminar el movimiento?',
+  'transactions.deleteDesc': '«{name}» se eliminará definitivamente de tu libreta.',
+  'transactions.transactionFallback': 'Movimiento',
+  'transactions.shareText': 'Un movimiento de la app {app}',
 };
 
 export default es;

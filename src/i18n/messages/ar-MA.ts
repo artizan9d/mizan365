@@ -210,6 +210,34 @@ const arMA: Partial<Record<MessageKey, string>> = {
   'dashboard.feature3Body': 'الكرا والأقساط كايتسجّلو ف موعدهم بلا تذكير.',
   'dashboard.emptyDataNote':
     'المعلومات ديالك محفوظة ف الجهاز، وكاتتزامن أوتوماتيكيًا ملي تدخل بحساب Google.',
+
+  // Transactions page
+  'transactions.title': 'الحركات',
+  'transactions.subtitle': 'كلشي اللي دخل وخرج، مرتب بالنهار.',
+  'transactions.copyLastMonth': 'نسخ مصاريف الشهر اللي فات',
+  'transactions.recurring': 'المصاريف المتكررة',
+  'transactions.prevMonthAria': 'الشهر اللي فات',
+  'transactions.nextMonthAria': 'الشهر الجاي',
+  'transactions.today': 'اليوم',
+  'transactions.yesterday': 'البارح',
+  'transactions.monthIncome': 'مداخيل الشهر',
+  'transactions.monthExpense': 'مصاريف الشهر',
+  'transactions.remaining': 'اللي باقي',
+  'transactions.filterAll': 'الكل',
+  'transactions.filterExpense': 'مصاريف',
+  'transactions.filterIncome': 'مداخيل',
+  'transactions.searchPlaceholder': 'قلّب ف الملاحظات ولا الفئات',
+  'transactions.searchAria': 'البحث ف الحركات',
+  'transactions.newTransaction': 'زيد حركة',
+  'transactions.emptyTitle': 'ما كاينش حركات مطابقة',
+  'transactions.emptyBody': 'جرّب شهر آخر ولا حيّد كلمة البحث.',
+  'transactions.count': '{count} حركات',
+  'transactions.incomeTotal': 'مداخيل {amount}',
+  'transactions.expenseTotal': 'مصاريف {amount}',
+  'transactions.deleteTitle': 'تحيّد الحركة؟',
+  'transactions.deleteDesc': 'غادي تتحيّد «{name}» نهائيًا من الدفتر ديالك.',
+  'transactions.transactionFallback': 'الحركة',
+  'transactions.shareText': 'حركة من تطبيق {app}',
 };
 
 export default arMA;

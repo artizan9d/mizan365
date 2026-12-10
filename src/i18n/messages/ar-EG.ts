@@ -210,6 +210,34 @@ const arEG: Partial<Record<MessageKey, string>> = {
   'dashboard.feature3Body': 'الإيجار والأقساط بيتسجلوا في معادهم من غير تذكير.',
   'dashboard.emptyDataNote':
     'بياناتك محفوظة على جهازك، وبتتزامن تلقائيًا لما تدخل بحساب Google.',
+
+  // Transactions page
+  'transactions.title': 'المعاملات',
+  'transactions.subtitle': 'كل اللي دخل وخرج، مرتب باليوم.',
+  'transactions.copyLastMonth': 'انسخ مصاريف الشهر اللي فات',
+  'transactions.recurring': 'المصاريف المتكررة',
+  'transactions.prevMonthAria': 'الشهر اللي فات',
+  'transactions.nextMonthAria': 'الشهر الجاي',
+  'transactions.today': 'النهارده',
+  'transactions.yesterday': 'امبارح',
+  'transactions.monthIncome': 'دخل الشهر',
+  'transactions.monthExpense': 'مصاريف الشهر',
+  'transactions.remaining': 'الباقي',
+  'transactions.filterAll': 'الكل',
+  'transactions.filterExpense': 'مصاريف',
+  'transactions.filterIncome': 'دخل',
+  'transactions.searchPlaceholder': 'ابحث في الملاحظات أو الفئات',
+  'transactions.searchAria': 'بحث في المعاملات',
+  'transactions.newTransaction': 'ضيف معاملة',
+  'transactions.emptyTitle': 'مفيش معاملات مطابقة',
+  'transactions.emptyBody': 'جرّب شهر تاني أو امسح كلمة البحث.',
+  'transactions.count': '{count} معاملة',
+  'transactions.incomeTotal': 'دخل {amount}',
+  'transactions.expenseTotal': 'مصاريف {amount}',
+  'transactions.deleteTitle': 'تحذف المعاملة؟',
+  'transactions.deleteDesc': '«{name}» هتتحذف نهائيًا من دفترك.',
+  'transactions.transactionFallback': 'المعاملة',
+  'transactions.shareText': 'معاملة من تطبيق {app}',
 };
 
 export default arEG;

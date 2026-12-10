@@ -210,6 +210,34 @@ const ru: Partial<Record<MessageKey, string>> = {
   'dashboard.feature3Body': 'Аренда и платежи записываются вовремя без напоминаний.',
   'dashboard.emptyDataNote':
     'Ваши данные хранятся на устройстве и автоматически синхронизируются при входе через Google.',
+
+  // Transactions page
+  'transactions.title': 'Операции',
+  'transactions.subtitle': 'Все поступления и расходы, упорядоченные по дням.',
+  'transactions.copyLastMonth': 'Скопировать расходы прошлого месяца',
+  'transactions.recurring': 'Регулярные расходы',
+  'transactions.prevMonthAria': 'Предыдущий месяц',
+  'transactions.nextMonthAria': 'Следующий месяц',
+  'transactions.today': 'Сегодня',
+  'transactions.yesterday': 'Вчера',
+  'transactions.monthIncome': 'Доход за месяц',
+  'transactions.monthExpense': 'Расход за месяц',
+  'transactions.remaining': 'Остаток',
+  'transactions.filterAll': 'Все',
+  'transactions.filterExpense': 'Расход',
+  'transactions.filterIncome': 'Доход',
+  'transactions.searchPlaceholder': 'Поиск по заметкам или категориям',
+  'transactions.searchAria': 'Поиск операций',
+  'transactions.newTransaction': 'Новая операция',
+  'transactions.emptyTitle': 'Подходящих операций нет',
+  'transactions.emptyBody': 'Попробуйте другой месяц или очистите поисковый запрос.',
+  'transactions.count': 'Операций: {count}',
+  'transactions.incomeTotal': 'Доход {amount}',
+  'transactions.expenseTotal': 'Расход {amount}',
+  'transactions.deleteTitle': 'Удалить операцию?',
+  'transactions.deleteDesc': '«{name}» будет окончательно удалена из вашего журнала.',
+  'transactions.transactionFallback': 'Операция',
+  'transactions.shareText': 'Операция из приложения {app}',
 };
 
 export default ru;

@@ -210,6 +210,34 @@ const pt: Partial<Record<MessageKey, string>> = {
   'dashboard.feature3Body': 'A renda e as prestações são registadas na data certa sem lembretes.',
   'dashboard.emptyDataNote':
     'Os seus dados ficam guardados no dispositivo e são sincronizados automaticamente ao iniciar sessão com o Google.',
+
+  // Transactions page
+  'transactions.title': 'Movimentos',
+  'transactions.subtitle': 'Tudo o que entra e sai, organizado por dia.',
+  'transactions.copyLastMonth': 'Copiar as despesas do mês passado',
+  'transactions.recurring': 'Despesas recorrentes',
+  'transactions.prevMonthAria': 'Mês anterior',
+  'transactions.nextMonthAria': 'Mês seguinte',
+  'transactions.today': 'Hoje',
+  'transactions.yesterday': 'Ontem',
+  'transactions.monthIncome': 'Receita do mês',
+  'transactions.monthExpense': 'Despesa do mês',
+  'transactions.remaining': 'Restante',
+  'transactions.filterAll': 'Todos',
+  'transactions.filterExpense': 'Despesa',
+  'transactions.filterIncome': 'Receita',
+  'transactions.searchPlaceholder': 'Pesquisar notas ou categorias',
+  'transactions.searchAria': 'Pesquisar movimentos',
+  'transactions.newTransaction': 'Novo movimento',
+  'transactions.emptyTitle': 'Sem movimentos correspondentes',
+  'transactions.emptyBody': 'Experimente outro mês ou limpe o termo de pesquisa.',
+  'transactions.count': '{count} movimentos',
+  'transactions.incomeTotal': 'Receita {amount}',
+  'transactions.expenseTotal': 'Despesa {amount}',
+  'transactions.deleteTitle': 'Eliminar o movimento?',
+  'transactions.deleteDesc': '«{name}» será eliminado definitivamente do seu livro.',
+  'transactions.transactionFallback': 'Movimento',
+  'transactions.shareText': 'Um movimento da aplicação {app}',
 };
 
 export default pt;
