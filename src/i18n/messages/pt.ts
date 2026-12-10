@@ -238,6 +238,56 @@ const pt: Partial<Record<MessageKey, string>> = {
   'transactions.deleteDesc': '«{name}» será eliminado definitivamente do seu livro.',
   'transactions.transactionFallback': 'Movimento',
   'transactions.shareText': 'Um movimento da aplicação {app}',
+
+  // Accounts page
+  'accounts.title': 'Contas',
+  'accounts.subtitle': 'Cada conta com o seu saldo atual — banco, dinheiro ou carteira digital.',
+  'accounts.statement': 'Extrato',
+  'accounts.transfer': 'Transferência',
+  'accounts.newAccount': 'Nova conta',
+  'accounts.yourAccounts': 'As suas contas',
+  'accounts.excludedBadge': 'Excluída do total',
+  'accounts.deleteAccountAria': 'Eliminar a conta {name}',
+  'accounts.includeTooltip': 'Incluir esta conta no saldo total',
+  'accounts.excludeTooltip': 'Excluir esta conta do saldo total',
+  'accounts.outsideTotal': 'Fora do total',
+  'accounts.insideTotal': 'Dentro do total',
+  'accounts.opening': 'Inicial',
+  'accounts.income': 'Receita',
+  'accounts.expense': 'Despesa',
+  'accounts.transfers': 'Transferências',
+  'accounts.transfersTitle': 'Transferências entre contas',
+  'accounts.noTransfers':
+    'Registe uma transferência entre duas contas sem afetar as despesas do mês.',
+  'accounts.deleteTransferAria': 'Eliminar a transferência',
+  'accounts.byKind': 'Por tipo',
+  'accounts.toastAdded': 'Conta adicionada',
+  'accounts.toastTransferSaved': 'Transferência registada',
+  'accounts.deleteAccountTitle': 'Eliminar a conta?',
+  'accounts.deleteAccountDesc':
+    'Não é possível eliminar uma conta com movimentos ou transferências. Mova primeiro os movimentos para outra conta.',
+  'accounts.toastAccountDeleted': 'Conta eliminada',
+  'accounts.toastAccountInUse': 'Não é possível eliminar uma conta usada em movimentos',
+  'accounts.deleteTransferTitle': 'Eliminar a transferência?',
+  'accounts.deleteTransferDesc':
+    'A transferência será cancelada e os saldos voltarão ao que eram.',
+  'accounts.toastTransferDeleted': 'Transferência eliminada',
+  'accounts.deletedAccountFallback': 'Conta eliminada',
+  'accounts.errorNameRequired': 'Escreva um nome para a conta',
+  'accounts.errorNameTaken': 'Este nome já está a ser usado',
+  'accounts.dialogDesc': 'Exemplo: conta do salário, cartão de poupança ou carteira móvel.',
+  'accounts.nameLabel': 'Nome da conta',
+  'accounts.namePlaceholder': 'Exemplo: conta do salário',
+  'accounts.kindLabel': 'Tipo',
+  'accounts.openingBalanceLabel': 'Saldo inicial',
+  'accounts.openingBalanceHint':
+    'O valor que está agora na conta antes de qualquer movimento que registe.',
+  'accounts.includeInTotalLabel': 'Mostrar e contar no saldo total',
+  'accounts.includeInTotalHint':
+    'Se desativar, a conta aparece na lista mas o saldo não é somado ao total.',
+  'accounts.colorAria': 'Cor {color}',
+  'accounts.addButton': 'Adicionar conta',
+  'accounts.cancel': 'Cancelar',
 };
 
 export default pt;

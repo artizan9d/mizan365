@@ -238,6 +238,56 @@ const en: Partial<Record<MessageKey, string>> = {
   'transactions.deleteDesc': '“{name}” will be permanently deleted from your ledger.',
   'transactions.transactionFallback': 'Transaction',
   'transactions.shareText': 'A transaction from the {app} app',
+
+  // Accounts page
+  'accounts.title': 'Accounts',
+  'accounts.subtitle': 'Every account with its current balance — bank, cash, or e-wallet.',
+  'accounts.statement': 'Statement',
+  'accounts.transfer': 'Transfer',
+  'accounts.newAccount': 'New account',
+  'accounts.yourAccounts': 'Your accounts',
+  'accounts.excludedBadge': 'Excluded from total',
+  'accounts.deleteAccountAria': 'Delete account {name}',
+  'accounts.includeTooltip': 'Include this account in the total balance',
+  'accounts.excludeTooltip': 'Exclude this account from the total balance',
+  'accounts.outsideTotal': 'Outside total',
+  'accounts.insideTotal': 'Included in total',
+  'accounts.opening': 'Opening',
+  'accounts.income': 'Income',
+  'accounts.expense': 'Expense',
+  'accounts.transfers': 'Transfers',
+  'accounts.transfersTitle': 'Transfers between accounts',
+  'accounts.noTransfers':
+    'Record a transfer between two accounts without affecting the month’s expenses.',
+  'accounts.deleteTransferAria': 'Delete transfer',
+  'accounts.byKind': 'By type',
+  'accounts.toastAdded': 'Account added',
+  'accounts.toastTransferSaved': 'Transfer recorded',
+  'accounts.deleteAccountTitle': 'Delete account?',
+  'accounts.deleteAccountDesc':
+    'An account with transactions or transfers cannot be deleted. Move its transactions to another account first.',
+  'accounts.toastAccountDeleted': 'Account deleted',
+  'accounts.toastAccountInUse': 'Cannot delete an account used by transactions',
+  'accounts.deleteTransferTitle': 'Delete transfer?',
+  'accounts.deleteTransferDesc':
+    'The transfer will be cancelled and balances will return to what they were.',
+  'accounts.toastTransferDeleted': 'Transfer deleted',
+  'accounts.deletedAccountFallback': 'Deleted account',
+  'accounts.errorNameRequired': 'Enter an account name',
+  'accounts.errorNameTaken': 'This name is already in use',
+  'accounts.dialogDesc': 'e.g. Salary account, savings card, or mobile wallet.',
+  'accounts.nameLabel': 'Account name',
+  'accounts.namePlaceholder': 'e.g. Salary account',
+  'accounts.kindLabel': 'Type',
+  'accounts.openingBalanceLabel': 'Opening balance',
+  'accounts.openingBalanceHint':
+    'The amount currently in the account before any transaction you record.',
+  'accounts.includeInTotalLabel': 'Show and count in the total balance',
+  'accounts.includeInTotalHint':
+    'When off, the account is listed but its balance is not added to your total accounts.',
+  'accounts.colorAria': 'Color {color}',
+  'accounts.addButton': 'Add account',
+  'accounts.cancel': 'Cancel',
 };
 
 export default en;

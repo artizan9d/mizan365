@@ -238,6 +238,56 @@ const es: Partial<Record<MessageKey, string>> = {
   'transactions.deleteDesc': '«{name}» se eliminará definitivamente de tu libreta.',
   'transactions.transactionFallback': 'Movimiento',
   'transactions.shareText': 'Un movimiento de la app {app}',
+
+  // Accounts page
+  'accounts.title': 'Cuentas',
+  'accounts.subtitle': 'Cada cuenta con su saldo actual: banco, efectivo o monedero electrónico.',
+  'accounts.statement': 'Extracto',
+  'accounts.transfer': 'Transferencia',
+  'accounts.newAccount': 'Nueva cuenta',
+  'accounts.yourAccounts': 'Tus cuentas',
+  'accounts.excludedBadge': 'Excluida del total',
+  'accounts.deleteAccountAria': 'Eliminar la cuenta {name}',
+  'accounts.includeTooltip': 'Incluir esta cuenta en el saldo total',
+  'accounts.excludeTooltip': 'Excluir esta cuenta del saldo total',
+  'accounts.outsideTotal': 'Fuera del total',
+  'accounts.insideTotal': 'Dentro del total',
+  'accounts.opening': 'Inicial',
+  'accounts.income': 'Ingresos',
+  'accounts.expense': 'Gastos',
+  'accounts.transfers': 'Transferencias',
+  'accounts.transfersTitle': 'Transferencias entre cuentas',
+  'accounts.noTransfers':
+    'Registra una transferencia entre dos cuentas sin afectar a los gastos del mes.',
+  'accounts.deleteTransferAria': 'Eliminar la transferencia',
+  'accounts.byKind': 'Por tipo',
+  'accounts.toastAdded': 'Cuenta añadida',
+  'accounts.toastTransferSaved': 'Transferencia registrada',
+  'accounts.deleteAccountTitle': '¿Eliminar la cuenta?',
+  'accounts.deleteAccountDesc':
+    'No se puede eliminar una cuenta con movimientos o transferencias. Mueve primero sus movimientos a otra cuenta.',
+  'accounts.toastAccountDeleted': 'Cuenta eliminada',
+  'accounts.toastAccountInUse': 'No se puede eliminar una cuenta usada en movimientos',
+  'accounts.deleteTransferTitle': '¿Eliminar la transferencia?',
+  'accounts.deleteTransferDesc':
+    'La transferencia se cancelará y los saldos volverán a como estaban.',
+  'accounts.toastTransferDeleted': 'Transferencia eliminada',
+  'accounts.deletedAccountFallback': 'Cuenta eliminada',
+  'accounts.errorNameRequired': 'Escribe un nombre para la cuenta',
+  'accounts.errorNameTaken': 'Este nombre ya está en uso',
+  'accounts.dialogDesc': 'Ejemplo: cuenta del sueldo, tarjeta de ahorro o monedero móvil.',
+  'accounts.nameLabel': 'Nombre de la cuenta',
+  'accounts.namePlaceholder': 'Ejemplo: cuenta del sueldo',
+  'accounts.kindLabel': 'Tipo',
+  'accounts.openingBalanceLabel': 'Saldo inicial',
+  'accounts.openingBalanceHint':
+    'El importe que hay ahora en la cuenta antes de cualquier movimiento que registres.',
+  'accounts.includeInTotalLabel': 'Mostrar y contar en el saldo total',
+  'accounts.includeInTotalHint':
+    'Si lo desactivas, la cuenta aparece en la lista pero su saldo no se suma al total.',
+  'accounts.colorAria': 'Color {color}',
+  'accounts.addButton': 'Añadir cuenta',
+  'accounts.cancel': 'Cancelar',
 };
 
 export default es;

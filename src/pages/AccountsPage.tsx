@@ -22,13 +22,10 @@ import { AmountInput } from '@/components/AmountInput';
 import { AdSlotBanner } from '@/components/AdSlotBanner';
 import { accountsOverview, monthSummary, resolveAccountId, totalBalance } from '@/lib/calc';
 import { resolveAmount } from '@/lib/mathEval';
+import { useI18n } from '@/i18n';
 import {
   ACCOUNT_LABELS,
-  CURRENCIES,
-  formatMoney,
   monthKeyOf,
-  monthLabel,
-  shortDate,
   todayIso,
   type AccountKind,
   type Transfer,
@@ -39,6 +36,7 @@ const PALETTE = ['#145043', '#3E6F8E', '#C08A2E', '#8A5A9B', '#C2563C', '#4A7C59
 export default function AccountsPage() {
   const { data, addAccount, updateAccount, deleteAccount, addTransfer, deleteTransfer } = useLedger();
   const navigate = useNavigate();
+  const { t, formatNumber, formatCurrency, formatDate } = useI18n();
   const [searchParams, setSearchParams] = useSearchParams();
   const currency = data.settings.currency;
   const month = monthKeyOf(todayIso());
@@ -78,17 +76,24 @@ export default function AccountsPage() {
     [data.transfers],
   );
 
+  // Localized month name from a YYYY-MM key.
+  const monthName = (key: string) => {
+    const [year, monthIndex] = key.split('-').map(Number);
+    return formatDate(new Date(year, monthIndex - 1, 1), { month: 'long', year: 'numeric' });
+  };
+
   const accountName = (id: string) =>
-    data.accounts.find((account) => account.id === id)?.name ?? 'حساب محذوف';
+    data.accounts.find((account) => account.id === id)?.name ??
+    t('accounts.deletedAccountFallback');
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-[22px] font-semibold text-foreground md:text-[26px]">الحسابات</h1>
-          <p className="mt-1 text-[13px] text-muted-foreground">
-            كل حساب برصيده الحالي — بنكي، نقدي، أو محفظة إلكترونية.
-          </p>
+          <h1 className="text-[22px] font-semibold text-foreground md:text-[26px]">
+            {t('accounts.title')}
+          </h1>
+          <p className="mt-1 text-[13px] text-muted-foreground">{t('accounts.subtitle')}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button
@@ -97,7 +102,7 @@ export default function AccountsPage() {
             className="h-10 gap-1.5 rounded-xl px-3 text-[13px] font-medium"
           >
             <ScrollText className="h-4 w-4" strokeWidth={1.9} />
-            كشف حساب
+            {t('accounts.statement')}
           </Button>
           <Button
             variant="outline"
@@ -105,14 +110,14 @@ export default function AccountsPage() {
             className="h-10 gap-1.5 rounded-xl border border-border bg-card px-3 text-[13px] font-semibold text-foreground hover:bg-muted hover:text-foreground"
           >
             <ArrowLeftRight className="h-4 w-4" strokeWidth={1.9} />
-            تحويل
+            {t('accounts.transfer')}
           </Button>
           <Button
             onClick={() => setAccountOpen(true)}
             className="h-10 gap-1.5 rounded-xl bg-primary px-3 text-[13px] font-semibold text-primary-foreground hover:bg-primary/90"
           >
             <Plus className="h-4 w-4" strokeWidth={2.2} />
-            حساب جديد
+            {t('accounts.newAccount')}
           </Button>
         </div>
       </div>
@@ -128,8 +133,8 @@ export default function AccountsPage() {
 
       <section className="rounded-2xl border border-border bg-card p-4 md:p-5">
         <div className="flex items-center justify-between">
-          <h2 className="text-[15px] font-semibold text-foreground">حساباتك</h2>
-          <span className="text-[11.5px] text-muted-foreground">{monthLabel(month)}</span>
+          <h2 className="text-[15px] font-semibold text-foreground">{t('accounts.yourAccounts')}</h2>
+          <span className="text-[11.5px] text-muted-foreground">{monthName(month)}</span>
         </div>
         <div className="mt-1 divide-y divide-border/70">
           {rows.map((row) => {
@@ -157,7 +162,7 @@ export default function AccountsPage() {
                         {ACCOUNT_LABELS[row.account.kind]}
                         {row.account.includeInTotal === false && (
                           <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-                            مستبعد من الإجمالي
+                            {t('accounts.excludedBadge')}
                           </span>
                         )}
                       </span>
@@ -171,12 +176,12 @@ export default function AccountsPage() {
                         row.balance < 0 ? 'text-destructive' : 'text-foreground',
                       )}
                     >
-                      {formatMoney(row.balance, currency)}
+                      {formatCurrency(row.balance, currency)}
                     </span>
                     <button
                       type="button"
                       onClick={() => setPendingAccount(row.account.id)}
-                      aria-label={`حذف حساب ${row.account.name}`}
+                      aria-label={t('accounts.deleteAccountAria', { name: row.account.name })}
                       className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <Trash2 className="h-4 w-4" strokeWidth={1.8} />
@@ -195,8 +200,8 @@ export default function AccountsPage() {
                     aria-pressed={row.account.includeInTotal !== false}
                     title={
                       row.account.includeInTotal === false
-                        ? 'إضافة هذا الحساب إلى إجمالي الرصيد'
-                        : 'استبعاد هذا الحساب من إجمالي الرصيد'
+                        ? t('accounts.includeTooltip')
+                        : t('accounts.excludeTooltip')
                     }
                     className={cn(
                       'inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 font-medium transition-colors',
@@ -210,33 +215,35 @@ export default function AccountsPage() {
                     ) : (
                       <Eye className="h-3 w-3" strokeWidth={1.9} />
                     )}
-                    {row.account.includeInTotal === false ? 'خارج الإجمالي' : 'ضمن الإجمالي'}
+                    {row.account.includeInTotal === false
+                      ? t('accounts.outsideTotal')
+                      : t('accounts.insideTotal')}
                   </button>
                   {row.opening > 0 && (
                     <span className="whitespace-nowrap rounded-md bg-muted/60 px-2 py-0.5 text-muted-foreground">
-                      افتتاحي{' '}
+                      {t('accounts.opening')}{' '}
                       <span dir="ltr" className="num text-foreground">
-                        {formatMoney(row.opening, currency)}
+                        {formatCurrency(row.opening, currency)}
                       </span>
                     </span>
                   )}
                   <span className="whitespace-nowrap rounded-md bg-muted/60 px-2 py-0.5 text-muted-foreground">
-                    دخل{' '}
+                    {t('accounts.income')}{' '}
                     <span dir="ltr" className="num text-foreground">
-                      +{formatMoney(row.income, currency)}
+                      +{formatCurrency(row.income, currency)}
                     </span>
                   </span>
                   <span className="whitespace-nowrap rounded-md bg-muted/60 px-2 py-0.5 text-muted-foreground">
-                    مصروف{' '}
+                    {t('accounts.expense')}{' '}
                     <span dir="ltr" className="num text-foreground">
-                      −{formatMoney(row.expense, currency)}
+                      −{formatCurrency(row.expense, currency)}
                     </span>
                   </span>
                   {row.netTransfers !== 0 && (
                     <span className="whitespace-nowrap rounded-md bg-muted/60 px-2 py-0.5 text-muted-foreground">
-                      تحويلات{' '}
+                      {t('accounts.transfers')}{' '}
                       <span dir="ltr" className="num text-foreground">
-                        {formatMoney(row.netTransfers, currency, { sign: true })}
+                        {formatCurrency(row.netTransfers, currency)}
                       </span>
                     </span>
                   )}
@@ -249,15 +256,13 @@ export default function AccountsPage() {
 
       <section className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
         <div className="rounded-2xl border border-border bg-card p-5">
-          <h2 className="text-[15px] font-semibold text-foreground">تحويلات بين الحسابات</h2>
+          <h2 className="text-[15px] font-semibold text-foreground">{t('accounts.transfersTitle')}</h2>
           {transfers.length === 0 ? (
             <div className="flex flex-col items-center gap-2 py-8 text-center">
               <span className="grid h-11 w-11 place-items-center rounded-xl bg-secondary text-muted-foreground">
                 <ArrowLeftRight className="h-5 w-5" strokeWidth={1.8} />
               </span>
-              <p className="text-[13px] text-muted-foreground">
-                سجّل تحويلًا بين حسابيك دون التأثير على مصروف الشهر.
-              </p>
+              <p className="text-[13px] text-muted-foreground">{t('accounts.noTransfers')}</p>
             </div>
           ) : (
             <ul className="mt-3 divide-y divide-border/70">
@@ -271,17 +276,20 @@ export default function AccountsPage() {
                       {accountName(transfer.fromAccountId)} ← {accountName(transfer.toAccountId)}
                     </p>
                     <p className="num text-[11px] text-muted-foreground">
-                      {shortDate(transfer.date)}
+                      {formatDate(new Date(`${transfer.date}T12:00:00`), {
+                        day: 'numeric',
+                        month: 'long',
+                      })}
                       {transfer.note ? ` · ${transfer.note}` : ''}
                     </p>
                   </div>
                   <span className="num text-[13px] font-semibold text-foreground">
-                    {transfer.amount.toLocaleString('en-US')} {CURRENCIES[currency].symbol}
+                    {formatCurrency(transfer.amount, currency)}
                   </span>
                   <button
                     type="button"
                     onClick={() => setPendingTransfer(transfer)}
-                    aria-label="حذف التحويل"
+                    aria-label={t('accounts.deleteTransferAria')}
                     className="grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <Trash2 className="h-3.5 w-3.5" strokeWidth={1.8} />
@@ -293,7 +301,7 @@ export default function AccountsPage() {
         </div>
 
         <div className="rounded-2xl border border-border bg-card p-5">
-          <h2 className="text-[15px] font-semibold text-foreground">حسب النوع</h2>
+          <h2 className="text-[15px] font-semibold text-foreground">{t('accounts.byKind')}</h2>
           <ul className="mt-3 space-y-2">
             {(Object.keys(ACCOUNT_LABELS) as AccountKind[]).map((kind) => {
               const list = rows.filter((row) => row.account.kind === kind);
@@ -306,11 +314,11 @@ export default function AccountsPage() {
                   <span className="flex-1 text-[13px] text-foreground">
                     {ACCOUNT_LABELS[kind]}
                     <span className="ms-1.5 text-[11px] text-muted-foreground">
-                      ({list.length})
+                      ({formatNumber(list.length)})
                     </span>
                   </span>
                   <span className="num text-[13px] font-semibold text-foreground">
-                    {subtotal.toLocaleString('en-US')} {CURRENCIES[currency].symbol}
+                    {formatCurrency(subtotal, currency)}
                   </span>
                 </li>
               );
@@ -326,7 +334,7 @@ export default function AccountsPage() {
         onOpenChange={setAccountOpen}
         onSubmit={(input) => {
           addAccount(input);
-          toast.success('تمت إضافة الحساب');
+          toast.success(t('accounts.toastAdded'));
           setAccountOpen(false);
         }}
       />
@@ -337,7 +345,7 @@ export default function AccountsPage() {
         defaultFromAccountId={transferFrom}
         onSubmit={(input) => {
           addTransfer(input);
-          toast.success('تم تسجيل التحويل');
+          toast.success(t('accounts.toastTransferSaved'));
           setTransferOpen(false);
         }}
       />
@@ -345,13 +353,13 @@ export default function AccountsPage() {
       <ConfirmDeleteDialog
         open={Boolean(pendingAccount)}
         onOpenChange={(open) => !open && setPendingAccount(null)}
-        title="حذف الحساب؟"
-        description="لا يمكن حذف حساب يحتوي حركات أو تحويلات. انقل حركاته أولًا لحساب آخر."
+        title={t('accounts.deleteAccountTitle')}
+        description={t('accounts.deleteAccountDesc')}
         onConfirm={() => {
           if (!pendingAccount) return;
           const ok = deleteAccount(pendingAccount);
           toast[ok ? 'success' : 'error'](
-            ok ? 'تم حذف الحساب' : 'لا يمكن حذف حساب مستخدم في حركات',
+            ok ? t('accounts.toastAccountDeleted') : t('accounts.toastAccountInUse'),
           );
           setPendingAccount(null);
         }}
@@ -360,12 +368,12 @@ export default function AccountsPage() {
       <ConfirmDeleteDialog
         open={Boolean(pendingTransfer)}
         onOpenChange={(open) => !open && setPendingTransfer(null)}
-        title="حذف التحويل؟"
-        description="سيُلغى التحويل وتعود الأرصدة كما كانت."
+        title={t('accounts.deleteTransferTitle')}
+        description={t('accounts.deleteTransferDesc')}
         onConfirm={() => {
           if (pendingTransfer) deleteTransfer(pendingTransfer.id);
           setPendingTransfer(null);
-          toast.success('تم حذف التحويل');
+          toast.success(t('accounts.toastTransferDeleted'));
         }}
       />
     </div>
@@ -389,6 +397,7 @@ function AddAccountDialog({
   }) => void;
 }) {
   const { data } = useLedger();
+  const { t } = useI18n();
   const [name, setName] = useState('');
   const [kind, setKind] = useState<AccountKind>('bank');
   const [opening, setOpening] = useState('');
@@ -408,11 +417,11 @@ function AddAccountDialog({
   const submit = () => {
     const trimmed = name.trim();
     if (!trimmed) {
-      setError('اكتب اسمًا للحساب');
+      setError(t('accounts.errorNameRequired'));
       return;
     }
     if (data.accounts.some((account) => account.name === trimmed)) {
-      setError('هذا الاسم مستخدم بالفعل');
+      setError(t('accounts.errorNameTaken'));
       return;
     }
     onSubmit({
@@ -436,16 +445,14 @@ function AddAccountDialog({
     >
       <DialogContent className="max-h-[92vh] w-[calc(100vw-24px)] max-w-md overflow-y-auto rounded-2xl">
         <DialogHeader className="text-start">
-          <DialogTitle className="text-lg font-semibold">حساب جديد</DialogTitle>
-          <DialogDescription className="text-[13px]">
-            مثال: حساب الراتب، بطاقة الادخار، أو محفظة الهاتف.
-          </DialogDescription>
+          <DialogTitle className="text-lg font-semibold">{t('accounts.newAccount')}</DialogTitle>
+          <DialogDescription className="text-[13px]">{t('accounts.dialogDesc')}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 pt-2">
           <div className="space-y-2">
             <Label htmlFor="acc-name" className="text-[13px] text-muted-foreground">
-              اسم الحساب
+              {t('accounts.nameLabel')}
             </Label>
             <Input
               id="acc-name"
@@ -454,14 +461,14 @@ function AddAccountDialog({
                 setName(event.target.value);
                 setError('');
               }}
-              placeholder="مثال: حساب الراتب"
+              placeholder={t('accounts.namePlaceholder')}
               className="h-11 rounded-xl"
             />
             {error && <p className="text-[13px] text-destructive">{error}</p>}
           </div>
 
           <div className="space-y-2">
-            <span className="block text-[13px] text-muted-foreground">النوع</span>
+            <span className="block text-[13px] text-muted-foreground">{t('accounts.kindLabel')}</span>
             <div className="grid grid-cols-2 gap-2">
               {(Object.keys(ACCOUNT_LABELS) as AccountKind[]).map((value) => {
                 const Icon = accountKindIcon(value);
@@ -488,17 +495,17 @@ function AddAccountDialog({
 
           <div className="space-y-2">
             <Label htmlFor="acc-open" className="text-[13px] text-muted-foreground">
-              الرصيد الافتتاحي
+              {t('accounts.openingBalanceLabel')}
             </Label>
             <AmountInput
               id="acc-open"
               value={opening}
               onChange={setOpening}
               placeholder="0.00"
-              aria-label="الرصيد الافتتاحي"
+              aria-label={t('accounts.openingBalanceLabel')}
             />
             <p className="text-[11.5px] text-muted-foreground">
-              المبلغ الموجود في الحساب الآن قبل أي حركة تسجّلها.
+              {t('accounts.openingBalanceHint')}
             </p>
           </div>
 
@@ -512,10 +519,10 @@ function AddAccountDialog({
               />
               <span className="min-w-0">
                 <span className="block text-[13px] font-medium text-foreground">
-                  إظهار واحتساب ضمن إجمالي الرصيد
+                  {t('accounts.includeInTotalLabel')}
                 </span>
                 <span className="mt-0.5 block text-[11.5px] leading-5 text-muted-foreground">
-                  عند إيقافها، يُعرض الحساب في القائمة دون جمع رصيده مع إجمالي حساباتك.
+                  {t('accounts.includeInTotalHint')}
                 </span>
               </span>
             </label>
@@ -527,7 +534,7 @@ function AddAccountDialog({
                 key={item}
                 type="button"
                 onClick={() => setColor(item)}
-                aria-label={`لون ${item}`}
+                aria-label={t('accounts.colorAria', { color: item })}
                 aria-pressed={color === item}
                 className={cn('h-8 w-8 rounded-full ring-offset-2 ring-offset-card', color === item && 'ring-2 ring-ring')}
                 style={{ backgroundColor: item }}
@@ -537,14 +544,14 @@ function AddAccountDialog({
 
           <div className="flex gap-2 pt-1">
             <Button onClick={submit} className="h-11 flex-1 rounded-xl text-sm font-semibold">
-              إضافة الحساب
+              {t('accounts.addButton')}
             </Button>
             <Button
               variant="ghost"
               onClick={() => onOpenChange(false)}
               className="h-11 rounded-xl px-4 text-muted-foreground"
             >
-              إلغاء
+              {t('accounts.cancel')}
             </Button>
           </div>
         </div>

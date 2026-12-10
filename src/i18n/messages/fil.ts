@@ -240,6 +240,56 @@ const fil: Partial<Record<MessageKey, string>> = {
   'transactions.deleteDesc': 'Permanenteng buburahin ang “{name}” mula sa iyong ledger.',
   'transactions.transactionFallback': 'Transaksyon',
   'transactions.shareText': 'Isang transaksyon mula sa {app} app',
+
+  // Accounts page
+  'accounts.title': 'Mga account',
+  'accounts.subtitle': 'Bawat account kasama ang kasalukuyang balanse — bangko, cash, o e-wallet.',
+  'accounts.statement': 'Statement',
+  'accounts.transfer': 'Transfer',
+  'accounts.newAccount': 'Bagong account',
+  'accounts.yourAccounts': 'Iyong mga account',
+  'accounts.excludedBadge': 'Hindi kasama sa kabuuan',
+  'accounts.deleteAccountAria': 'Burahin ang account {name}',
+  'accounts.includeTooltip': 'Isama ang account na ito sa kabuuang balanse',
+  'accounts.excludeTooltip': 'Ibukod ang account na ito sa kabuuang balanse',
+  'accounts.outsideTotal': 'Labas sa kabuuan',
+  'accounts.insideTotal': 'Kasama sa kabuuan',
+  'accounts.opening': 'Panimula',
+  'accounts.income': 'Kita',
+  'accounts.expense': 'Gastos',
+  'accounts.transfers': 'Mga transfer',
+  'accounts.transfersTitle': 'Mga transfer sa pagitan ng account',
+  'accounts.noTransfers':
+    'Magtala ng transfer sa pagitan ng dalawang account nang hindi naaapektuhan ang gastos ng buwan.',
+  'accounts.deleteTransferAria': 'Burahin ang transfer',
+  'accounts.byKind': 'Ayon sa uri',
+  'accounts.toastAdded': 'Naidagdag ang account',
+  'accounts.toastTransferSaved': 'Natala ang transfer',
+  'accounts.deleteAccountTitle': 'Burahin ang account?',
+  'accounts.deleteAccountDesc':
+    'Hindi mabubura ang account na may mga transaksyon o transfer. Ilipat muna ang mga transaksyon nito sa ibang account.',
+  'accounts.toastAccountDeleted': 'Nabura ang account',
+  'accounts.toastAccountInUse': 'Hindi mabubura ang account na ginagamit ng mga transaksyon',
+  'accounts.deleteTransferTitle': 'Burahin ang transfer?',
+  'accounts.deleteTransferDesc':
+    'Makansela ang transfer at babalik ang mga balanse sa dati.',
+  'accounts.toastTransferDeleted': 'Nabura ang transfer',
+  'accounts.deletedAccountFallback': 'Naburang account',
+  'accounts.errorNameRequired': 'Maglagay ng pangalan ng account',
+  'accounts.errorNameTaken': 'Ginagamit na ang pangalang ito',
+  'accounts.dialogDesc': 'Halimbawa: payroll account, savings card, o mobile wallet.',
+  'accounts.nameLabel': 'Pangalan ng account',
+  'accounts.namePlaceholder': 'Halimbawa: payroll account',
+  'accounts.kindLabel': 'Uri',
+  'accounts.openingBalanceLabel': 'Panimulang balanse',
+  'accounts.openingBalanceHint':
+    'Ang halagang nasa account ngayon bago ang anumang transaksyong itatala.',
+  'accounts.includeInTotalLabel': 'Ipakita at isama sa kabuuang balanse',
+  'accounts.includeInTotalHint':
+    'Kapag naka-off, nakalista pa rin ang account ngunit hindi idinadagdag ang balanse nito sa kabuuan.',
+  'accounts.colorAria': 'Kulay {color}',
+  'accounts.addButton': 'Idagdag ang account',
+  'accounts.cancel': 'Kanselahin',
 };
 
 export default fil;
