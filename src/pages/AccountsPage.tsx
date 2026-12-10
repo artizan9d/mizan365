@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { useLedger } from '@/state/LedgerContext';
-import { AccountRow, TotalBalanceCard, accountKindIcon } from '@/components/AccountRow';
+import { TotalBalanceCard, accountKindIcon } from '@/components/AccountRow';
 import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
 import { TransferDialog } from '@/components/TransferDialog';
 import { AmountInput } from '@/components/AmountInput';
@@ -23,6 +23,7 @@ import { resolveAmount } from '@/lib/mathEval';
 import {
   ACCOUNT_LABELS,
   CURRENCIES,
+  formatMoney,
   monthKeyOf,
   monthLabel,
   shortDate,
@@ -93,9 +94,9 @@ export default function AccountsPage() {
             كشف حساب
           </Button>
           <Button
-            variant="secondary"
+            variant="outline"
             onClick={() => openTransfer()}
-            className="h-10 gap-1.5 rounded-xl bg-secondary px-3 text-[13px] font-semibold text-secondary-foreground hover:bg-secondary/80"
+            className="h-10 gap-1.5 rounded-xl border border-border bg-card px-3 text-[13px] font-semibold text-foreground hover:bg-muted hover:text-foreground"
           >
             <ArrowLeftRight className="h-4 w-4" strokeWidth={1.9} />
             تحويل
@@ -124,25 +125,86 @@ export default function AccountsPage() {
           <span className="text-[11.5px] text-muted-foreground">{monthLabel(month)}</span>
         </div>
         <div className="mt-1 divide-y divide-border/70">
-          {rows.map((row) => (
-            <div key={row.account.id} className="flex items-center gap-1">
-              <div className="min-w-0 flex-1">
-                <AccountRow
-                  row={row}
-                  currency={currency}
-                  onClick={() => navigate(`/accounts/${row.account.id}`)}
-                />
+          {rows.map((row) => {
+            const Icon = accountKindIcon(row.account.kind);
+            return (
+              <div key={row.account.id} className="flex flex-col gap-2 py-3">
+                <div className="flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/accounts/${row.account.id}`)}
+                    className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl text-start focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  >
+                    <span
+                      className="grid h-10 w-10 shrink-0 place-items-center rounded-xl"
+                      style={{ backgroundColor: `${row.account.color}14`, color: row.account.color }}
+                      aria-hidden
+                    >
+                      <Icon className="h-[18px] w-[18px]" strokeWidth={1.8} />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block truncate text-[14.5px] font-semibold text-foreground">
+                        {row.account.name}
+                      </span>
+                      <span className="mt-0.5 block text-xs text-muted-foreground">
+                        {ACCOUNT_LABELS[row.account.kind]}
+                      </span>
+                    </span>
+                  </button>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span
+                      dir="ltr"
+                      className={cn(
+                        'num font-bold whitespace-nowrap',
+                        row.balance < 0 ? 'text-destructive' : 'text-foreground',
+                      )}
+                    >
+                      {formatMoney(row.balance, currency)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setPendingAccount(row.account.id)}
+                      aria-label={`حذف حساب ${row.account.name}`}
+                      className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <Trash2 className="h-4 w-4" strokeWidth={1.8} />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5 border-t border-border/40 pt-1.5 text-xs">
+                  {row.opening > 0 && (
+                    <span className="whitespace-nowrap rounded-md bg-muted/60 px-2 py-0.5 text-muted-foreground">
+                      افتتاحي{' '}
+                      <span dir="ltr" className="num text-foreground">
+                        {formatMoney(row.opening, currency)}
+                      </span>
+                    </span>
+                  )}
+                  <span className="whitespace-nowrap rounded-md bg-muted/60 px-2 py-0.5 text-muted-foreground">
+                    دخل{' '}
+                    <span dir="ltr" className="num text-foreground">
+                      +{formatMoney(row.income, currency)}
+                    </span>
+                  </span>
+                  <span className="whitespace-nowrap rounded-md bg-muted/60 px-2 py-0.5 text-muted-foreground">
+                    مصروف{' '}
+                    <span dir="ltr" className="num text-foreground">
+                      −{formatMoney(row.expense, currency)}
+                    </span>
+                  </span>
+                  {row.netTransfers !== 0 && (
+                    <span className="whitespace-nowrap rounded-md bg-muted/60 px-2 py-0.5 text-muted-foreground">
+                      تحويلات{' '}
+                      <span dir="ltr" className="num text-foreground">
+                        {formatMoney(row.netTransfers, currency, { sign: true })}
+                      </span>
+                    </span>
+                  )}
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setPendingAccount(row.account.id)}
-                aria-label={`حذف حساب ${row.account.name}`}
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <Trash2 className="h-4 w-4" strokeWidth={1.8} />
-              </button>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </section>
 
