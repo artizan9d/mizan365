@@ -23,13 +23,11 @@ import {
 } from '@/lib/statement';
 import { buildStatementPdf, type StatementPdfModel } from '@/lib/statementPdf';
 import { moneyText } from '@/lib/shareImage';
+import { useI18n } from '@/i18n';
 import {
   CURRENCIES,
-  dayLabel,
-  formatMoney,
-  monthLabel,
   monthKeyOf,
-  shortDate,
+  todayIso,
   type CurrencyCode,
 } from '@/lib/ledger';
 
@@ -43,19 +41,7 @@ interface Props {
   shareFilename?: string;
 }
 
-const FILTERS: { value: StatementFilter; label: string }[] = [
-  { value: 'all', label: 'الكل' },
-  { value: 'income', label: 'دخل' },
-  { value: 'expense', label: 'مصروف' },
-  { value: 'transfer', label: 'تحويل' },
-];
-
-const FILTER_LABELS: Record<StatementFilter, string> = {
-  all: 'كل الحركات',
-  income: 'الدخل فقط',
-  expense: 'المصاريف فقط',
-  transfer: 'التحويلات فقط',
-};
+const FILTERS: StatementFilter[] = ['all', 'income', 'expense', 'transfer'];
 
 export function AccountStatement({
   accountId,
@@ -65,6 +51,7 @@ export function AccountStatement({
   shareFilename = 'mizan-statement',
 }: Props) {
   const { data } = useLedger();
+  const { t, formatNumber, formatCurrency, formatDate } = useI18n();
   const currency = data.settings.currency;
   // Latest movement date across the ledger, so default ranges cover future-dated entries.
   const latestMovementDate = useMemo(() => {
@@ -95,32 +82,84 @@ export function AccountStatement({
   const groups = useMemo(() => groupStatementByDate(result.entries), [result.entries]);
   const accountName =
     activeAccount === 'all'
-      ? 'جميع الحسابات'
-      : (data.accounts.find((account) => account.id === activeAccount)?.name ?? 'حساب');
+      ? t('reports.allAccounts')
+      : (data.accounts.find((account) => account.id === activeAccount)?.name ??
+        t('reports.accountFallback'));
+
+  // Localized short date (day + month) for range labels and day headings.
+  const shortDay = (iso: string) =>
+    formatDate(new Date(`${iso}T12:00:00`), { day: 'numeric', month: 'long' });
+
+  const dayHeading = (iso: string) => {
+    if (iso === todayIso()) return t('reports.today');
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const yesterdayIso = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
+    if (iso === yesterdayIso) return t('reports.yesterday');
+    return formatDate(new Date(`${iso}T12:00:00`), {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+    });
+  };
+
+  const monthName = (key: string) => {
+    const [year, monthIndex] = key.split('-').map(Number);
+    return formatDate(new Date(year, monthIndex - 1, 1), { month: 'long', year: 'numeric' });
+  };
 
   const rangeLabel =
     from || to
-      ? `${from ? shortDate(from) : 'البداية'} — ${to ? shortDate(to) : 'اليوم'}`
-      : 'كل الفترات';
+      ? t('reports.range', {
+          from: from ? shortDay(from) : t('reports.rangeStart'),
+          to: to ? shortDay(to) : t('reports.rangeToday'),
+        })
+      : t('reports.allPeriods');
+
+  const filterShortLabel = (value: StatementFilter) => {
+    switch (value) {
+      case 'income':
+        return t('reports.filterIncome');
+      case 'expense':
+        return t('reports.filterExpense');
+      case 'transfer':
+        return t('reports.filterTransfer');
+      default:
+        return t('reports.filterAll');
+    }
+  };
+
+  const filterFullLabel = (value: StatementFilter) => {
+    switch (value) {
+      case 'income':
+        return t('reports.filterIncomeFull');
+      case 'expense':
+        return t('reports.filterExpenseFull');
+      case 'transfer':
+        return t('reports.filterTransferFull');
+      default:
+        return t('reports.filterAllFull');
+    }
+  };
 
   const shareRows = [
     {
-      label: 'الرصيد الافتتاحي',
+      label: t('reports.openingBalance'),
       value: moneyText(result.openingBalance, currency),
       tone: 'muted' as const,
     },
     {
-      label: 'إجمالي الداخل',
+      label: t('reports.totalInflow'),
       value: moneyText(result.summary.inflow, currency, { sign: true }),
       tone: 'income' as const,
     },
     {
-      label: 'إجمالي الخارج',
+      label: t('reports.totalOutflow'),
       value: moneyText(-result.summary.outflow, currency, { sign: true }),
       tone: 'expense' as const,
     },
     {
-      label: 'الرصيد الحالي',
+      label: t('reports.currentBalance'),
       value: moneyText(result.closingBalance, currency),
       tone: result.closingBalance < 0 ? ('expense' as const) : ('default' as const),
     },
@@ -141,7 +180,7 @@ export function AccountStatement({
           <div className="mt-3 grid gap-3 sm:grid-cols-3">
             <div className="space-y-1.5">
               <label htmlFor="st-account" className="block text-[12px] text-muted-foreground">
-                الحساب
+                {t('reports.accountLabel')}
               </label>
               <select
                 id="st-account"
@@ -149,7 +188,7 @@ export function AccountStatement({
                 onChange={(event) => setScopedAccount(event.target.value)}
                 className="h-10 w-full rounded-xl border border-input bg-card px-3 text-[13px]"
               >
-                <option value="all">جميع الحسابات</option>
+                <option value="all">{t('reports.allAccounts')}</option>
                 {data.accounts.map((account) => (
                   <option key={account.id} value={account.id}>
                     {account.name}
@@ -159,7 +198,7 @@ export function AccountStatement({
             </div>
             <div className="space-y-1.5">
               <label htmlFor="st-from" className="block text-[12px] text-muted-foreground">
-                من تاريخ
+                {t('reports.fromDate')}
               </label>
               <Input
                 id="st-from"
@@ -171,7 +210,7 @@ export function AccountStatement({
             </div>
             <div className="space-y-1.5">
               <label htmlFor="st-to" className="block text-[12px] text-muted-foreground">
-                إلى تاريخ
+                {t('reports.toDate')}
               </label>
               <Input
                 id="st-to"
@@ -184,20 +223,20 @@ export function AccountStatement({
           </div>
 
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            {FILTERS.map((item) => (
+            {FILTERS.map((value) => (
               <button
-                key={item.value}
+                key={value}
                 type="button"
-                onClick={() => setFilter(item.value)}
-                aria-pressed={filter === item.value}
+                onClick={() => setFilter(value)}
+                aria-pressed={filter === value}
                 className={cn(
                   'h-9 rounded-full border px-3 text-[12.5px] font-medium transition-colors',
-                  filter === item.value
+                  filter === value
                     ? 'border-primary bg-primary text-primary-foreground'
                     : 'border-border text-foreground hover:bg-secondary',
                 )}
               >
-                {item.label}
+                {filterShortLabel(value)}
               </button>
             ))}
             {(from || to || filter !== 'all' || scopedAccount !== 'all') && (
@@ -212,7 +251,7 @@ export function AccountStatement({
                 className="ms-auto flex items-center gap-1 rounded-full px-2 py-1 text-[11.5px] text-muted-foreground hover:text-foreground"
               >
                 <X className="h-3 w-3" strokeWidth={2.2} />
-                إعادة ضبط
+                {t('reports.reset')}
               </button>
             )}
           </div>
@@ -224,7 +263,10 @@ export function AccountStatement({
           <div>
             <h3 className="text-[14.5px] font-semibold text-foreground">{subtitle ?? accountName}</h3>
             <p className="mt-0.5 num text-[11.5px] text-muted-foreground">
-              رصيد افتتاحي {formatMoney(result.openingBalance, currency)} · {rangeLabel}
+              {t('reports.openingWithRange', {
+                amount: formatCurrency(result.openingBalance, currency),
+                range: rangeLabel,
+              })}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -234,7 +276,7 @@ export function AccountStatement({
                   buildStatementPdf(result, {
                     accountName,
                     rangeLabel,
-                    filterLabel: FILTER_LABELS[filter],
+                    filterLabel: filterFullLabel(filter),
                     currency,
                     appName: data.settings.appName,
                   }),
@@ -244,7 +286,7 @@ export function AccountStatement({
               className="h-9 gap-1.5 rounded-lg px-3 text-[12.5px] font-medium"
             >
               <FileDown className="h-3.5 w-3.5" strokeWidth={1.9} />
-              تصدير PDF
+              {t('reports.exportPdf')}
             </Button>
             <Button
               onClick={() => setShareOpen(true)}
@@ -252,30 +294,30 @@ export function AccountStatement({
               className="h-9 gap-1.5 rounded-lg px-3 text-[12.5px] font-medium"
             >
               <ImageIcon className="h-3.5 w-3.5" strokeWidth={1.9} />
-              مشاركة / حفظ كصورة
+              {t('reports.shareImage')}
             </Button>
           </div>
         </div>
 
         <div className="grid grid-cols-2 gap-2 border-b border-border/70 px-4 py-3 sm:grid-cols-4">
           <Metric
-            label="إجمالي الداخل"
-            value={formatMoney(result.summary.inflow, currency)}
+            label={t('reports.totalInflow')}
+            value={formatCurrency(result.summary.inflow, currency)}
             tone="income"
           />
           <Metric
-            label="إجمالي الخارج"
-            value={formatMoney(result.summary.outflow, currency)}
+            label={t('reports.totalOutflow')}
+            value={formatCurrency(result.summary.outflow, currency)}
             tone="expense"
           />
           <Metric
-            label="صافي الحركة"
-            value={formatMoney(result.summary.net, currency, { sign: true })}
+            label={t('reports.netMovement')}
+            value={formatCurrency(result.summary.net, currency)}
             tone={result.summary.net >= 0 ? 'income' : 'expense'}
           />
           <Metric
-            label="الرصيد النهائي"
-            value={formatMoney(result.closingBalance, currency)}
+            label={t('reports.closingBalance')}
+            value={formatCurrency(result.closingBalance, currency)}
             tone={result.closingBalance < 0 ? 'expense' : 'default'}
           />
         </div>
@@ -285,9 +327,7 @@ export function AccountStatement({
             <span className="grid h-11 w-11 place-items-center rounded-xl bg-secondary text-muted-foreground">
               <Receipt className="h-5 w-5" strokeWidth={1.8} />
             </span>
-            <p className="text-[13px] text-muted-foreground">
-              لا حركات مطابقة للفلترة في هذه الفترة.
-            </p>
+            <p className="text-[13px] text-muted-foreground">{t('reports.empty')}</p>
           </div>
         ) : (
           <div className="divide-y divide-border/60">
@@ -295,9 +335,11 @@ export function AccountStatement({
               <div key={group.date} className="px-4 py-2">
                 <div className="flex items-center justify-between py-1">
                   <p className="text-[11px] font-medium text-muted-foreground">
-                    {dayLabel(group.date)}
+                    {dayHeading(group.date)}
                   </p>
-                  <p className="text-[10.5px] text-muted-foreground">{monthLabel(monthKeyOf(group.date))}</p>
+                  <p className="text-[10.5px] text-muted-foreground">
+                    {monthName(monthKeyOf(group.date))}
+                  </p>
                 </div>
                 <ul className="space-y-1 pb-1">
                   {group.items.map((entry) => (
@@ -337,7 +379,7 @@ export function AccountStatement({
                       >
                         {entry.amount === 0
                           ? '—'
-                          : `${entry.amount > 0 ? '+' : '−'}${formatMoney(
+                          : `${entry.amount > 0 ? '+' : '−'}${formatCurrency(
                               Math.abs(entry.amount),
                               currency,
                             )}`}
@@ -355,16 +397,22 @@ export function AccountStatement({
         open={shareOpen}
         onOpenChange={setShareOpen}
         filename={`${shareFilename}.png`}
-        shareText={`كشف حساب من ميزان — ${accountName}`}
+        shareText={t('reports.shareText', {
+          account: accountName,
+          app: data.settings.appName,
+        })}
         options={{
           appName: data.settings.appName,
-          title: 'كشف حساب',
-          subtitle: `${accountName} · ${rangeLabel}`,
+          title: t('reports.statementTitle'),
+          subtitle: t('reports.statementSubtitle', { account: accountName, range: rangeLabel }),
           headline: moneyText(result.closingBalance, currency),
-          headlineCaption: 'الرصيد النهائي',
+          headlineCaption: t('reports.closingBalance'),
           headlineTone: result.closingBalance < 0 ? 'expense' : 'default',
           rows: shareRows,
-          meta: `${result.summary.count} حركة · ${CURRENCIES[currency as CurrencyCode].label}`,
+          meta: t('reports.shareMeta', {
+            count: formatNumber(result.summary.count),
+            currency: CURRENCIES[currency as CurrencyCode].label,
+          }),
           badges: [accountName, CURRENCIES[currency as CurrencyCode].label],
         }}
       />

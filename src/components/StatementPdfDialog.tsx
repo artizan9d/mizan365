@@ -2,13 +2,8 @@ import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Printer, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import {
-  KIND_LABELS,
-  amountParts,
-  rowDate,
-  type StatementPdfModel,
-  type StatementPdfRow,
-} from '@/lib/statementPdf';
+import { useI18n } from '@/i18n';
+import type { StatementPdfModel, StatementPdfRow } from '@/lib/statementPdf';
 
 interface Props {
   model: StatementPdfModel;
@@ -99,13 +94,15 @@ const PRINT_CSS = `
 
 /** A4-like preview of the statement with an in-app print/save-PDF action. */
 export function StatementPdfDialog({ model, onClose }: Props) {
+  const { t, formatNumber } = useI18n();
+
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = `كشف حساب ميزان - ${model.accountName}`;
+    document.title = t('reports.pdfDocTitle', { account: model.accountName, app: model.appName });
     return () => {
       document.title = previousTitle;
     };
-  }, [model.accountName]);
+  }, [model.accountName, model.appName, t]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -127,14 +124,20 @@ export function StatementPdfDialog({ model, onClose }: Props) {
         className="statement-overlay fixed inset-0 z-[80] flex flex-col bg-foreground/45 p-0 backdrop-blur-sm sm:p-4"
         role="dialog"
         aria-modal="true"
-        aria-label="معاينة كشف الحساب"
+        aria-label={t('reports.previewAria')}
       >
         <div className="statement-card mx-auto flex h-full w-full max-w-[880px] flex-col overflow-hidden rounded-none border border-border bg-card shadow-2xl sm:rounded-3xl">
           <div className="statement-toolbar flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-4 py-3">
             <div className="min-w-0">
-              <h2 className="text-[15px] font-semibold text-foreground">معاينة كشف الحساب</h2>
+              <h2 className="text-[15px] font-semibold text-foreground">
+                {t('reports.previewTitle')}
+              </h2>
               <p className="mt-0.5 truncate text-[11.5px] text-muted-foreground">
-                {model.accountName} · {model.rangeLabel} · {model.count} حركة
+                {t('reports.previewSubtitle', {
+                  account: model.accountName,
+                  range: model.rangeLabel,
+                  count: formatNumber(model.count),
+                })}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -144,7 +147,7 @@ export function StatementPdfDialog({ model, onClose }: Props) {
                 className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Printer className="h-4 w-4" strokeWidth={2} />
-                حفظ PDF / طباعة
+                {t('reports.printSave')}
               </button>
               <button
                 type="button"
@@ -152,7 +155,7 @@ export function StatementPdfDialog({ model, onClose }: Props) {
                 className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 text-[13px] font-medium text-foreground transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <X className="h-4 w-4" strokeWidth={2.1} />
-                إغلاق
+                {t('reports.close')}
               </button>
             </div>
           </div>
@@ -189,6 +192,19 @@ function Sheet({
   rows: StatementPdfRow[];
   first: boolean;
 }) {
+  const { t, formatNumber, formatDate } = useI18n();
+
+  const kindLabel = (kind: StatementPdfRow['kind']) => {
+    switch (kind) {
+      case 'income':
+        return t('reports.kindIncome');
+      case 'expense':
+        return t('reports.kindExpense');
+      default:
+        return t('reports.kindTransfer');
+    }
+  };
+
   return (
     <section className="statement-sheet mx-auto mb-4 flex w-full max-w-[740px] flex-col rounded-xl border border-border bg-white p-6 text-[#12211c] shadow-sm last:mb-0 sm:p-8">
       {first ? (
@@ -198,7 +214,7 @@ function Sheet({
               <div className="min-w-0 text-start">
                 <p className="text-[22px] font-semibold leading-tight text-primary">{model.appName}</p>
                 <p className="mt-1 text-[11px] text-muted-foreground">
-                  إدارة مالية ذكية لحياتك اليومية
+                  {t('reports.pdfTagline')}
                 </p>
               </div>
               <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground">
@@ -225,24 +241,40 @@ function Sheet({
             </div>
 
             <div className="mt-4 flex flex-wrap items-baseline justify-between gap-2">
-              <h1 className="text-[18px] font-semibold text-[#12211c]">كشف حساب</h1>
+              <h1 className="text-[18px] font-semibold text-[#12211c]">
+                {t('reports.statementTitle')}
+              </h1>
               <Ltr className="text-[11px] text-muted-foreground">{model.appUrl}</Ltr>
             </div>
 
             <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <MetaItem label="الحساب" value={model.accountName} />
-              <MetaItem label="العملة" value={model.currencyLabel} />
-              <MetaItem label="الفترة" value={model.rangeLabel} />
-              <MetaItem label="نوع الحركات" value={model.filterLabel} />
+              <MetaItem label={t('reports.accountLabel')} value={model.accountName} />
+              <MetaItem label={t('reports.currencyLabel')} value={model.currencyLabel} />
+              <MetaItem label={t('reports.periodLabel')} value={model.rangeLabel} />
+              <MetaItem label={t('reports.movementTypeLabel')} value={model.filterLabel} />
             </dl>
           </header>
 
           <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <SummaryCell label="الرصيد الافتتاحي" value={model.opening} model={model} />
-            <SummaryCell label="إجمالي الداخل" value={model.inflow} model={model} tone="income" />
-            <SummaryCell label="إجمالي الخارج" value={model.outflow} model={model} tone="expense" />
             <SummaryCell
-              label="الرصيد النهائي"
+              label={t('reports.openingBalance')}
+              value={model.opening}
+              model={model}
+            />
+            <SummaryCell
+              label={t('reports.totalInflow')}
+              value={model.inflow}
+              model={model}
+              tone="income"
+            />
+            <SummaryCell
+              label={t('reports.totalOutflow')}
+              value={model.outflow}
+              model={model}
+              tone="expense"
+            />
+            <SummaryCell
+              label={t('reports.closingBalance')}
               value={model.closing}
               model={model}
               tone={model.closing < 0 ? 'expense' : 'ink'}
@@ -252,7 +284,7 @@ function Sheet({
       ) : (
         <header className="flex items-baseline justify-between gap-3 border-b border-[#e3dacb] pb-2">
           <p className="text-[12px] font-semibold text-primary">
-            {model.appName} — كشف حساب تابع
+            {t('reports.pdfContinued', { app: model.appName })}
           </p>
           <Ltr className="text-[10.5px] text-muted-foreground">{model.appUrl}</Ltr>
         </header>
@@ -260,7 +292,7 @@ function Sheet({
 
       {rows.length === 0 ? (
         <p className="py-14 text-center text-[13px] text-muted-foreground">
-          لا توجد حركات مطابقة للفلترة في هذه الفترة.
+          {t('reports.empty')}
         </p>
       ) : (
         <table
@@ -278,19 +310,19 @@ function Sheet({
           <thead>
             <tr className="border-b-[1.5px] border-[#e3dacb]">
               <th className="pb-2 pe-1 text-start text-[10.5px] font-semibold text-muted-foreground">
-                التاريخ
+                {t('reports.colDate')}
               </th>
               <th className="pb-2 pe-2 text-start text-[10.5px] font-semibold text-muted-foreground">
-                البيان / الفئة
+                {t('reports.colDescription')}
               </th>
               <th className="pb-2 text-center text-[10.5px] font-semibold text-muted-foreground">
-                النوع
+                {t('reports.colType')}
               </th>
               <th className="pb-2 ps-1 text-start text-[10.5px] font-semibold text-muted-foreground">
-                المبلغ
+                {t('reports.colAmount')}
               </th>
               <th className="pb-2 ps-1 text-start text-[10.5px] font-semibold text-muted-foreground">
-                الرصيد التراكمي
+                {t('reports.colRunningBalance')}
               </th>
             </tr>
           </thead>
@@ -299,7 +331,10 @@ function Sheet({
               <tr key={row.id} className="border-b border-[#e3dacb] align-top">
                 <td className="py-2 pe-1 text-start">
                   <span className="num whitespace-nowrap text-[10.5px] text-muted-foreground">
-                    {rowDate(row.date)}
+                    {formatDate(new Date(`${row.date}T12:00:00`), {
+                      day: 'numeric',
+                      month: 'long',
+                    })}
                   </span>
                 </td>
                 <td className="py-2 pe-2">
@@ -321,7 +356,7 @@ function Sheet({
                           : 'bg-primary/10 text-primary',
                     )}
                   >
-                    {KIND_LABELS[row.kind]}
+                    {kindLabel(row.kind)}
                   </span>
                 </td>
                 <td className="py-2 pe-1 text-start">
@@ -347,10 +382,15 @@ function Sheet({
         </span>
         <span className="flex shrink-0 items-center gap-1.5">
           <Ltr style={{ whiteSpace: 'nowrap' }}>
-            صفحة {pageNumber} من {total}
+            {t('reports.pageOf', {
+              page: formatNumber(pageNumber),
+              total: formatNumber(total),
+            })}
           </Ltr>
           <span aria-hidden="true">·</span>
-          <span className="whitespace-nowrap">{model.issueDate}</span>
+          <span className="whitespace-nowrap">
+            {formatDate(new Date(), { day: 'numeric', month: 'long', year: 'numeric' })}
+          </span>
         </span>
       </footer>
     </section>
@@ -393,8 +433,9 @@ function Money({
   signed?: boolean;
   tone?: 'default' | 'income' | 'expense';
 }) {
-  const parts = amountParts(value, currency, signed);
-  const text = `${parts.sign ? `${parts.sign} ` : ''}${parts.digits} ${parts.currency}`;
+  const { formatCurrency } = useI18n();
+  const base = formatCurrency(value, currency);
+  const text = signed && value > 0 ? `+${base}` : base;
 
   return (
     <span
@@ -434,8 +475,8 @@ function SummaryCell({
   model: StatementPdfModel;
   tone?: 'default' | 'income' | 'expense' | 'ink';
 }) {
-  const parts = amountParts(value, model.currency);
-  const text = `${parts.sign ? `${parts.sign} ` : ''}${parts.digits} ${parts.currency}`;
+  const { formatCurrency } = useI18n();
+  const text = formatCurrency(value, model.currency);
 
   return (
     <div className="min-w-0 rounded-lg border border-[#e3dacb] bg-[#fdfaf3] px-2.5 py-2.5">
