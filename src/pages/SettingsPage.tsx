@@ -1,6 +1,6 @@
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Check, CloudCog, Database, Download, Info, Pencil, Plus, RefreshCw, Smartphone, Tags, Trash2, Upload, UserRound } from 'lucide-react';
+import { ArrowLeft, Check, CloudCog, Database, Download, Info, Pencil, Plus, RefreshCw, ShieldCheck, Smartphone, Tags, Trash2, Upload, UserRound } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,6 +24,7 @@ import {
 } from '@/lib/ledger';
 import { buildBackupFile, parseBackupFile, toSnapshot } from '@/lib/storage';
 import { fetchRemoteLedger, pushRemoteLedger } from '@/lib/sync';
+import { platformApi } from '@/lib/platform';
 
 const DEFAULT_CATEGORY_IDS = new Set(DEFAULT_CATEGORIES.map((category) => category.id));
 
@@ -40,8 +41,29 @@ export default function SettingsPage() {
   const [categoryAddOpen, setCategoryAddOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [pendingDeleteCategory, setPendingDeleteCategory] = useState<Category | null>(null);
+  const [isOwner, setIsOwner] = useState(false);
 
   const tabCategories = data.categories.filter((category) => category.type === categoryTab);
+
+  // Reveal the platform management entry only to the verified owner.
+  useEffect(() => {
+    let alive = true;
+    if (!user) {
+      setIsOwner(false);
+      return;
+    }
+    platformApi
+      .identity()
+      .then((identity) => {
+        if (alive) setIsOwner(Boolean(identity?.is_owner));
+      })
+      .catch(() => {
+        if (alive) setIsOwner(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [user]);
 
   const syncNow = async () => {
     setSyncing(true);
@@ -173,6 +195,28 @@ export default function SettingsPage() {
           </>
         )}
       </section>
+
+      {isOwner && (
+        <section className="rounded-2xl border border-border bg-card p-5">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4 text-primary" strokeWidth={1.9} />
+            <h2 className="text-[15px] font-semibold text-foreground">إدارة المنصة</h2>
+          </div>
+          <p className="mt-1 text-[13px] leading-6 text-muted-foreground">
+            إحصاءات المنصة، مواضع الإعلانات، تذاكر الدعم، ونصوص الصفحات العامة — متاحة لبريد المالك
+            المعتمد فقط.
+          </p>
+          <Button
+            asChild
+            className="mt-4 h-11 w-full gap-2 rounded-xl text-[13px] font-semibold sm:w-auto"
+          >
+            <Link to="/admin">
+              <ShieldCheck className="h-4 w-4" strokeWidth={1.9} />
+              إدارة المنصة
+            </Link>
+          </Button>
+        </section>
+      )}
 
       {canInstall && (
         <section className="rounded-2xl border border-border bg-card p-5">

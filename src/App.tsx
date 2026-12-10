@@ -7,6 +7,7 @@ import { LedgerProvider } from '@/state/LedgerContext';
 import { LocalAccountProvider } from '@/state/LocalAccountContext';
 import { AppShell } from '@/components/AppShell';
 import { ScrollToTop } from '@/components/ScrollToTop';
+import ProtectedAdminRoute from '@/components/ProtectedAdminRoute';
 import Index from './pages/Index';
 import TransactionsPage from './pages/TransactionsPage';
 import AccountsPage from './pages/AccountsPage';
@@ -43,7 +44,14 @@ const AppRoutes = () => (
     <Route path="/terms" element={wrap(<LegalPage />)} />
     <Route path="/privacy" element={wrap(<LegalPage />)} />
     
-    <Route path="/admin" element={wrap(<AdminPage />)} />
+    <Route
+      path="/admin"
+      element={wrap(
+        <ProtectedAdminRoute>
+          <AdminPage />
+        </ProtectedAdminRoute>,
+      )}
+    />
     <Route path="/auth/callback" element={<AuthCallback />} />
     <Route path="/auth/error" element={<AuthError />} />
     <Route path="*" element={<Navigate to="/" replace />} />

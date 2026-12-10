@@ -1,6 +1,7 @@
-import React from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { platformApi } from '@/lib/platform';
 import { Button } from '@/components/ui/button';
 import { GoogleSignInButton } from '@/components/GoogleSignInButton';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -14,78 +15,85 @@ const ProtectedAdminRoute: React.FC<ProtectedAdminRouteProps> = ({
   children,
 }) => {
   const { user, loading, isAdmin } = useAuth();
-  const location = useLocation();
+  const [isOwner, setIsOwner] = useState<boolean | null>(null);
 
-  // Loading state
+  // Verify the platform owner against the server so a real owner is never blocked.
+  useEffect(() => {
+    let alive = true;
+    if (!user) {
+      setIsOwner(null);
+      return;
+    }
+    platformApi
+      .identity()
+      .then((identity) => {
+        if (alive) setIsOwner(Boolean(identity?.is_owner));
+      })
+      .catch(() => {
+        if (alive) setIsOwner(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [user]);
+
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Verifying permissions...</p>
-        </div>
-      </div>
-    );
+    return <Verifying label="جارٍ التحقق من الصلاحيات..." />;
   }
 
-  // If the user is not logged in, redirect to the login page
   if (!user) {
     return <Navigate to="/" replace />;
   }
 
-  // If the user is not an admin, show an insufficient-permissions page
-  if (!isAdmin) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <Card className="w-full max-w-md mx-4">
-          <CardHeader className="text-center">
-            <div className="mx-auto w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mb-4">
-              <Shield className="h-8 w-8 text-red-600" />
-            </div>
-            <CardTitle className="text-xl text-gray-900">
-              Insufficient Permissions
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-center space-y-4">
-            <div className="text-gray-600">
-              <p className="mb-2">
-                The account you are using does not have administrator rights.
-              </p>
-              <div className="bg-gray-100 rounded-lg p-3 mb-4">
-                <div className="flex items-center justify-center space-x-2 text-sm">
-                  <User className="h-4 w-4 text-gray-500" />
-                  <span className="text-gray-700">
-                    Current account: {user.email}
-                  </span>
-                </div>
-                <div className="text-xs text-gray-500 mt-1">
-                  Role: {user.role === 'user' ? 'Regular user' : user.role}
-                </div>
-              </div>
-              <p className="text-sm">
-                Please log in with an account that has administrator rights.
-              </p>
-            </div>
-
-            <div className="space-y-3">
-              <GoogleSignInButton className="w-full" />
-
-              <Button
-                onClick={() => window.history.back()}
-                className="w-full"
-                variant="ghost"
-              >
-                Go back
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
+  // Owner (confirmed by the server) or an admin role may enter.
+  if (isAdmin || isOwner === true) {
+    return <>{children}</>;
   }
 
-  // If the user is an admin, render the child components
-  return <>{children}</>;
+  if (isOwner === null) {
+    return <Verifying label="جارٍ التحقق من صلاحيات المالك..." />;
+  }
+
+  return (
+    <div className="flex min-h-[70vh] items-center justify-center px-4">
+      <Card className="w-full max-w-md">
+        <CardHeader className="text-center">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-destructive/10">
+            <Shield className="h-8 w-8 text-destructive" />
+          </div>
+          <CardTitle className="text-xl text-foreground">صلاحيات غير كافية</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4 text-center">
+          <p className="text-[13.5px] leading-7 text-muted-foreground">
+            هذه الصفحة مخصّصة لإدارة المنصة فقط. الحساب الحالي لا يملك صلاحية المالك.
+          </p>
+          <div className="rounded-lg bg-secondary p-3">
+            <div className="flex items-center justify-center gap-2 text-sm">
+              <User className="h-4 w-4 text-muted-foreground" />
+              <span className="text-foreground" dir="ltr">
+                {user.email}
+              </span>
+            </div>
+          </div>
+          <div className="space-y-3">
+            <Button asChild className="w-full">
+              <Link to="/">العودة إلى الصفحة الرئيسية</Link>
+            </Button>
+            <GoogleSignInButton className="w-full" />
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
 };
+
+const Verifying: React.FC<{ label: string }> = ({ label }) => (
+  <div className="flex min-h-[70vh] items-center justify-center">
+    <div className="text-center">
+      <div className="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-b-2 border-primary" />
+      <p className="text-muted-foreground">{label}</p>
+    </div>
+  </div>
+);
 
 export default ProtectedAdminRoute;
