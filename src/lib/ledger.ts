@@ -401,6 +401,18 @@ export const DEFAULT_CATEGORIES: Category[] = [
   { id: 'cat_extra', name: 'دخل إضافي', type: 'income', icon: 'trending', color: '#2F7D5F', budget: null },
 ];
 
+/**
+ * Income category used for automatic opening-balance movements: prefers the
+ * default «دخل إضافي», then falls back to the first income category available.
+ */
+export function openingIncomeCategoryId(categories: Category[]): string | null {
+  return (
+    categories.find((category) => category.id === 'cat_extra' && category.type === 'income')?.id ??
+    categories.find((category) => category.type === 'income')?.id ??
+    null
+  );
+}
+
 export const DEFAULT_ACCOUNTS: Account[] = [
   {
     id: 'acc_cash',

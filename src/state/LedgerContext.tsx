@@ -10,6 +10,8 @@ import {
 import {
   EMPTY_LEDGER,
   createId,
+  openingIncomeCategoryId,
+  todayIso,
   type Account,
   type Category,
   type Debt,
@@ -146,10 +148,30 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
 
   const addAccount = useCallback(
     (input: Omit<Account, 'id'>) => {
-      mutate((prev) => ({
-        ...prev,
-        accounts: [...prev.accounts, { ...input, id: createId('acc') }],
-      }));
+      const opening = Number(input.openingBalance) || 0;
+      mutate((prev) => {
+        const account: Account = { ...input, openingBalance: 0, id: createId('acc') };
+        const categoryId = openingIncomeCategoryId(prev.categories);
+        const openingMovement: Transaction | null =
+          opening > 0 && categoryId
+            ? {
+                id: createId('tx'),
+                type: 'income',
+                amount: opening,
+                categoryId,
+                accountId: account.id,
+                date: todayIso(),
+                note: 'رصيد افتتاحي',
+              }
+            : null;
+        return {
+          ...prev,
+          accounts: [...prev.accounts, account],
+          transactions: openingMovement
+            ? [...prev.transactions, openingMovement]
+            : prev.transactions,
+        };
+      });
     },
     [mutate],
   );

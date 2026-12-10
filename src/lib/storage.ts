@@ -3,6 +3,7 @@ import {
   DEFAULT_SETTINGS,
   EMPTY_LEDGER,
   detectCurrency,
+  openingIncomeCategoryId,
   todayIso,
   type Category,
   type Debt,
@@ -45,15 +46,41 @@ function normalize(raw: Partial<LedgerData>): LedgerData {
     Array.isArray(raw.accounts) && raw.accounts.length > 0 ? raw.accounts : DEFAULT_ACCOUNTS;
   const fallbackAccount = accounts[0]?.id ?? 'acc_cash';
 
+  const transactions: Transaction[] = (raw.transactions ?? []).map((tx) => ({
+    ...tx,
+    accountId: tx.accountId || fallbackAccount,
+  }));
+
+  // Legacy ledgers kept the opening balance on the account itself. Turn it into
+  // an explicit income movement exactly once, then zero the field so the amount
+  // is never counted twice in the account balance.
+  const knownTxIds = new Set(transactions.map((tx) => tx.id));
+  const openingCategoryId = openingIncomeCategoryId(categories);
+  const normalizedAccounts = accounts.map((account) => {
+    const opening = Number(account.openingBalance) || 0;
+    if (opening <= 0) return account;
+    const openingTxId = `opening-${account.id}`;
+    if (knownTxIds.has(openingTxId)) return { ...account, openingBalance: 0 };
+    if (!openingCategoryId) return account;
+    transactions.push({
+      id: openingTxId,
+      type: 'income',
+      amount: opening,
+      categoryId: openingCategoryId,
+      accountId: account.id,
+      date: todayIso(),
+      note: 'رصيد افتتاحي',
+    });
+    knownTxIds.add(openingTxId);
+    return { ...account, openingBalance: 0 };
+  });
+
   return {
     version: 3,
     settings: { ...DEFAULT_SETTINGS, ...raw.settings } as Settings,
     categories,
-    accounts,
-    transactions: (raw.transactions ?? []).map((tx) => ({
-      ...tx,
-      accountId: tx.accountId || fallbackAccount,
-    })),
+    accounts: normalizedAccounts,
+    transactions,
     transfers: raw.transfers ?? [],
     recurring: (raw.recurring ?? []).map((rule) => ({
       ...rule,
