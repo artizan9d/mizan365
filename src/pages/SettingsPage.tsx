@@ -1,5 +1,6 @@
 import { useRef, useState, type ChangeEvent } from 'react';
-import { Check, CloudCog, Database, Download, Info, Pencil, Plus, RefreshCw, Smartphone, Tags, Trash2, Upload, UserRound } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowLeft, Check, CloudCog, Database, Download, Info, Pencil, Plus, RefreshCw, Smartphone, Tags, Trash2, Upload, UserRound } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,7 +18,6 @@ import {
   CURRENCIES,
   CURRENCY_ORDER,
   DEFAULT_CATEGORIES,
-  formatMoney,
   type Category,
   type CurrencyCode,
   type TxType,
@@ -267,6 +267,13 @@ export default function SettingsPage() {
         <div className="flex items-center gap-2">
           <Tags className="h-4 w-4 text-primary" strokeWidth={1.9} />
           <h2 className="text-[15px] font-semibold text-foreground">إدارة الفئات</h2>
+          <Link
+            to="/budgets"
+            className="mr-auto inline-flex items-center gap-1 text-[12px] font-medium text-primary hover:underline"
+          >
+            إدارة سقف الميزانية
+            <ArrowLeft className="h-3.5 w-3.5" strokeWidth={2} />
+          </Link>
         </div>
         <p className="mt-1 text-[13px] leading-6 text-muted-foreground">
           أضف فئاتك وعدّل أسماءها وأيقوناتها، واحذف المضافة منها مع نقل حركاتها إلى فئة افتراضية
@@ -318,12 +325,8 @@ export default function SettingsPage() {
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[14px] font-medium text-foreground">{category.name}</p>
-                  <p className="num mt-0.5 text-[11.5px] text-muted-foreground">
-                    {category.type === 'expense' && category.budget
-                      ? `سقف ${formatMoney(category.budget, settings.currency)}`
-                      : isCustom
-                        ? 'فئة مخصّصة'
-                        : 'فئة افتراضية'}
+                  <p className="mt-0.5 text-[11.5px] text-muted-foreground">
+                    {isCustom ? 'فئة مخصّصة' : 'فئة افتراضية'}
                   </p>
                 </div>
                 <button

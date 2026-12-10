@@ -10,12 +10,10 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { AmountInput } from '@/components/AmountInput';
 import { cn } from '@/lib/utils';
 import { useLedger } from '@/state/LedgerContext';
 import { categoryIcon, CATEGORY_ICON_OPTIONS } from '@/lib/icons';
-import { resolveAmount } from '@/lib/mathEval';
-import { CURRENCIES, type Category, type TxType } from '@/lib/ledger';
+import { type Category, type TxType } from '@/lib/ledger';
 
 const PALETTE = [
   '#C2563C',
@@ -43,13 +41,11 @@ interface Props {
 
 export function CategoryFormDialog({ open, onOpenChange, type, category = null, onSaved }: Props) {
   const { data, addCategory, updateCategory } = useLedger();
-  const currency = data.settings.currency;
   const effectiveType: TxType = category?.type ?? type;
 
   const [name, setName] = useState('');
   const [icon, setIcon] = useState('dots');
   const [color, setColor] = useState(PALETTE[0]);
-  const [budget, setBudget] = useState('');
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -57,7 +53,6 @@ export function CategoryFormDialog({ open, onOpenChange, type, category = null, 
     setName(category?.name ?? '');
     setIcon(category?.icon ?? 'dots');
     setColor(category?.color ?? PALETTE[0]);
-    setBudget(category?.budget ? String(category.budget) : '');
     setError('');
   }, [open, category]);
 
@@ -74,10 +69,8 @@ export function CategoryFormDialog({ open, onOpenChange, type, category = null, 
       setError('هذه الفئة موجودة بالفعل');
       return;
     }
-    const budgetValue = effectiveType === 'expense' ? resolveAmount(budget) || null : null;
-
     if (category) {
-      const patch = { name: trimmed, icon, color, budget: budgetValue };
+      const patch = { name: trimmed, icon, color };
       updateCategory(category.id, patch);
       onSaved?.({ ...category, ...patch });
       toast.success('تم تحديث الفئة');
@@ -87,7 +80,7 @@ export function CategoryFormDialog({ open, onOpenChange, type, category = null, 
         type: effectiveType,
         icon,
         color,
-        budget: budgetValue,
+        budget: null,
       });
       onSaved?.(created);
       toast.success('تمت إضافة الفئة');
@@ -173,22 +166,6 @@ export function CategoryFormDialog({ open, onOpenChange, type, category = null, 
               ))}
             </div>
           </div>
-
-          {effectiveType === 'expense' && (
-            <div className="space-y-2">
-              <Label htmlFor="cat-form-budget" className="text-[13px] text-muted-foreground">
-                سقف شهري <span className="font-normal">(اختياري)</span>
-              </Label>
-              <AmountInput
-                id="cat-form-budget"
-                value={budget}
-                onChange={setBudget}
-                placeholder="0.00"
-                suffix={CURRENCIES[currency].symbol}
-                aria-label="السقف الشهري"
-              />
-            </div>
-          )}
 
           <div className="flex gap-2 pt-1">
             <Button onClick={submit} className="h-11 min-w-0 flex-1 rounded-xl text-sm font-semibold">
