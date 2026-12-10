@@ -187,12 +187,24 @@ export function resolveAccountId(accountId: string | undefined, accounts: Accoun
   return accounts[0]?.id ?? FALLBACK_ACCOUNT_ID;
 }
 
-export function accountBalance(
+export interface AccountBreakdown {
+  /** Opening balance captured when the account was created. */
+  opening: number;
+  /** Cumulative income across every recorded movement. */
+  income: number;
+  /** Cumulative expense across every recorded movement. */
+  expense: number;
+  /** Net transfers for the account (incoming − outgoing). */
+  netTransfers: number;
+  balance: number;
+}
+
+export function accountBreakdown(
   account: Account,
   transactions: Transaction[],
   transfers: Transfer[],
   accounts: Account[],
-): number {
+): AccountBreakdown {
   const own = transactions.filter(
     (tx) => resolveAccountId(tx.accountId, accounts) === account.id,
   );
@@ -204,12 +216,31 @@ export function accountBalance(
   const outgoing = transfers
     .filter((item) => item.fromAccountId === account.id)
     .reduce((sum, item) => sum + item.amount, 0);
-  return account.openingBalance + income - expense + incoming - outgoing;
+  return {
+    opening: account.openingBalance,
+    income,
+    expense,
+    netTransfers: incoming - outgoing,
+    balance: account.openingBalance + income - expense + incoming - outgoing,
+  };
+}
+
+export function accountBalance(
+  account: Account,
+  transactions: Transaction[],
+  transfers: Transfer[],
+  accounts: Account[],
+): number {
+  return accountBreakdown(account, transactions, transfers, accounts).balance;
 }
 
 export interface AccountBalanceRow {
   account: Account;
   balance: number;
+  opening: number;
+  income: number;
+  expense: number;
+  netTransfers: number;
   monthIncome: number;
   monthExpense: number;
   activity: number;
@@ -225,9 +256,14 @@ export function accountsOverview(
     );
     const monthIncome = sumByType(own, 'income');
     const monthExpense = sumByType(own, 'expense');
+    const breakdown = accountBreakdown(account, data.transactions, data.transfers, data.accounts);
     return {
       account,
-      balance: accountBalance(account, data.transactions, data.transfers, data.accounts),
+      balance: breakdown.balance,
+      opening: breakdown.opening,
+      income: breakdown.income,
+      expense: breakdown.expense,
+      netTransfers: breakdown.netTransfers,
       monthIncome,
       monthExpense,
       activity: monthIncome + monthExpense,

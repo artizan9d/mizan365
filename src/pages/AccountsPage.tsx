@@ -93,16 +93,16 @@ export default function AccountsPage() {
             كشف حساب
           </Button>
           <Button
-            variant="outline"
+            variant="secondary"
             onClick={() => openTransfer()}
-            className="h-10 gap-1.5 rounded-xl px-3 text-[13px] font-medium"
+            className="h-10 gap-1.5 rounded-xl bg-secondary px-3 text-[13px] font-semibold text-secondary-foreground hover:bg-secondary/80"
           >
             <ArrowLeftRight className="h-4 w-4" strokeWidth={1.9} />
             تحويل
           </Button>
           <Button
             onClick={() => setAccountOpen(true)}
-            className="h-10 gap-1.5 rounded-xl px-3 text-[13px] font-semibold"
+            className="h-10 gap-1.5 rounded-xl bg-primary px-3 text-[13px] font-semibold text-primary-foreground hover:bg-primary/90"
           >
             <Plus className="h-4 w-4" strokeWidth={2.2} />
             حساب جديد

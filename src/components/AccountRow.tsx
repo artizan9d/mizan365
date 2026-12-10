@@ -64,13 +64,51 @@ export function AccountRow({
             row.balance < 0 ? 'text-destructive' : 'text-foreground',
           )}
         >
-          {formatMoney(row.balance, currency)}
+          <span dir="ltr" className="inline-block">
+            {formatMoney(row.balance, currency)}
+          </span>
         </span>
-        <span className="num mt-0.5 block text-[11px] text-muted-foreground">
-          +{formatMoney(row.monthIncome, currency)} / −{formatMoney(row.monthExpense, currency)}
+        <span className="mt-0.5 flex flex-wrap items-center justify-end gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
+          {row.opening > 0 && (
+            <BreakdownItem label="افتتاحي" value={row.opening} currency={currency} />
+          )}
+          <BreakdownItem label="دخل" value={row.income} currency={currency} sign="plus" />
+          <BreakdownItem label="مصروف" value={row.expense} currency={currency} sign="minus" />
+          {row.netTransfers !== 0 && (
+            <BreakdownItem label="تحويلات" value={row.netTransfers} currency={currency} sign="auto" />
+          )}
         </span>
       </span>
     </button>
+  );
+}
+
+/** A labelled money figure with its value isolated in LTR so the currency
+ *  symbol and sign keep the correct order inside the RTL interface. */
+function BreakdownItem({
+  label,
+  value,
+  currency,
+  sign = 'none',
+}: {
+  label: string;
+  value: number;
+  currency: CurrencyCode;
+  sign?: 'none' | 'auto' | 'plus' | 'minus';
+}) {
+  const text =
+    sign === 'plus'
+      ? `+${formatMoney(value, currency)}`
+      : sign === 'minus'
+        ? `−${formatMoney(value, currency)}`
+        : formatMoney(value, currency, { sign: sign === 'auto' });
+  return (
+    <span className="whitespace-nowrap">
+      {label}{' '}
+      <span dir="ltr" className="num inline-block">
+        {text}
+      </span>
+    </span>
   );
 }
 
