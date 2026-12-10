@@ -18,6 +18,7 @@ import { useLedger } from '@/state/LedgerContext';
 import { TransactionDialog } from '@/components/TransactionDialog';
 import { AuthMenu } from '@/components/AuthMenu';
 import { SyncBridge } from '@/components/SyncBridge';
+import { InstallPromptBanner } from '@/components/InstallPromptBanner';
 import { SiteFooter } from '@/components/SiteFooter';
 import type { Transaction, TxType } from '@/lib/ledger';
 
@@ -208,6 +209,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           defaultType={dialog.type}
           onOpenChange={(open) => setDialog((prev) => ({ ...prev, open }))}
         />
+
+        <InstallPromptBanner />
       </div>
     </ComposeContext.Provider>
   );

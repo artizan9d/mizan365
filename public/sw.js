@@ -1,7 +1,15 @@
 /* ميزان 365 — lightweight service worker to enable "install as an app" (PWA). */
 
-const CACHE = 'mizan365-shell-v1';
-const SHELL = ['/', '/index.html', '/manifest.webmanifest'];
+const CACHE = 'mizan365-shell-v2';
+const SHELL = [
+  '/',
+  '/index.html',
+  '/manifest.webmanifest',
+  '/favicon.svg',
+  '/icon-192x192.png',
+  '/icon-512x512.png',
+  '/apple-touch-icon.png',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
