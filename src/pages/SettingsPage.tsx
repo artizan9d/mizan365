@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, CloudCog, Database, Info, RefreshCw, Smartphone, Trash2, UserRound } from 'lucide-react';
+import { Check, CloudCog, Database, Info, Pencil, Plus, RefreshCw, Smartphone, Tags, Trash2, UserRound } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,12 +11,24 @@ import { GoogleSignInButton } from '@/components/GoogleSignInButton';
 import { InstallAppButton } from '@/components/InstallAppButton';
 import { usePWAInstall } from '@/hooks/use-pwa-install';
 import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
-import { CURRENCIES, CURRENCY_ORDER, type CurrencyCode } from '@/lib/ledger';
+import { CategoryFormDialog } from '@/components/CategoryFormDialog';
+import { categoryIcon } from '@/lib/icons';
+import {
+  CURRENCIES,
+  CURRENCY_ORDER,
+  DEFAULT_CATEGORIES,
+  formatMoney,
+  type Category,
+  type CurrencyCode,
+  type TxType,
+} from '@/lib/ledger';
 import { toSnapshot } from '@/lib/storage';
 import { fetchRemoteLedger, pushRemoteLedger } from '@/lib/sync';
 
+const DEFAULT_CATEGORY_IDS = new Set(DEFAULT_CATEGORIES.map((category) => category.id));
+
 export default function SettingsPage() {
-  const { data, updateSettings, resetAll, loadDemo, startFresh, applyRemote } = useLedger();
+  const { data, updateSettings, resetAll, loadDemo, startFresh, applyRemote, deleteCategory } = useLedger();
   const { settings } = data;
   const { user, loading, logout } = useAuth();
   const { canInstall, isIOS } = usePWAInstall();
@@ -24,6 +36,12 @@ export default function SettingsPage() {
   const [appName, setAppName] = useState(settings.appName);
   const [confirmReset, setConfirmReset] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [categoryTab, setCategoryTab] = useState<TxType>('expense');
+  const [categoryAddOpen, setCategoryAddOpen] = useState(false);
+  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
+  const [pendingDeleteCategory, setPendingDeleteCategory] = useState<Category | null>(null);
+
+  const tabCategories = data.categories.filter((category) => category.type === categoryTab);
 
   const syncNow = async () => {
     setSyncing(true);
@@ -209,6 +227,93 @@ export default function SettingsPage() {
 
       <section className="rounded-2xl border border-border bg-card p-5">
         <div className="flex items-center gap-2">
+          <Tags className="h-4 w-4 text-primary" strokeWidth={1.9} />
+          <h2 className="text-[15px] font-semibold text-foreground">إدارة الفئات</h2>
+        </div>
+        <p className="mt-1 text-[13px] leading-6 text-muted-foreground">
+          أضف فئاتك وعدّل أسماءها وأيقوناتها، واحذف المضافة منها مع نقل حركاتها إلى فئة افتراضية
+          من النوع نفسه.
+        </p>
+
+        <div className="mt-4 grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1">
+          {(['expense', 'income'] as TxType[]).map((value) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => setCategoryTab(value)}
+              aria-pressed={categoryTab === value}
+              className={cn(
+                'h-10 rounded-lg text-[13px] font-semibold transition-colors',
+                categoryTab === value
+                  ? 'bg-card text-foreground shadow-[0_1px_2px_rgba(20,35,31,0.08)]'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {value === 'expense' ? 'فئات المصروف' : 'فئات الدخل'}
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-3 flex justify-end">
+          <Button
+            variant="outline"
+            onClick={() => setCategoryAddOpen(true)}
+            className="h-9 gap-1.5 rounded-lg px-3 text-[12px] font-medium"
+          >
+            <Plus className="h-3.5 w-3.5" strokeWidth={2.2} />
+            فئة جديدة
+          </Button>
+        </div>
+
+        <ul className="mt-3 divide-y divide-border">
+          {tabCategories.map((category) => {
+            const Icon = categoryIcon(category.icon);
+            const isCustom = !DEFAULT_CATEGORY_IDS.has(category.id);
+            return (
+              <li key={category.id} className="flex items-center gap-3 py-3">
+                <span
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-xl"
+                  style={{ backgroundColor: `${category.color}14`, color: category.color }}
+                  aria-hidden
+                >
+                  <Icon className="h-[18px] w-[18px]" strokeWidth={1.8} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[14px] font-medium text-foreground">{category.name}</p>
+                  <p className="num mt-0.5 text-[11.5px] text-muted-foreground">
+                    {category.type === 'expense' && category.budget
+                      ? `سقف ${formatMoney(category.budget, settings.currency)}`
+                      : isCustom
+                        ? 'فئة مخصّصة'
+                        : 'فئة افتراضية'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditingCategory(category)}
+                  aria-label={`تعديل ${category.name}`}
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <Pencil className="h-3.5 w-3.5" strokeWidth={1.8} />
+                </button>
+                {isCustom && (
+                  <button
+                    type="button"
+                    onClick={() => setPendingDeleteCategory(category)}
+                    aria-label={`حذف ${category.name}`}
+                    className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" strokeWidth={1.8} />
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <section className="rounded-2xl border border-border bg-card p-5">
+        <div className="flex items-center gap-2">
           <Database className="h-4 w-4 text-primary" strokeWidth={1.9} />
           <h2 className="text-[15px] font-semibold text-foreground">البيانات</h2>
         </div>
@@ -280,6 +385,39 @@ export default function SettingsPage() {
           setName('');
           setAppName('ميزان');
           toast.success('تم حذف البيانات');
+        }}
+      />
+
+      <CategoryFormDialog
+        open={categoryAddOpen || Boolean(editingCategory)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setCategoryAddOpen(false);
+            setEditingCategory(null);
+          }
+        }}
+        type={editingCategory?.type ?? categoryTab}
+        category={editingCategory}
+        onSaved={() => {
+          setCategoryAddOpen(false);
+          setEditingCategory(null);
+        }}
+      />
+
+      <ConfirmDeleteDialog
+        open={Boolean(pendingDeleteCategory)}
+        onOpenChange={(open) => !open && setPendingDeleteCategory(null)}
+        title="حذف الفئة؟"
+        description={`ستُحذف الفئة «${pendingDeleteCategory?.name ?? ''}» وتُنقل حركاتها السابقة تلقائيًا إلى فئة افتراضية من النوع نفسه. لا يمكن التراجع.`}
+        confirmLabel="حذف الفئة"
+        onConfirm={() => {
+          if (pendingDeleteCategory) {
+            const ok = deleteCategory(pendingDeleteCategory.id);
+            toast[ok ? 'success' : 'error'](
+              ok ? 'تم حذف الفئة ونقل حركاتها' : 'لا يمكن حذف آخر فئة في هذا النوع',
+            );
+          }
+          setPendingDeleteCategory(null);
         }}
       />
     </div>

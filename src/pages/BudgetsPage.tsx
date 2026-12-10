@@ -179,7 +179,7 @@ export default function BudgetsPage() {
                     onClick={() => {
                       const ok = deleteCategory(category.id);
                       toast[ok ? 'success' : 'error'](
-                        ok ? 'تم حذف الفئة' : 'لا يمكن حذف فئة مستخدمة في حركات',
+                        ok ? 'تم حذف الفئة ونقل حركاتها إلى «أخرى»' : 'لا يمكن حذف آخر فئة في هذا النوع',
                       );
                     }}
                     aria-label={`حذف فئة ${category.name}`}

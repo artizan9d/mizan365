@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { format } from 'date-fns';
-import { CalendarDays, Check, Info, Landmark, Wallet } from 'lucide-react';
+import { CalendarDays, Check, Info, Landmark, Plus, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   Dialog,
@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { AmountInput } from '@/components/AmountInput';
+import { CategoryFormDialog } from '@/components/CategoryFormDialog';
 import { cn } from '@/lib/utils';
 import { useLedger } from '@/state/LedgerContext';
 import { categoryIcon } from '@/lib/icons';
@@ -45,6 +46,7 @@ export function TransactionDialog({ open, transaction, defaultType, onOpenChange
   const [date, setDate] = useState(todayIso());
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
+  const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
 
   const categories = useMemo(
     () => data.categories.filter((category) => category.type === type),
@@ -136,6 +138,7 @@ export function TransactionDialog({ open, transaction, defaultType, onOpenChange
   );
 
   return (
+    <>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="rounded-2xl sm:rounded-2xl">
         <div className="-mx-4 -mt-4 border-b border-border px-4 py-4 sm:-mx-6 sm:-mt-6 sm:px-6 sm:py-5">
@@ -192,7 +195,17 @@ export function TransactionDialog({ open, transaction, defaultType, onOpenChange
           </div>
 
           <div className="min-w-0 max-w-full space-y-2">
-            <span className="block text-[13px] font-medium text-muted-foreground">الفئة</span>
+            <div className="flex items-center justify-between gap-2">
+              <span className="block text-[13px] font-medium text-muted-foreground">الفئة</span>
+              <button
+                type="button"
+                onClick={() => setCategoryDialogOpen(true)}
+                className="flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-medium text-primary transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Plus className="h-3.5 w-3.5" strokeWidth={2.4} />
+                فئة جديدة
+              </button>
+            </div>
             <div className="flex min-w-0 max-w-full flex-wrap gap-2">
               {categories.map((category) => {
                 const Icon = categoryIcon(category.icon);
@@ -227,7 +240,7 @@ export function TransactionDialog({ open, transaction, defaultType, onOpenChange
 
           <div className="min-w-0 max-w-full space-y-2">
             <span className="block text-[13px] font-medium text-muted-foreground">
-              من أي حساب؟
+              {type === 'income' ? 'إلى أي حساب؟' : 'من أي حساب؟'}
             </span>
             <div className="grid min-w-0 max-w-full grid-cols-2 gap-2">
               {data.accounts.map((account) => (
@@ -318,5 +331,15 @@ export function TransactionDialog({ open, transaction, defaultType, onOpenChange
         </div>
       </DialogContent>
     </Dialog>
+    <CategoryFormDialog
+      open={categoryDialogOpen}
+      onOpenChange={setCategoryDialogOpen}
+      type={type}
+      onSaved={(created) => {
+        setCategoryId(created.id);
+        setError('');
+      }}
+    />
+    </>
   );
 }

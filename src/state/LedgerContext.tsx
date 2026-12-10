@@ -51,7 +51,8 @@ interface LedgerContextValue {
   deleteDebtPayment: (debtId: string, paymentId: string) => void;
   updateSettings: (patch: Partial<Settings>) => void;
   upsertBudget: (categoryId: string, budget: number | null) => void;
-  addCategory: (input: Omit<Category, 'id'>) => void;
+  addCategory: (input: Omit<Category, 'id'>) => Category;
+  updateCategory: (id: string, patch: Partial<Omit<Category, 'id'>>) => void;
   deleteCategory: (id: string) => boolean;
   loadDemo: () => void;
   resetAll: () => void;
@@ -303,10 +304,21 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
   );
 
   const addCategory = useCallback(
-    (input: Omit<Category, 'id'>) => {
+    (input: Omit<Category, 'id'>): Category => {
+      const category: Category = { ...input, id: createId('cat') };
+      mutate((prev) => ({ ...prev, categories: [...prev.categories, category] }));
+      return category;
+    },
+    [mutate],
+  );
+
+  const updateCategory = useCallback(
+    (id: string, patch: Partial<Omit<Category, 'id'>>) => {
       mutate((prev) => ({
         ...prev,
-        categories: [...prev.categories, { ...input, id: createId('cat') }],
+        categories: prev.categories.map((category) =>
+          category.id === id ? { ...category, ...patch } : category,
+        ),
       }));
     },
     [mutate],
@@ -315,12 +327,29 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
   const deleteCategory = useCallback((id: string) => {
     let removed = false;
     setData((prev) => {
-      const used =
-        prev.transactions.some((tx) => tx.categoryId === id) ||
-        prev.recurring.some((rule) => rule.categoryId === id);
-      if (used) return prev;
+      const target = prev.categories.find((category) => category.id === id);
+      if (!target) return prev;
+      const siblings = prev.categories.filter(
+        (category) => category.type === target.type && category.id !== id,
+      );
+      // Never leave a type without a category: keep at least one.
+      if (siblings.length === 0) return prev;
+      const fallback =
+        siblings.find((category) =>
+          category.id === (target.type === 'expense' ? 'cat_other' : 'cat_extra'),
+        ) ?? siblings[0];
       removed = true;
-      return touch({ ...prev, categories: prev.categories.filter((c) => c.id !== id) });
+      return touch({
+        ...prev,
+        categories: prev.categories.filter((category) => category.id !== id),
+        // Move historical movements safely to the fallback category.
+        transactions: prev.transactions.map((tx) =>
+          tx.categoryId === id ? { ...tx, categoryId: fallback.id } : tx,
+        ),
+        recurring: prev.recurring.map((rule) =>
+          rule.categoryId === id ? { ...rule, categoryId: fallback.id } : rule,
+        ),
+      });
     });
     return removed;
   }, []);
@@ -370,6 +399,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       updateSettings,
       upsertBudget,
       addCategory,
+      updateCategory,
       deleteCategory,
       loadDemo,
       resetAll,
@@ -398,6 +428,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       updateSettings,
       upsertBudget,
       addCategory,
+      updateCategory,
       deleteCategory,
       loadDemo,
       resetAll,

@@ -511,7 +511,7 @@ function RecurringDialog({
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="rec-account" className="text-[13px] text-muted-foreground">
-                الحساب
+                {type === 'income' ? 'إلى أي حساب؟' : 'من أي حساب؟'}
               </Label>
               <select
                 id="rec-account"
