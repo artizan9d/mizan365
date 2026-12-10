@@ -131,7 +131,7 @@ export function AuthMenu({
             initial
           )}
         </button>
-        <div className="invisible absolute end-0 top-11 z-40 w-60 rounded-xl border border-border bg-card p-3 opacity-0 shadow-[0_18px_40px_-18px_rgba(20,35,31,0.35)] transition-all duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
+        <div className="invisible absolute right-0 top-11 z-40 max-h-[calc(100dvh-5rem)] w-60 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-xl border border-border bg-card p-3 text-foreground opacity-0 shadow-[0_18px_40px_-18px_rgba(20,35,31,0.35)] transition-all duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
           <p className="truncate text-[13px] font-semibold text-foreground">
             {user.name || settings.ownerName || user.email}
           </p>
