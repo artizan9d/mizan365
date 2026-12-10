@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { isPlatformOwnerEmail, platformApi } from '@/lib/platform';
 import { Button } from '@/components/ui/button';
@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Shield, User } from 'lucide-react';
 
 interface ProtectedAdminRouteProps {
-  children: React.ReactNode;
+  children?: React.ReactNode;
 }
 
 const ProtectedAdminRoute: React.FC<ProtectedAdminRouteProps> = ({
@@ -38,21 +38,18 @@ const ProtectedAdminRoute: React.FC<ProtectedAdminRouteProps> = ({
     };
   }, [user]);
 
-  if (loading) {
-    return <Verifying label="جارٍ التحقق من الصلاحيات..." />;
+  // Wait until the server answers before deciding, so the real owner is never blocked.
+  if (loading || (user && isOwner === null)) {
+    return <Verifying label="جاري التحقق من الصلاحيات..." />;
   }
 
   if (!user) {
     return <Navigate to="/" replace />;
   }
 
-  // Owner (confirmed by the server) or an admin role may enter.
-  if (isAdmin || isOwner === true) {
-    return <>{children}</>;
-  }
-
-  if (isOwner === null) {
-    return <Verifying label="جارٍ التحقق من صلاحيات المالك..." />;
+  // Owner (confirmed by the server or by the owner email) or an admin role may enter.
+  if (isAdmin || isOwner === true || isPlatformOwnerEmail(user.email)) {
+    return <>{children ?? <Outlet />}</>;
   }
 
   return (

@@ -84,6 +84,43 @@ const EMPTY_DRAFT: AdDraft = {
   sort_order: 10,
 };
 
+const STATS_KEYS: (keyof PlatformStats)[] = [
+  'total_users',
+  'active_users',
+  'synced_ledgers',
+  'open_tickets',
+  'reviewing_tickets',
+  'closed_tickets',
+  'active_ads',
+  'updates_last_30d',
+];
+
+/** Coerce any server value to a safe finite number. */
+const num = (value: unknown): number => {
+  const parsed = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+};
+
+/** Never trust the server shape: return null unless it looks like real stats. */
+const toStats = (value: unknown): PlatformStats | null => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const record = value as Record<string, unknown>;
+  if (!STATS_KEYS.some((key) => key in record)) return null;
+  return {
+    total_users: num(record.total_users),
+    active_users: num(record.active_users),
+    synced_ledgers: num(record.synced_ledgers),
+    open_tickets: num(record.open_tickets),
+    reviewing_tickets: num(record.reviewing_tickets),
+    closed_tickets: num(record.closed_tickets),
+    active_ads: num(record.active_ads),
+    updates_last_30d: num(record.updates_last_30d),
+  };
+};
+
+/** Guard list endpoints so a 401/403/partial payload never crashes the page. */
+const toArray = <T,>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) : []);
+
 export default function AdminPage() {
   const { user, loading: authLoading } = useAuth();
 
@@ -101,20 +138,38 @@ export default function AdminPage() {
     setBusy(true);
     setError('');
     try {
-      const identity = await platformApi.identity();
-      const owner = Boolean(identity?.is_owner) || isPlatformOwnerEmail(user?.email);
+      // The owner email is a guaranteed fallback, so a failing identity call
+      // never locks the real owner out of the panel.
+      let owner = isPlatformOwnerEmail(user?.email);
+      try {
+        const identity = await platformApi.identity();
+        owner = Boolean(identity?.is_owner) || owner;
+      } catch {
+        // Server unreachable or rejected: keep the email-based fallback.
+      }
       setIsOwner(owner);
       if (!owner) return;
-      const [statsResult, adsResult, ticketsResult, legalResult] = await Promise.all([
+
+      const [statsResult, adsResult, ticketsResult, legalResult] = await Promise.allSettled([
         platformApi.stats(),
         platformApi.adminAds(),
         platformApi.allTickets(),
         platformApi.legal(),
       ]);
-      setStats(statsResult);
-      setAds(adsResult);
-      setTickets(ticketsResult);
-      setLegal(legalResult);
+
+      setStats(statsResult.status === 'fulfilled' ? toStats(statsResult.value) : null);
+      setAds(adsResult.status === 'fulfilled' ? toArray<AdSlot>(adsResult.value) : []);
+      setTickets(ticketsResult.status === 'fulfilled' ? toArray<SupportTicket>(ticketsResult.value) : []);
+      setLegal(legalResult.status === 'fulfilled' ? toArray<LegalPage>(legalResult.value) : []);
+
+      const failures = [statsResult, adsResult, ticketsResult, legalResult].filter(
+        (result): result is PromiseRejectedResult => result.status === 'rejected',
+      );
+      if (failures.length > 0) {
+        setError(
+          errorMessage(failures[0].reason, 'تعذّر تحميل بيانات الإدارة من الخادم'),
+        );
+      }
     } catch (caught) {
       setError(errorMessage(caught, 'تعذّر تحميل لوحة الإدارة'));
     } finally {
@@ -199,7 +254,25 @@ export default function AdminPage() {
       </div>
 
       {error && (
-        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-[12.5px] text-destructive">{error}</p>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-destructive/10 px-3 py-2.5">
+          <p className="flex min-w-0 items-start gap-2 text-[12.5px] leading-6 text-destructive">
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+            <span className="min-w-0">{error}</span>
+          </p>
+          <Button
+            variant="outline"
+            onClick={() => void loadAll()}
+            disabled={busy}
+            className="h-8 shrink-0 gap-1.5 rounded-lg px-3 text-[12px] font-medium"
+          >
+            {busy ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.9} />
+            )}
+            إعادة المحاولة
+          </Button>
+        </div>
       )}
 
       <div className="flex gap-1 overflow-x-auto rounded-xl bg-secondary p-1">
