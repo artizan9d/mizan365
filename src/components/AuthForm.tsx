@@ -7,16 +7,15 @@ import { Label } from '@/components/ui/label';
 import { GoogleSignInButton } from '@/components/GoogleSignInButton';
 import { useLocalAccount } from '@/state/LocalAccountContext';
 import { AccountError, isEmailValid, isPinValid, loadAccount } from '@/lib/localAccount';
+import { useI18n, type MessageKey } from '@/i18n';
 
 export type AuthMode = 'signin' | 'register' | 'recover';
 
-export const AUTH_TITLES: Record<AuthMode, string> = {
-  signin: 'تسجيل الدخول',
-  register: 'أنشئ حسابك',
-  recover: 'استعادة الرمز السري',
+const AUTH_TITLE_KEYS: Record<AuthMode, MessageKey> = {
+  signin: 'authForm.title.signin',
+  register: 'authForm.title.register',
+  recover: 'authForm.title.recover',
 };
-
-const DEFAULT_REASON = 'حسابك على هذا الجهاز، ومزامنة اختيارية عبر Google بين أجهزتك.';
 
 interface Props {
   initialMode?: AuthMode;
@@ -32,6 +31,7 @@ interface Props {
  */
 export function AuthForm({ initialMode = 'signin', showHeader = true, reason, onDone }: Props) {
   const { register, signIn, recover, account } = useLocalAccount();
+  const { t } = useI18n();
 
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [email, setEmail] = useState(account?.email ?? '');
@@ -55,27 +55,29 @@ export function AuthForm({ initialMode = 'signin', showHeader = true, reason, on
     setBusy(true);
     try {
       if (mode === 'register') {
-        if (!isEmailValid(email)) throw new AccountError('اكتب بريدًا إلكترونيًا صحيحًا');
-        if (!isPinValid(pin)) throw new AccountError('الرمز السري من 4 إلى 8 أرقام');
+        if (!isEmailValid(email)) throw new AccountError(t('authForm.error.email'));
+        if (!isPinValid(pin)) throw new AccountError(t('authForm.error.pin'));
         await register(email, pin, name);
         const created = loadAccount();
         toast.success(
-          created ? `تم إنشاء حسابك · رمز الاستعادة ${created.recoveryCode}` : 'تم إنشاء حسابك',
+          created
+            ? t('authForm.toast.createdWithCode', { code: created.recoveryCode })
+            : t('authForm.toast.created'),
         );
         onDone?.();
       } else if (mode === 'signin') {
         const ok = await signIn(email, pin);
-        if (!ok) throw new AccountError('البريد أو الرمز السري غير صحيح');
-        toast.success('مرحبًا بعودتك');
+        if (!ok) throw new AccountError(t('authForm.error.invalid'));
+        toast.success(t('authForm.toast.welcomeBack'));
         onDone?.();
       } else {
-        if (!isPinValid(newPin)) throw new AccountError('الرمز السري من 4 إلى 8 أرقام');
+        if (!isPinValid(newPin)) throw new AccountError(t('authForm.error.pin'));
         await recover(email, code, newPin);
-        toast.success('تم تحديث رمزك السري');
+        toast.success(t('authForm.toast.pinUpdated'));
         onDone?.();
       }
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'حدث خطأ، حاول مرة أخرى');
+      setError(caught instanceof Error ? caught.message : t('authForm.error.generic'));
     } finally {
       setBusy(false);
     }
@@ -90,21 +92,23 @@ export function AuthForm({ initialMode = 'signin', showHeader = true, reason, on
     <div className="space-y-4">
       {showHeader && (
         <div>
-          <h2 className="text-[17px] font-semibold text-foreground">{AUTH_TITLES[mode]}</h2>
-          <p className="mt-1 text-[12px] leading-6 text-muted-foreground">{reason ?? DEFAULT_REASON}</p>
+          <h2 className="text-[17px] font-semibold text-foreground">{t(AUTH_TITLE_KEYS[mode])}</h2>
+          <p className="mt-1 text-[12px] leading-6 text-muted-foreground">
+            {reason ?? t('authForm.defaultReason')}
+          </p>
         </div>
       )}
 
       {mode === 'register' && (
         <div className="space-y-1.5">
           <Label htmlFor="auth-name" className="text-[13px] text-muted-foreground">
-            اسمك (اختياري)
+            {t('authForm.nameLabel')}
           </Label>
           <Input
             id="auth-name"
             value={name}
             onChange={(event) => setName(event.target.value)}
-            placeholder="مثال: أحمد"
+            placeholder={t('authForm.namePlaceholder')}
             className="h-11 rounded-xl"
           />
         </div>
@@ -112,7 +116,7 @@ export function AuthForm({ initialMode = 'signin', showHeader = true, reason, on
 
       <div className="space-y-1.5">
         <Label htmlFor="auth-email" className="text-[13px] text-muted-foreground">
-          البريد الإلكتروني
+          {t('authForm.emailLabel')}
         </Label>
         <div className="relative">
           <Mail
@@ -139,7 +143,7 @@ export function AuthForm({ initialMode = 'signin', showHeader = true, reason, on
       {mode !== 'recover' ? (
         <div className="space-y-1.5">
           <Label htmlFor="auth-pin" className="text-[13px] text-muted-foreground">
-            الرمز السري (4–8 أرقام)
+            {t('authForm.pinLabel')}
           </Label>
           <div className="relative">
             <KeyRound
@@ -165,7 +169,7 @@ export function AuthForm({ initialMode = 'signin', showHeader = true, reason, on
         <>
           <div className="space-y-1.5">
             <Label htmlFor="auth-code" className="text-[13px] text-muted-foreground">
-              رمز الاستعادة (6 أرقام)
+              {t('authForm.recoveryCodeLabel')}
             </Label>
             <Input
               id="auth-code"
@@ -179,12 +183,12 @@ export function AuthForm({ initialMode = 'signin', showHeader = true, reason, on
               className="num h-11 rounded-xl text-start tracking-[0.3em]"
             />
             <p className="text-[11px] leading-5 text-muted-foreground">
-              رمز الاستعادة يظهر لك عند إنشاء الحساب، وفي بطاقة حسابك.
+              {t('authForm.recoveryCodeHint')}
             </p>
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="auth-newpin" className="text-[13px] text-muted-foreground">
-              الرمز السري الجديد
+              {t('authForm.newPinLabel')}
             </Label>
             <Input
               id="auth-newpin"
@@ -214,7 +218,11 @@ export function AuthForm({ initialMode = 'signin', showHeader = true, reason, on
         ) : (
           <Check className="h-4 w-4" strokeWidth={2.3} />
         )}
-        {mode === 'register' ? 'إنشاء الحساب' : mode === 'recover' ? 'تحديث الرمز' : 'دخول'}
+        {mode === 'register'
+          ? t('authForm.submit.register')
+          : mode === 'recover'
+            ? t('authForm.submit.recover')
+            : t('authForm.submit.signin')}
       </Button>
 
       <div className="flex items-center justify-between gap-2 text-[12px]">
@@ -225,14 +233,14 @@ export function AuthForm({ initialMode = 'signin', showHeader = true, reason, on
               onClick={() => switchMode('recover')}
               className="font-medium text-primary hover:underline"
             >
-              نسيت كلمة السر؟
+              {t('authForm.forgot')}
             </button>
             <button
               type="button"
               onClick={() => switchMode('register')}
               className="text-muted-foreground hover:text-foreground"
             >
-              حساب جديد
+              {t('authForm.newAccount')}
             </button>
           </>
         ) : (
@@ -242,21 +250,21 @@ export function AuthForm({ initialMode = 'signin', showHeader = true, reason, on
             className="flex items-center gap-1 font-medium text-primary hover:underline"
           >
             <ArrowLeft className="h-3.5 w-3.5" strokeWidth={2.1} />
-            العودة لتسجيل الدخول
+            {t('authForm.backToSignin')}
           </button>
         )}
       </div>
 
       <div className="flex items-center gap-2">
         <span className="h-px flex-1 bg-border" />
-        <span className="text-[11px] text-muted-foreground">أو</span>
+        <span className="text-[11px] text-muted-foreground">{t('authForm.or')}</span>
         <span className="h-px flex-1 bg-border" />
       </div>
 
       <GoogleSignInButton className="w-full" />
       <p className="flex items-start gap-1.5 text-center text-[10.5px] leading-5 text-muted-foreground">
         <ShieldCheck className="mt-0.5 h-3 w-3 shrink-0" strokeWidth={2} />
-        Google لمزامنة دفترك سحابيًا فقط — رمزك السري يبقى على جهازك.
+        {t('authForm.googleNote')}
       </p>
     </div>
   );

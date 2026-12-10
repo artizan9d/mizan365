@@ -1,0 +1,163 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
+import {
+  DEFAULT_LANG,
+  LANGS,
+  LANG_STORAGE_KEY,
+  dirFor,
+  isSupportedLang,
+  type Dir,
+  type Lang,
+} from './locales';
+import ar, { type MessageKey } from './messages/ar';
+import en from './messages/en';
+import es from './messages/es';
+import pt from './messages/pt';
+import ru from './messages/ru';
+import zh from './messages/zh';
+import ja from './messages/ja';
+import fil from './messages/fil';
+import arMA from './messages/ar-MA';
+import arEG from './messages/ar-EG';
+import arSD from './messages/ar-SD';
+
+/** A locale may omit keys; anything missing falls back to Arabic (ar). */
+export type Dict = Partial<Record<MessageKey, string>>;
+
+/** Every supported locale dictionary. */
+const MESSAGES: Record<Lang, Dict> = {
+  ar,
+  en,
+  es,
+  pt,
+  ru,
+  zh,
+  ja,
+  fil,
+  'ar-MA': arMA,
+  'ar-EG': arEG,
+  'ar-SD': arSD,
+};
+
+export type TranslateParams = Record<string, string | number>;
+
+interface I18nValue {
+  lang: Lang;
+  dir: Dir;
+  setLang: (lang: Lang) => void;
+  /** Translate a key, interpolating {placeholders}, with Arabic fallback. */
+  t: (key: MessageKey, params?: TranslateParams) => string;
+  formatNumber: (value: number, options?: Intl.NumberFormatOptions) => string;
+  formatCurrency: (value: number, currency?: string) => string;
+  formatDate: (value: Date | number | string, options?: Intl.DateTimeFormatOptions) => string;
+}
+
+const I18nContext = createContext<I18nValue | null>(null);
+
+/** Read the persisted language, or the default when unknown/unavailable. */
+function readStoredLang(): Lang {
+  try {
+    const stored = window.localStorage.getItem(LANG_STORAGE_KEY);
+    return isSupportedLang(stored) ? stored : DEFAULT_LANG;
+  } catch {
+    return DEFAULT_LANG;
+  }
+}
+
+export function I18nProvider({ children }: { children: ReactNode }) {
+  const [lang, setLangState] = useState<Lang>(readStoredLang);
+  const dir = dirFor(lang);
+
+  // Apply direction + language to <html> before paint so switching (and a
+  // reload with a stored non-Arabic language) never flashes the wrong layout.
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.lang = lang;
+    root.dir = dir;
+    try {
+      window.localStorage.setItem(LANG_STORAGE_KEY, lang);
+    } catch {
+      /* storage unavailable (private mode) — the session still works */
+    }
+  }, [lang, dir]);
+
+  const setLang = useCallback((next: Lang) => {
+    if (isSupportedLang(next)) setLangState(next);
+  }, []);
+
+  const t = useCallback(
+    (key: MessageKey, params?: TranslateParams) => {
+      const template = MESSAGES[lang]?.[key] ?? ar[key] ?? String(key);
+      if (!params) return template;
+      return template.replace(/\{(\w+)\}/g, (match, name: string) =>
+        params[name] !== undefined ? String(params[name]) : match,
+      );
+    },
+    [lang],
+  );
+
+  const formatNumber = useCallback(
+    (value: number, options?: Intl.NumberFormatOptions) => {
+      try {
+        return new Intl.NumberFormat(lang, options).format(value);
+      } catch {
+        return String(value);
+      }
+    },
+    [lang],
+  );
+
+  const formatCurrency = useCallback(
+    (value: number, currency = 'SAR') => {
+      try {
+        return new Intl.NumberFormat(lang, { style: 'currency', currency }).format(value);
+      } catch {
+        try {
+          return new Intl.NumberFormat(lang, { maximumFractionDigits: 2 }).format(value);
+        } catch {
+          return String(value);
+        }
+      }
+    },
+    [lang],
+  );
+
+  const formatDate = useCallback(
+    (value: Date | number | string, options?: Intl.DateTimeFormatOptions) => {
+      const date =
+        value instanceof Date
+          ? value
+          : new Date(typeof value === 'number' && value < 1e12 ? value * 1000 : value);
+      if (Number.isNaN(date.getTime())) return '';
+      try {
+        return new Intl.DateTimeFormat(lang, options ?? { dateStyle: 'medium' }).format(date);
+      } catch {
+        return date.toLocaleDateString();
+      }
+    },
+    [lang],
+  );
+
+  const value = useMemo<I18nValue>(
+    () => ({ lang, dir, setLang, t, formatNumber, formatCurrency, formatDate }),
+    [lang, dir, setLang, t, formatNumber, formatCurrency, formatDate],
+  );
+
+  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+}
+
+export function useI18n(): I18nValue {
+  const ctx = useContext(I18nContext);
+  if (!ctx) throw new Error('useI18n must be used inside I18nProvider');
+  return ctx;
+}
+
+export { LANGS };
+export type { Lang, Dir, MessageKey };

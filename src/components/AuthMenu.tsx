@@ -7,6 +7,8 @@ import { toSnapshot } from '@/lib/storage';
 import { fetchRemoteLedger, pushRemoteLedger } from '@/lib/sync';
 import { GoogleSignInButton } from '@/components/GoogleSignInButton';
 import { InstallAppButton } from '@/components/InstallAppButton';
+import { LanguageSwitcher } from '@/components/LanguageSwitcher';
+import { useI18n } from '@/i18n';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
 
@@ -38,6 +40,7 @@ export function AuthMenu({
 }) {
   const { user, loading, logout } = useAuth();
   const { data, applyRemote, startFresh } = useLedger();
+  const { t } = useI18n();
   const { settings } = data;
   const isMobile = useIsMobile();
   const [manualSyncing, setManualSyncing] = useState(false);
@@ -53,13 +56,13 @@ export function AuthMenu({
       const remote = await fetchRemoteLedger();
       if (remote) {
         applyRemote(remote);
-        toast.success('تم تحديث البيانات من السحابة');
+        toast.success(t('auth.syncPullToast'));
       } else {
         await pushRemoteLedger(toSnapshot(data));
-        toast.success('تم رفع بياناتك إلى السحابة');
+        toast.success(t('auth.syncPushToast'));
       }
     } catch {
-      toast.error('تعذّرت المزامنة الآن، حاول مرة أخرى');
+      toast.error(t('auth.syncErrorToast'));
     } finally {
       if (mounted.current) setManualSyncing(false);
     }
@@ -69,7 +72,7 @@ export function AuthMenu({
     return (
       <div className="flex h-10 items-center gap-2 rounded-xl border border-border px-3 text-[12px] text-muted-foreground">
         <Loader2 className="h-3.5 w-3.5 animate-spin" />
-        {!compact && 'جارٍ التحقق...'}
+        {!compact && t('auth.checking')}
       </div>
     );
   }
@@ -100,8 +103,8 @@ export function AuthMenu({
         type="button"
         onClick={syncNow}
         disabled={manualSyncing}
-        title="مزامنة الآن"
-        aria-label="مزامنة الآن"
+        title={t('auth.syncNow')}
+        aria-label={t('auth.syncNow')}
         className={cn(
           'flex h-10 items-center gap-1.5 rounded-xl border border-border bg-card px-2.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60',
         )}
@@ -111,13 +114,13 @@ export function AuthMenu({
         ) : (
           <CloudCog className="h-4 w-4 text-[hsl(var(--income))]" strokeWidth={1.9} />
         )}
-        <span className="hidden sm:inline">مُزامَن</span>
+        <span className="hidden sm:inline">{t('auth.synced')}</span>
       </button>
 
       <div className="group relative">
         <button
           type="button"
-          aria-label={`حساب ${user.email}`}
+          aria-label={t('auth.accountAria', { email: user.email })}
           className="grid h-10 w-10 place-items-center overflow-hidden rounded-full bg-primary text-[13px] font-semibold text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           {user.picture ? (
@@ -138,8 +141,12 @@ export function AuthMenu({
           <p className="mt-0.5 truncate text-[11.5px] text-muted-foreground">{user.email}</p>
           <p className="mt-2 flex items-center gap-1.5 rounded-lg bg-secondary px-2 py-1.5 text-[11px] text-muted-foreground">
             <CloudCog className="h-3.5 w-3.5 text-[hsl(var(--income))]" />
-            بياناتك متزامنة عبر أجهزتك
+            {t('auth.dataSynced')}
           </p>
+          <div className="mt-2 flex items-center gap-2">
+            <span className="text-[12px] text-muted-foreground">{t('language.label')}</span>
+            <LanguageSwitcher compact className="flex-1" />
+          </div>
           <div className="mt-2 space-y-1">
             <button
               type="button"
@@ -147,18 +154,18 @@ export function AuthMenu({
               className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-start text-[12.5px] text-foreground hover:bg-secondary"
             >
               <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.9} />
-              مزامنة الآن
+              {t('auth.syncNow')}
             </button>
             <button
               type="button"
               onClick={() => {
                 startFresh();
-                toast.success('بدفتر جديد على هذا الجهاز');
+                toast.success(t('auth.freshToast'));
               }}
               className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-start text-[12.5px] text-foreground hover:bg-secondary"
             >
               <CloudOff className="h-3.5 w-3.5" strokeWidth={1.9} />
-              دفتر فارغ جديد
+              {t('auth.newEmptyLedger')}
             </button>
             <button
               type="button"
@@ -166,7 +173,7 @@ export function AuthMenu({
               className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-start text-[12.5px] text-destructive hover:bg-destructive/10"
             >
               <LogOut className="h-3.5 w-3.5" strokeWidth={1.9} />
-              تسجيل الخروج
+              {t('auth.logout')}
             </button>
           </div>
         </div>

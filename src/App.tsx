@@ -2,6 +2,7 @@ import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { I18nProvider, useI18n } from '@/i18n';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { LedgerProvider } from '@/state/LedgerContext';
 import { LocalAccountProvider } from '@/state/LocalAccountContext';
@@ -58,22 +59,30 @@ const AppRoutes = () => (
   </Routes>
 );
 
+/** Toaster follows the active language direction (rtl/ltr). */
+const AppToaster = () => {
+  const { dir } = useI18n();
+  return <Toaster position="top-center" dir={dir} />;
+};
+
 const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster position="top-center" dir="rtl" />
-      <BrowserRouter>
-        <ScrollToTop />
-        <AuthProvider>
-          <LocalAccountProvider>
-            <LedgerProvider>
-              <AppRoutes />
-            </LedgerProvider>
-          </LocalAccountProvider>
-        </AuthProvider>
-      </BrowserRouter>
-    </TooltipProvider>
-  </QueryClientProvider>
+  <I18nProvider>
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <AppToaster />
+        <BrowserRouter>
+          <ScrollToTop />
+          <AuthProvider>
+            <LocalAccountProvider>
+              <LedgerProvider>
+                <AppRoutes />
+              </LedgerProvider>
+            </LocalAccountProvider>
+          </AuthProvider>
+        </BrowserRouter>
+      </TooltipProvider>
+    </QueryClientProvider>
+  </I18nProvider>
 );
 
 export default App;

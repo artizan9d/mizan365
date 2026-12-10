@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { initializeGoogleIdentity, renderGoogleButton } from '@/lib/auth';
+import { useI18n } from '@/i18n';
 import { cn } from '@/lib/utils';
 
 interface Props {
@@ -19,6 +20,7 @@ interface Props {
  */
 export function GoogleSignInButton({ width = 280, className }: Props) {
   const { completeGoogleLogin } = useAuth();
+  const { t } = useI18n();
   const holderRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [message, setMessage] = useState('');
@@ -33,14 +35,12 @@ export function GoogleSignInButton({ width = 280, className }: Props) {
       .catch((error: unknown) => {
         if (!active) return;
         setStatus('error');
-        setMessage(
-          error instanceof Error ? error.message : 'تعذّر تحميل خدمة تسجيل الدخول من Google',
-        );
+        setMessage(error instanceof Error ? error.message : t('google.errorLoad'));
       });
     return () => {
       active = false;
     };
-  }, [completeGoogleLogin]);
+  }, [completeGoogleLogin, t]);
 
   useEffect(() => {
     if (status !== 'ready' || !holderRef.current) return;
@@ -49,7 +49,7 @@ export function GoogleSignInButton({ width = 280, className }: Props) {
     const rendered = renderGoogleButton(holder, { width });
     if (!rendered) {
       setStatus('error');
-      setMessage('تعذّر عرض زر تسجيل الدخول من Google');
+      setMessage(t('google.errorRender'));
       return;
     }
     // If Google never injects its widget (e.g. a misconfigured client id),
@@ -57,11 +57,11 @@ export function GoogleSignInButton({ width = 280, className }: Props) {
     const timer = window.setTimeout(() => {
       if (!holder.childElementCount) {
         setStatus('error');
-        setMessage('تعذّر عرض زر تسجيل الدخول من Google، تحقّق من إعداد VITE_GOOGLE_CLIENT_ID');
+        setMessage(t('google.errorConfig'));
       }
     }, 4000);
     return () => window.clearTimeout(timer);
-  }, [status, width]);
+  }, [status, width, t]);
 
   if (status === 'error') {
     return (
@@ -82,7 +82,7 @@ export function GoogleSignInButton({ width = 280, className }: Props) {
       {status === 'loading' && (
         <span className="flex items-center gap-2 py-3 text-[12px] text-muted-foreground">
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          جارٍ تحميل زر Google...
+          {t('google.loading')}
         </span>
       )}
     </div>

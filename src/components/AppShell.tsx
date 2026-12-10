@@ -14,9 +14,11 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { useI18n, type MessageKey } from '@/i18n';
 import { useLedger } from '@/state/LedgerContext';
 import { TransactionDialog } from '@/components/TransactionDialog';
 import { AuthMenu } from '@/components/AuthMenu';
+import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { SyncBridge } from '@/components/SyncBridge';
 import { InstallPromptBanner } from '@/components/InstallPromptBanner';
 import { SiteFooter } from '@/components/SiteFooter';
@@ -35,15 +37,15 @@ export function useCompose(): ComposeApi {
   return ctx;
 }
 
-const NAV = [
-  { to: '/', label: 'الرئيسية', icon: LayoutDashboard },
-  { to: '/transactions', label: 'الحركات', icon: ArrowLeftRight },
-  { to: '/accounts', label: 'الحسابات', icon: Landmark },
-  { to: '/commitments', label: 'الالتزامات', icon: HandCoins },
-  { to: '/recurring', label: 'المتكررة', icon: Repeat },
-  { to: '/budgets', label: 'الميزانية', icon: Target },
-  { to: '/settings', label: 'الإعدادات', icon: SettingsIcon },
-  { to: '/profile', label: 'حسابي', icon: UserRound },
+const NAV: { to: string; labelKey: MessageKey; icon: typeof LayoutDashboard }[] = [
+  { to: '/', labelKey: 'nav.home', icon: LayoutDashboard },
+  { to: '/transactions', labelKey: 'nav.transactions', icon: ArrowLeftRight },
+  { to: '/accounts', labelKey: 'nav.accounts', icon: Landmark },
+  { to: '/commitments', labelKey: 'nav.commitments', icon: HandCoins },
+  { to: '/recurring', labelKey: 'nav.recurring', icon: Repeat },
+  { to: '/budgets', labelKey: 'nav.budgets', icon: Target },
+  { to: '/settings', labelKey: 'nav.settings', icon: SettingsIcon },
+  { to: '/profile', labelKey: 'nav.profile', icon: UserRound },
 ];
 
 const MOBILE_NAV = [NAV[0], NAV[1], NAV[3], NAV[2], NAV[5], NAV[7]];
@@ -57,6 +59,7 @@ interface DialogState {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { data } = useLedger();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
   const [dialog, setDialog] = useState<DialogState>({
@@ -91,7 +94,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               type="button"
               onClick={() => navigate('/')}
               className="flex shrink-0 items-center gap-2.5 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-              aria-label={`${data.settings.appName} — الصفحة الرئيسية`}
+              aria-label={t('header.homeAria', { app: data.settings.appName })}
             >
               <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary text-primary-foreground">
                 <Scale className="h-5 w-5" strokeWidth={1.8} />
@@ -101,12 +104,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                   {data.settings.appName}
                 </span>
                 <span className="hidden text-[11px] text-muted-foreground sm:block">
-                  مصاريفك ببساطة
+                  {t('header.tagline')}
                 </span>
               </span>
             </button>
 
-            <nav className="mr-auto hidden items-center gap-0.5 lg:flex" aria-label="التنقل الرئيسي">
+            <nav className="mr-auto hidden items-center gap-0.5 lg:flex" aria-label={t('header.mainNavAria')}>
               {NAV.filter((item) => item.to !== '/settings' && item.to !== '/profile').map((item) => (
                 <NavLink
                   key={item.to}
@@ -122,15 +125,16 @@ export function AppShell({ children }: { children: ReactNode }) {
                   }
                 >
                   <item.icon className="h-[17px] w-[17px]" strokeWidth={1.8} />
-                  {item.label}
+                  {t(item.labelKey)}
                 </NavLink>
               ))}
             </nav>
 
             <div className="mr-auto flex items-center gap-2 lg:mr-0">
+              <LanguageSwitcher compact className="hidden w-[132px] md:flex" />
               <NavLink
                 to="/settings"
-                aria-label="الإعدادات"
+                aria-label={t('nav.settings')}
                 className={({ isActive }) =>
                   cn(
                     'grid h-10 w-10 place-items-center rounded-xl border border-border text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
@@ -148,8 +152,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                 className="h-10 gap-1.5 rounded-xl px-3 text-[13px] font-semibold"
               >
                 <Plus className="h-4 w-4" strokeWidth={2.2} />
-                <span className="hidden sm:inline">أضف حركة</span>
-                <span className="sm:hidden">إضافة</span>
+                <span className="hidden sm:inline">{t('header.addMovement')}</span>
+                <span className="sm:hidden">{t('header.addShort')}</span>
               </Button>
             </div>
           </div>
@@ -166,7 +170,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <nav
           className="fixed inset-x-0 bottom-0 z-30 px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] md:hidden"
-          aria-label="التنقل السفلي"
+          aria-label={t('header.bottomNavAria')}
         >
           <div className="relative mx-auto max-w-md rounded-[26px] border border-[hsl(var(--primary)/0.14)] bg-[hsl(var(--background)/0.72)] shadow-[0_20px_45px_-20px_rgba(20,35,31,0.45),0_2px_10px_-4px_rgba(20,35,31,0.18)] backdrop-blur-2xl backdrop-saturate-150">
             <span
@@ -197,7 +201,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                         )}
                         strokeWidth={isActive ? 2.1 : 1.8}
                       />
-                      <span className="leading-none whitespace-nowrap">{item.label}</span>
+                      <span className="leading-none whitespace-nowrap">{t(item.labelKey)}</span>
                       <span
                         aria-hidden
                         className={cn(

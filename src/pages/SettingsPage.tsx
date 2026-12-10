@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Check, CloudCog, Database, Download, Info, Pencil, Plus, RefreshCw, ShieldCheck, Smartphone, Tags, Trash2, Upload, UserRound } from 'lucide-react';
+import { ArrowLeft, Check, CloudCog, Database, Download, Info, Languages, Pencil, Plus, RefreshCw, ShieldCheck, Smartphone, Tags, Trash2, Upload, UserRound } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,6 +10,8 @@ import { useLedger } from '@/state/LedgerContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { GoogleSignInButton } from '@/components/GoogleSignInButton';
 import { InstallAppButton } from '@/components/InstallAppButton';
+import { LanguageSwitcher } from '@/components/LanguageSwitcher';
+import { useI18n } from '@/i18n';
 import { usePWAInstall } from '@/hooks/use-pwa-install';
 import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
 import { CategoryFormDialog } from '@/components/CategoryFormDialog';
@@ -32,6 +34,7 @@ export default function SettingsPage() {
   const { data, updateSettings, resetAll, loadDemo, startFresh, applyRemote, deleteCategory } = useLedger();
   const { settings } = data;
   const { user, loading, logout } = useAuth();
+  const { t } = useI18n();
   const { canInstall, isIOS } = usePWAInstall();
   const [name, setName] = useState(settings.ownerName);
   const [appName, setAppName] = useState(settings.appName);
@@ -72,13 +75,13 @@ export default function SettingsPage() {
       const remote = await fetchRemoteLedger();
       if (remote) {
         applyRemote(remote);
-        toast.success('تم تحديث البيانات من السحابة');
+        toast.success(t('auth.syncPullToast'));
       } else {
         await pushRemoteLedger(toSnapshot(data));
-        toast.success('تم رفع بياناتك إلى السحابة');
+        toast.success(t('auth.syncPushToast'));
       }
     } catch {
-      toast.error('تعذّرت المزامنة الآن، حاول مرة أخرى');
+      toast.error(t('auth.syncErrorToast'));
     } finally {
       setSyncing(false);
     }
@@ -99,9 +102,9 @@ export default function SettingsPage() {
       link.click();
       link.remove();
       URL.revokeObjectURL(url);
-      toast.success('تم تنزيل النسخة الاحتياطية');
+      toast.success(t('settings.toast.backupDownloaded'));
     } catch {
-      toast.error('تعذّر إنشاء النسخة الاحتياطية');
+      toast.error(t('settings.toast.backupError'));
     }
   };
 
@@ -112,33 +115,44 @@ export default function SettingsPage() {
     try {
       const restored = parseBackupFile(await file.text());
       if (!restored) {
-        toast.error('ملف النسخة الاحتياطية غير صالح');
+        toast.error(t('settings.toast.invalidBackup'));
         return;
       }
       applyRemote(restored);
-      toast.success('تم استيراد النسخة الاحتياطية');
+      toast.success(t('settings.toast.importedBackup'));
     } catch {
-      toast.error('تعذّر قراءة الملف');
+      toast.error(t('settings.toast.readError'));
     }
   };
 
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-[22px] font-semibold text-foreground md:text-[26px]">الإعدادات</h1>
-        <p className="mt-1 text-[13px] text-muted-foreground">
-          حسابك، عملتك، وبياناتك — في مكان واحد.
-        </p>
+        <h1 className="text-[22px] font-semibold text-foreground md:text-[26px]">{t('settings.title')}</h1>
+        <p className="mt-1 text-[13px] text-muted-foreground">{t('settings.subtitle')}</p>
       </div>
 
       <section className="rounded-2xl border border-border bg-card p-5">
         <div className="flex items-center gap-2">
+          <Languages className="h-4 w-4 text-primary" strokeWidth={1.9} />
+          <h2 className="text-[15px] font-semibold text-foreground">{t('language.label')}</h2>
+        </div>
+        <p className="mt-1 text-[13px] leading-6 text-muted-foreground">
+          {t('language.description')}
+        </p>
+        <div className="mt-3 max-w-sm">
+          <LanguageSwitcher />
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-border bg-card p-5">
+        <div className="flex items-center gap-2">
           <CloudCog className="h-4 w-4 text-primary" strokeWidth={1.9} />
-          <h2 className="text-[15px] font-semibold text-foreground">المزامنة عبر Google</h2>
+          <h2 className="text-[15px] font-semibold text-foreground">{t('settings.syncTitle')}</h2>
         </div>
 
         {loading ? (
-          <p className="mt-3 text-[13px] text-muted-foreground">جارٍ التحقق من حالة الدخول...</p>
+          <p className="mt-3 text-[13px] text-muted-foreground">{t('settings.checkingLogin')}</p>
         ) : user ? (
           <>
             <div className="mt-3 flex items-center gap-3 rounded-xl bg-secondary/60 p-3">
@@ -161,7 +175,7 @@ export default function SettingsPage() {
                 <p className="truncate text-[11.5px] text-muted-foreground">{user.email}</p>
               </div>
               <span className="ms-auto shrink-0 rounded-full bg-[hsl(var(--income))]/10 px-2.5 py-1 text-[11px] font-medium text-[hsl(var(--income))]">
-                مُزامَن
+                {t('settings.syncedBadge')}
               </span>
             </div>
             <div className="mt-3 flex flex-col gap-2 sm:flex-row">
@@ -172,25 +186,24 @@ export default function SettingsPage() {
                 className="h-11 gap-2 rounded-xl text-[13px] font-medium"
               >
                 <RefreshCw className={cn('h-4 w-4', syncing && 'animate-spin')} strokeWidth={1.8} />
-                {syncing ? 'جارٍ المزامنة...' : 'مزامنة الآن'}
+                {syncing ? t('settings.syncing') : t('settings.syncNow')}
               </Button>
               <Button
                 variant="outline"
                 onClick={() => logout()}
                 className="h-11 gap-2 rounded-xl text-[13px] font-medium"
               >
-                تسجيل الخروج
+                {t('settings.logout')}
               </Button>
             </div>
             <p className="mt-3 text-[11.5px] leading-6 text-muted-foreground">
-              كل تعديل يُرفع تلقائيًا. وعند تسجيل الدخول على جهاز آخر، ينزل أحدث نسخة من دفترك.
+              {t('settings.syncHint')}
             </p>
           </>
         ) : (
           <>
             <p className="mt-2 text-[13px] leading-6 text-muted-foreground">
-              سجّل الدخول بحساب Google لمزامنة مصاريفك بين الهاتف والحاسوب تلقائيًا. بياناتك
-              الحالية سترتبط بحسابك عند أول دخول.
+              {t('settings.signInHint')}
             </p>
             <GoogleSignInButton className="mt-3 w-full" />
           </>
@@ -201,11 +214,10 @@ export default function SettingsPage() {
         <section className="rounded-2xl border border-border bg-card p-5">
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-primary" strokeWidth={1.9} />
-            <h2 className="text-[15px] font-semibold text-foreground">إدارة المنصة</h2>
+            <h2 className="text-[15px] font-semibold text-foreground">{t('settings.adminTitle')}</h2>
           </div>
           <p className="mt-1 text-[13px] leading-6 text-muted-foreground">
-            إحصاءات المنصة، مواضع الإعلانات، تذاكر الدعم، ونصوص الصفحات العامة — متاحة لبريد المالك
-            المعتمد فقط.
+            {t('settings.adminDesc')}
           </p>
           <Button
             asChild
@@ -213,7 +225,7 @@ export default function SettingsPage() {
           >
             <Link to="/admin">
               <ShieldCheck className="h-4 w-4" strokeWidth={1.9} />
-              إدارة المنصة
+              {t('settings.adminButton')}
             </Link>
           </Button>
         </section>
@@ -223,12 +235,10 @@ export default function SettingsPage() {
         <section className="rounded-2xl border border-border bg-card p-5">
           <div className="flex items-center gap-2">
             <Smartphone className="h-4 w-4 text-primary" strokeWidth={1.9} />
-            <h2 className="text-[15px] font-semibold text-foreground">تثبيت التطبيق</h2>
+            <h2 className="text-[15px] font-semibold text-foreground">{t('settings.installTitle')}</h2>
           </div>
           <p className="mt-1 text-[13px] leading-6 text-muted-foreground">
-            {isIOS
-              ? 'على iPhone / iPad: اضغط زر «مشاركة» في المتصفح ثم اختر «إضافة إلى الشاشة الرئيسية».'
-              : 'ثبّت «ميزان» كتطبيق على جهازك لتفتحه بسرعة من الشاشة الرئيسية.'}
+            {isIOS ? t('settings.installIos') : t('settings.installOther')}
           </p>
           <div className="mt-3">
             <InstallAppButton />
@@ -239,31 +249,31 @@ export default function SettingsPage() {
       <section className="rounded-2xl border border-border bg-card p-5">
         <div className="flex items-center gap-2">
           <UserRound className="h-4 w-4 text-primary" strokeWidth={1.9} />
-          <h2 className="text-[15px] font-semibold text-foreground">ملفك</h2>
+          <h2 className="text-[15px] font-semibold text-foreground">{t('settings.profileTitle')}</h2>
         </div>
 
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="set-name" className="text-[13px] text-muted-foreground">
-              اسمك
+              {t('settings.nameLabel')}
             </Label>
             <Input
               id="set-name"
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="مثال: أحمد"
+              placeholder={t('settings.namePlaceholder')}
               className="h-11 rounded-xl"
             />
           </div>
           <div className="space-y-2">
             <Label htmlFor="set-app" className="text-[13px] text-muted-foreground">
-              اسم التطبيق
+              {t('settings.appNameLabel')}
             </Label>
             <Input
               id="set-app"
               value={appName}
               onChange={(event) => setAppName(event.target.value)}
-              placeholder="ميزان"
+              placeholder={t('settings.appNamePlaceholder')}
               className="h-11 rounded-xl"
             />
           </div>
@@ -271,7 +281,7 @@ export default function SettingsPage() {
 
         <div className="mt-4 space-y-2">
           <span className="block text-[13px] text-muted-foreground">
-            العملة ({CURRENCY_ORDER.length} عملة)
+            {t('settings.currencyLabel', { count: CURRENCY_ORDER.length })}
           </span>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {CURRENCY_ORDER.map((code: CurrencyCode) => (
@@ -280,7 +290,9 @@ export default function SettingsPage() {
                 type="button"
                 onClick={() => {
                   updateSettings({ currency: code });
-                  toast.success(`تم تغيير العملة إلى ${CURRENCIES[code].label}`);
+                  toast.success(
+                    t('settings.toast.currencyChanged', { currency: CURRENCIES[code].label }),
+                  );
                 }}
                 aria-pressed={settings.currency === code}
                 className={cn(
@@ -300,29 +312,28 @@ export default function SettingsPage() {
         <Button
           onClick={() => {
             updateSettings({ ownerName: name.trim(), appName: appName.trim() || 'ميزان' });
-            toast.success('تم حفظ بياناتك');
+            toast.success(t('settings.toast.profileSaved'));
           }}
           className="mt-5 h-11 rounded-xl px-5 text-sm font-semibold"
         >
-          حفظ التغييرات
+          {t('settings.saveChanges')}
         </Button>
       </section>
 
       <section className="rounded-2xl border border-border bg-card p-5">
         <div className="flex items-center gap-2">
           <Tags className="h-4 w-4 text-primary" strokeWidth={1.9} />
-          <h2 className="text-[15px] font-semibold text-foreground">إدارة الفئات</h2>
+          <h2 className="text-[15px] font-semibold text-foreground">{t('settings.categoriesTitle')}</h2>
           <Link
             to="/budgets"
             className="mr-auto inline-flex items-center gap-1 text-[12px] font-medium text-primary hover:underline"
           >
-            إدارة سقف الميزانية
+            {t('settings.budgetsLink')}
             <ArrowLeft className="h-3.5 w-3.5" strokeWidth={2} />
           </Link>
         </div>
         <p className="mt-1 text-[13px] leading-6 text-muted-foreground">
-          أضف فئاتك وعدّل أسماءها وأيقوناتها، واحذف المضافة منها مع نقل حركاتها إلى فئة افتراضية
-          من النوع نفسه.
+          {t('settings.categoriesDesc')}
         </p>
 
         <div className="mt-4 grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1">
@@ -339,7 +350,9 @@ export default function SettingsPage() {
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
-              {value === 'expense' ? 'فئات المصروف' : 'فئات الدخل'}
+              {value === 'expense'
+                ? t('settings.tab.expenseCategories')
+                : t('settings.tab.incomeCategories')}
             </button>
           ))}
         </div>
@@ -351,7 +364,7 @@ export default function SettingsPage() {
             className="h-9 gap-1.5 rounded-lg px-3 text-[12px] font-medium"
           >
             <Plus className="h-3.5 w-3.5" strokeWidth={2.2} />
-            فئة جديدة
+            {t('settings.newCategory')}
           </Button>
         </div>
 
@@ -371,13 +384,13 @@ export default function SettingsPage() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[14px] font-medium text-foreground">{category.name}</p>
                   <p className="mt-0.5 text-[11.5px] text-muted-foreground">
-                    {isCustom ? 'فئة مخصّصة' : 'فئة افتراضية'}
+                    {isCustom ? t('settings.customCategory') : t('settings.defaultCategory')}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setEditingCategory(category)}
-                  aria-label={`تعديل ${category.name}`}
+                  aria-label={t('settings.editCategoryAria', { name: category.name })}
                   className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <Pencil className="h-3.5 w-3.5" strokeWidth={1.8} />
@@ -386,7 +399,7 @@ export default function SettingsPage() {
                   <button
                     type="button"
                     onClick={() => setPendingDeleteCategory(category)}
-                    aria-label={`حذف ${category.name}`}
+                    aria-label={t('settings.deleteCategoryAria', { name: category.name })}
                     className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <Trash2 className="h-3.5 w-3.5" strokeWidth={1.8} />
@@ -401,11 +414,15 @@ export default function SettingsPage() {
       <section className="rounded-2xl border border-border bg-card p-5">
         <div className="flex items-center gap-2">
           <Database className="h-4 w-4 text-primary" strokeWidth={1.9} />
-          <h2 className="text-[15px] font-semibold text-foreground">البيانات</h2>
+          <h2 className="text-[15px] font-semibold text-foreground">{t('settings.dataTitle')}</h2>
         </div>
         <p className="mt-1 text-[13px] leading-6 text-muted-foreground">
-          لديك {data.transactions.length} حركة، {data.accounts.length} حسابات،{' '}
-          {data.recurring.length} قاعدة متكررة، و{data.debts.length} التزام.
+          {t('settings.dataSummary', {
+            transactions: data.transactions.length,
+            accounts: data.accounts.length,
+            recurring: data.recurring.length,
+            debts: data.debts.length,
+          })}
         </p>
 
         <div className="mt-4 flex flex-col gap-2 sm:flex-row">
@@ -413,22 +430,22 @@ export default function SettingsPage() {
             variant="outline"
             onClick={() => {
               loadDemo();
-              toast.success('تم تحميل البيانات التجريبية');
+              toast.success(t('settings.toast.demoLoaded'));
             }}
             className="h-11 gap-2 rounded-xl text-[13px] font-medium"
           >
             <RefreshCw className="h-4 w-4" strokeWidth={1.8} />
-            تحميل بيانات تجريبية
+            {t('settings.loadDemo')}
           </Button>
           <Button
             variant="outline"
             onClick={() => {
               startFresh();
-              toast.success('بدأت بدفتر فارغ');
+              toast.success(t('settings.toast.freshStarted'));
             }}
             className="h-11 gap-2 rounded-xl text-[13px] font-medium"
           >
-            دفتر فارغ
+            {t('settings.startFresh')}
           </Button>
           <Button
             variant="outline"
@@ -436,7 +453,7 @@ export default function SettingsPage() {
             className="h-11 gap-2 rounded-xl border-destructive/40 text-[13px] font-medium text-destructive hover:bg-destructive/10 hover:text-destructive"
           >
             <Trash2 className="h-4 w-4" strokeWidth={1.8} />
-            حذف كل البيانات
+            {t('settings.deleteAll')}
           </Button>
         </div>
 
@@ -447,7 +464,7 @@ export default function SettingsPage() {
             className="h-11 gap-2 rounded-xl text-[13px] font-medium"
           >
             <Download className="h-4 w-4" strokeWidth={1.8} />
-            تصدير نسخة احتياطية (JSON)
+            {t('settings.exportBackup')}
           </Button>
           <Button
             variant="outline"
@@ -455,7 +472,7 @@ export default function SettingsPage() {
             className="h-11 gap-2 rounded-xl text-[13px] font-medium"
           >
             <Upload className="h-4 w-4" strokeWidth={1.8} />
-            استيراد نسخة احتياطية
+            {t('settings.importBackup')}
           </Button>
           <input
             ref={importInputRef}
@@ -467,36 +484,36 @@ export default function SettingsPage() {
         </div>
 
         <p className="mt-3 text-[11.5px] leading-6 text-muted-foreground">
-          تُحفظ نسخة على هذا المتصفح دائمًا، ونسخة سحابية عند تسجيل الدخول.
+          {t('settings.dataNote')}
         </p>
       </section>
 
       <section className="rounded-2xl border border-border bg-card p-5">
         <div className="flex items-center gap-2">
           <Info className="h-4 w-4 text-primary" strokeWidth={1.8} />
-          <h2 className="text-[15px] font-semibold text-foreground">كيف تُحسب الأرقام؟</h2>
+          <h2 className="text-[15px] font-semibold text-foreground">{t('settings.calcTitle')}</h2>
         </div>
         <ul className="mt-3 space-y-2 text-[13px] leading-6 text-muted-foreground">
-          <li>• رصيد الحساب = الرصيد الافتتاحي + الدخل − المصروف + التحويلات الداخلة − الخارجة.</li>
-          <li>• رصيد الشهر = دخل الشهر − مصروف الشهر (التحويلات لا تُحسب مصروفًا).</li>
-          <li>• نسبة التوفير = رصيد الشهر ÷ دخل الشهر.</li>
-          <li>• الميزانية تخص كل شهر على حدة ولا تُرحّل للشهر التالي.</li>
-          <li>• المتبقي في الالتزام = المبلغ الإجمالي − مجموع الدفعات.</li>
+          <li>{t('settings.calc1')}</li>
+          <li>{t('settings.calc2')}</li>
+          <li>{t('settings.calc3')}</li>
+          <li>{t('settings.calc4')}</li>
+          <li>{t('settings.calc5')}</li>
         </ul>
       </section>
 
       <ConfirmDeleteDialog
         open={confirmReset}
         onOpenChange={setConfirmReset}
-        title="حذف كل البيانات؟"
-        description="ستُحذف كل الحركات والحسابات والقواعد المتكررة والالتزامات نهائيًا، وتعود الفئات الافتراضية. لا يمكن التراجع."
-        confirmLabel="حذف الكل"
+        title={t('settings.reset.title')}
+        description={t('settings.reset.desc')}
+        confirmLabel={t('settings.reset.confirm')}
         onConfirm={() => {
           resetAll();
           setConfirmReset(false);
           setName('');
           setAppName('ميزان');
-          toast.success('تم حذف البيانات');
+          toast.success(t('settings.toast.dataDeleted'));
         }}
       />
 
@@ -519,14 +536,14 @@ export default function SettingsPage() {
       <ConfirmDeleteDialog
         open={Boolean(pendingDeleteCategory)}
         onOpenChange={(open) => !open && setPendingDeleteCategory(null)}
-        title="حذف الفئة؟"
-        description={`ستُحذف الفئة «${pendingDeleteCategory?.name ?? ''}» وتُنقل حركاتها السابقة تلقائيًا إلى فئة افتراضية من النوع نفسه. لا يمكن التراجع.`}
-        confirmLabel="حذف الفئة"
+        title={t('settings.deleteCategory.title')}
+        description={t('settings.deleteCategory.desc', { name: pendingDeleteCategory?.name ?? '' })}
+        confirmLabel={t('settings.deleteCategory.confirm')}
         onConfirm={() => {
           if (pendingDeleteCategory) {
             const ok = deleteCategory(pendingDeleteCategory.id);
             toast[ok ? 'success' : 'error'](
-              ok ? 'تم حذف الفئة ونقل حركاتها' : 'لا يمكن حذف آخر فئة في هذا النوع',
+              ok ? t('settings.toast.categoryDeleted') : t('settings.toast.lastCategory'),
             );
           }
           setPendingDeleteCategory(null);
