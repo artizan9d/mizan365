@@ -19,6 +19,8 @@ import { useI18n } from '@/i18n';
 import { resolveAmount } from '@/lib/mathEval';
 import {
   daysInMonth,
+  getAccountDisplayName,
+  getCategoryDisplayName,
   monthKeyOf,
   shiftMonth,
   todayIso,
@@ -83,7 +85,8 @@ export function CopyExpensesDialog({ open, onOpenChange, defaultMonth }: Props) 
     const term = query.trim();
     if (!term) return sourceRows;
     return sourceRows.filter((tx) => {
-      const categoryName = categoryById.get(tx.categoryId)?.name ?? '';
+      const category = categoryById.get(tx.categoryId);
+      const categoryName = category ? getCategoryDisplayName(category) : '';
       return `${tx.note} ${categoryName}`.includes(term);
     });
   }, [sourceRows, query, categoryById]);
@@ -264,13 +267,13 @@ export function CopyExpensesDialog({ open, onOpenChange, defaultMonth }: Props) 
                     </label>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[13px] font-medium text-foreground">
-                        {category?.name ?? t('common.deletedCategory')}
+                        {getCategoryDisplayName(category, 'common.deletedCategory')}
                       </p>
                       {tx.note && (
                         <p className="truncate text-[11.5px] text-muted-foreground">{tx.note}</p>
                       )}
                       <p className="truncate text-[11px] text-muted-foreground">
-                        {accountById.get(tx.accountId)?.name ?? t('common.deletedAccount')} ·{' '}
+                        {getAccountDisplayName(accountById.get(tx.accountId), 'common.deletedAccount')} ·{' '}
                         {formatDate(new Date(`${tx.date}T12:00:00`), {
                           day: 'numeric',
                           month: 'short',
@@ -286,7 +289,7 @@ export function CopyExpensesDialog({ open, onOpenChange, defaultMonth }: Props) 
                         variant="sm"
                         showKeypad={false}
                         invalid={invalid}
-                        aria-label={t('common.amountAria', { name: category?.name ?? '' })}
+                        aria-label={t('common.amountAria', { name: getCategoryDisplayName(category) })}
                       />
                     </div>
                   </li>

@@ -15,6 +15,7 @@ import { transactionShareOptions } from '@/lib/shareImage';
 import { groupByDate, monthSummary, transactionsOfMonth } from '@/lib/calc';
 import { useI18n } from '@/i18n';
 import {
+  getCategoryDisplayName,
   monthKeyOf,
   shiftMonth,
   toIso,
@@ -55,7 +56,8 @@ export default function TransactionsPage() {
       .filter((tx) => (filter === 'all' ? true : tx.type === filter))
       .filter((tx) => {
         if (!term) return true;
-        const categoryName = categoryById.get(tx.categoryId)?.name ?? '';
+        const category = categoryById.get(tx.categoryId);
+        const categoryName = category ? getCategoryDisplayName(category) : '';
         return `${tx.note} ${categoryName}`.includes(term);
       })
       .sort((a, b) => b.date.localeCompare(a.date));
@@ -290,8 +292,10 @@ export default function TransactionsPage() {
             ? t('transactions.deleteDesc', {
                 name:
                   pendingDelete.note ||
-                  categoryById.get(pendingDelete.categoryId)?.name ||
-                  t('transactions.transactionFallback'),
+                  getCategoryDisplayName(
+                    categoryById.get(pendingDelete.categoryId),
+                    'transactions.transactionFallback',
+                  ),
               })
             : ''
         }

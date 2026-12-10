@@ -12,7 +12,7 @@ import {
 import { AmountInput } from '@/components/AmountInput';
 import { useLedger } from '@/state/LedgerContext';
 import { useI18n } from '@/i18n';
-import { CURRENCIES, todayIso, type Transfer } from '@/lib/ledger';
+import { CURRENCIES, getAccountDisplayName, todayIso, type Transfer } from '@/lib/ledger';
 import { resolveAmount } from '@/lib/mathEval';
 
 interface Props {
@@ -104,7 +104,7 @@ export function TransferDialog({ open, onOpenChange, onSubmit, defaultFromAccoun
               >
                 {data.accounts.map((account) => (
                   <option key={account.id} value={account.id}>
-                    {account.name}
+                    {getAccountDisplayName(account)}
                   </option>
                 ))}
               </select>
@@ -121,7 +121,7 @@ export function TransferDialog({ open, onOpenChange, onSubmit, defaultFromAccoun
               >
                 {data.accounts.map((account) => (
                   <option key={account.id} value={account.id}>
-                    {account.name}
+                    {getAccountDisplayName(account)}
                   </option>
                 ))}
               </select>

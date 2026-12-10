@@ -20,6 +20,7 @@ import {
   CURRENCIES,
   CURRENCY_ORDER,
   DEFAULT_CATEGORIES,
+  getCategoryDisplayName,
   type Category,
   type CurrencyCode,
   type TxType,
@@ -382,7 +383,7 @@ export default function SettingsPage() {
                   <Icon className="h-[18px] w-[18px]" strokeWidth={1.8} />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[14px] font-medium text-foreground">{category.name}</p>
+                  <p className="truncate text-[14px] font-medium text-foreground">{getCategoryDisplayName(category)}</p>
                   <p className="mt-0.5 text-[11.5px] text-muted-foreground">
                     {isCustom ? t('settings.customCategory') : t('settings.defaultCategory')}
                   </p>
@@ -390,7 +391,7 @@ export default function SettingsPage() {
                 <button
                   type="button"
                   onClick={() => setEditingCategory(category)}
-                  aria-label={t('settings.editCategoryAria', { name: category.name })}
+                  aria-label={t('settings.editCategoryAria', { name: getCategoryDisplayName(category) })}
                   className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <Pencil className="h-3.5 w-3.5" strokeWidth={1.8} />
@@ -399,7 +400,7 @@ export default function SettingsPage() {
                   <button
                     type="button"
                     onClick={() => setPendingDeleteCategory(category)}
-                    aria-label={t('settings.deleteCategoryAria', { name: category.name })}
+                    aria-label={t('settings.deleteCategoryAria', { name: getCategoryDisplayName(category) })}
                     className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <Trash2 className="h-3.5 w-3.5" strokeWidth={1.8} />

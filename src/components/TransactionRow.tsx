@@ -9,6 +9,8 @@ import { cn } from '@/lib/utils';
 import { categoryIcon } from '@/lib/icons';
 import { useI18n } from '@/i18n';
 import {
+  getAccountDisplayName,
+  getCategoryDisplayName,
   type Account,
   type Category,
   type CurrencyCode,
@@ -53,14 +55,14 @@ export function TransactionRow({
 
       <div className="min-w-0 flex-1">
         <p className="truncate text-[15px] font-medium text-foreground">
-          {transaction.note || category?.name || t('common.movement')}
+          {transaction.note || getCategoryDisplayName(category, 'common.movement')}
         </p>
         <p className="mt-0.5 flex items-center gap-1.5 truncate text-[12px] text-muted-foreground">
-          <span>{category?.name ?? t('common.uncategorized')}</span>
+          <span>{getCategoryDisplayName(category)}</span>
           {account && (
             <>
               <span aria-hidden>·</span>
-              <span className="truncate">{account.name}</span>
+              <span className="truncate">{getAccountDisplayName(account)}</span>
             </>
           )}
           {showDate && (
@@ -87,7 +89,7 @@ export function TransactionRow({
           <button
             type="button"
             aria-label={t('common.rowOptions', {
-              name: transaction.note || category?.name || t('common.movement'),
+              name: transaction.note || getCategoryDisplayName(category, 'common.movement'),
             })}
             className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >

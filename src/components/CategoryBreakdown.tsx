@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { categoryIcon } from '@/lib/icons';
 import { useI18n } from '@/i18n';
-import { percentileTone, type CurrencyCode } from '@/lib/ledger';
+import { getCategoryDisplayName, percentileTone, type CurrencyCode } from '@/lib/ledger';
 import type { CategoryTotal } from '@/lib/calc';
 
 interface Props {
@@ -73,7 +73,7 @@ export function CategoryBreakdown({
                     <Icon className="h-4 w-4" strokeWidth={1.8} />
                   </span>
                   <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-foreground">
-                    {item.category.name}
+                    {getCategoryDisplayName(item.category)}
                   </span>
                   <span className="num text-[13px] font-semibold text-foreground">
                     {formatCurrency(item.total, currency)}

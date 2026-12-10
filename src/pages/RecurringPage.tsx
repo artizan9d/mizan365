@@ -27,6 +27,8 @@ import { RecurringForecast } from '@/components/RecurringForecast';
 import { resolveAmount } from '@/lib/mathEval';
 import {
   CURRENCIES,
+  getAccountDisplayName,
+  getCategoryDisplayName,
   monthKeyOf,
   todayIso,
   type RecurringRule,
@@ -134,7 +136,7 @@ export default function RecurringPage() {
                     <Icon className="h-4 w-4" strokeWidth={1.8} />
                   </span>
                   <span className="min-w-0 flex-1 truncate text-[13px] text-foreground">
-                    {rule.note || category?.name}
+                    {rule.note || getCategoryDisplayName(category, 'common.uncategorized')}
                   </span>
                   <span className="num text-[11.5px] text-muted-foreground">
                     {formatDate(new Date(`${date}T12:00:00`), { day: 'numeric', month: 'short' })}
@@ -193,7 +195,7 @@ export default function RecurringPage() {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <p className="truncate text-[14px] font-medium text-foreground">
-                        {rule.note || category?.name || t('common.recurringExpense')}
+                        {rule.note || getCategoryDisplayName(category, 'common.recurringExpense')}
                       </p>
                       <span
                         className={cn(
@@ -486,7 +488,7 @@ function RecurringDialog({
                       : 'border-border text-foreground hover:bg-secondary',
                   )}
                 >
-                  {category.name}
+                  {getCategoryDisplayName(category)}
                 </button>
               ))}
             </div>
@@ -540,7 +542,7 @@ function RecurringDialog({
               >
                 {data.accounts.map((account) => (
                   <option key={account.id} value={account.id}>
-                    {account.name}
+                    {getAccountDisplayName(account)}
                   </option>
                 ))}
               </select>

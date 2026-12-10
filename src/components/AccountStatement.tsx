@@ -26,6 +26,7 @@ import { moneyText } from '@/lib/shareImage';
 import { useI18n } from '@/i18n';
 import {
   CURRENCIES,
+  getAccountDisplayName,
   monthKeyOf,
   todayIso,
   type CurrencyCode,
@@ -83,8 +84,10 @@ export function AccountStatement({
   const accountName =
     activeAccount === 'all'
       ? t('reports.allAccounts')
-      : (data.accounts.find((account) => account.id === activeAccount)?.name ??
-        t('reports.accountFallback'));
+      : getAccountDisplayName(
+          data.accounts.find((account) => account.id === activeAccount),
+          'reports.accountFallback',
+        );
 
   // Localized short date (day + month) for range labels and day headings.
   const shortDay = (iso: string) =>
@@ -191,7 +194,7 @@ export function AccountStatement({
                 <option value="all">{t('reports.allAccounts')}</option>
                 {data.accounts.map((account) => (
                   <option key={account.id} value={account.id}>
-                    {account.name}
+                    {getAccountDisplayName(account)}
                   </option>
                 ))}
               </select>

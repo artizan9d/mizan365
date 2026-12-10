@@ -1,5 +1,7 @@
 import {
   CURRENCIES,
+  getAccountDisplayName,
+  getCategoryDisplayName,
   shortDate,
   type Account,
   type Category,
@@ -483,7 +485,7 @@ export function transactionShareOptions(
   const incomeLabel = translate('share.incomeTitle');
   const expenseLabel = translate('share.expenseTitle');
   const typeLabel = isIncome ? incomeLabel : expenseLabel;
-  const title = transaction.note || category?.name || typeLabel;
+  const title = transaction.note || (category ? getCategoryDisplayName(category) : typeLabel);
 
   return {
     appName,
@@ -498,10 +500,10 @@ export function transactionShareOptions(
     headlineTone: isIncome ? 'income' : 'expense',
     badges: [typeLabel, CURRENCIES[currency].label],
     rows: [
-      { label: translate('common.category'), value: category?.name ?? translate('common.uncategorized') },
+      { label: translate('common.category'), value: getCategoryDisplayName(category) },
       {
         label: translate('share.accountLabel'),
-        value: account?.name ?? translate('share.accountUnset'),
+        value: getAccountDisplayName(account, 'share.accountUnset'),
       },
       { label: translate('common.date'), value: formatRowDate(transaction.date), tone: 'muted' },
       {

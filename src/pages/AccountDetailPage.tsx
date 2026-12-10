@@ -17,6 +17,7 @@ import { moneyText } from '@/lib/shareImage';
 import {
   ACCOUNT_LABELS,
   CURRENCIES,
+  getAccountDisplayName,
   monthKeyOf,
   todayIso,
 } from '@/lib/ledger';
@@ -77,6 +78,7 @@ export default function AccountDetailPage() {
   }
 
   const Icon = accountKindIcon(account.kind);
+  const accountName = getAccountDisplayName(account);
   const rows = [
     { label: t('accountDetail.rowOpening'), value: moneyText(account.openingBalance, currency) },
     { label: t('accountDetail.rowInflow'), value: moneyText(totals?.summary.inflow ?? 0, currency, { sign: true }), tone: 'income' as const },
@@ -97,7 +99,7 @@ export default function AccountDetailPage() {
             <ArrowLeft className="h-4 w-4 rotate-180" strokeWidth={2} />
           </button>
           <div>
-            <h1 className="text-[20px] font-semibold text-foreground md:text-[24px]">{account.name}</h1>
+            <h1 className="text-[20px] font-semibold text-foreground md:text-[24px]">{accountName}</h1>
             <p className="mt-0.5 text-[12px] text-muted-foreground">{ACCOUNT_LABELS[account.kind]}</p>
           </div>
         </div>
@@ -175,7 +177,7 @@ export default function AccountDetailPage() {
               buildStatementPdf(
                 buildStatement(data, { accountId: account.id, filter: 'all', from: '', to: '' }),
                 {
-                  accountName: account.name,
+                  accountName,
                   rangeLabel: t('reports.allPeriods'),
                   filterLabel: t('reports.filterAllFull'),
                   currency,
@@ -194,19 +196,19 @@ export default function AccountDetailPage() {
       <AccountStatement
         accountId={account.id}
         title={t('accountDetail.movementsTitle')}
-        subtitle={t('accountDetail.movementsSubtitle', { account: account.name })}
+        subtitle={t('accountDetail.movementsSubtitle', { account: accountName })}
         showFilters={false}
-        shareFilename={`mizan-${account.name}`}
+        shareFilename={`mizan-${accountName}`}
       />
 
       <ShareImageDialog
         open={shareOpen}
         onOpenChange={setShareOpen}
         filename={`mizan-account-${account.id}.png`}
-        shareText={t('accountDetail.shareText', { account: account.name })}
+        shareText={t('accountDetail.shareText', { account: accountName })}
         options={{
           appName: data.settings.appName,
-          title: account.name,
+          title: accountName,
           subtitle: `${ACCOUNT_LABELS[account.kind]} · ${CURRENCIES[currency].label}`,
           headline: moneyText(balance, currency),
           headlineCaption: t('accountDetail.currentBalance'),

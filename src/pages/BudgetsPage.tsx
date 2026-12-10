@@ -21,6 +21,7 @@ import { resolveAmount } from '@/lib/mathEval';
 import { useI18n } from '@/i18n';
 import {
   CURRENCIES,
+  getCategoryDisplayName,
   monthKeyOf,
   percentileTone,
   shiftMonth,
@@ -174,7 +175,7 @@ export default function BudgetsPage() {
                   </span>
 
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[14px] font-medium text-foreground">{category.name}</p>
+                    <p className="truncate text-[14px] font-medium text-foreground">{getCategoryDisplayName(category)}</p>
                     <p className="num mt-0.5 text-[12px] text-muted-foreground">
                       {category.budget
                         ? t('budgets.spentOfBudget', {
@@ -203,7 +204,7 @@ export default function BudgetsPage() {
                         ok ? t('budgets.toastCategoryDeleted') : t('budgets.toastLastCategory'),
                       );
                     }}
-                    aria-label={t('budgets.deleteCategoryAria', { name: category.name })}
+                    aria-label={t('budgets.deleteCategoryAria', { name: getCategoryDisplayName(category) })}
                     className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <Trash2 className="h-4 w-4" strokeWidth={1.8} />
@@ -262,7 +263,7 @@ export default function BudgetsPage() {
               return (
                 <div key={item.category.id} className="flex items-center gap-2.5">
                   <Icon className="h-4 w-4" strokeWidth={1.8} style={{ color: item.category.color }} />
-                  <span className="flex-1 text-[13px] text-foreground">{item.category.name}</span>
+                  <span className="flex-1 text-[13px] text-foreground">{getCategoryDisplayName(item.category)}</span>
                   <span className="num text-[13px] font-semibold text-[hsl(var(--income))]">
                     {formatCurrency(item.total, currency)}
                   </span>
@@ -496,7 +497,7 @@ function BudgetCell({
       onChange={setDraft}
       placeholder={t('budgets.noCap')}
       suffix={CURRENCIES[currency].symbol}
-      aria-label={t('budgets.budgetAria', { name: category.name })}
+      aria-label={t('budgets.budgetAria', { name: getCategoryDisplayName(category) })}
       onCommit={(committed) => {
         const next = resolveAmount(committed);
         const normalized = next > 0 ? next : null;

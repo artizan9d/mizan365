@@ -39,6 +39,8 @@ import { useI18n } from '@/i18n';
 import {
   DEBT_KIND_LABELS,
   CURRENCIES,
+  getAccountDisplayName,
+  getCategoryDisplayName,
   todayIso,
   type Debt,
   type DebtDirection,
@@ -696,7 +698,7 @@ function AddDebtDialog({
                     >
                       {movementCategories.map((category) => (
                         <option key={category.id} value={category.id}>
-                          {category.name}
+                          {getCategoryDisplayName(category)}
                         </option>
                       ))}
                     </select>
@@ -717,7 +719,7 @@ function AddDebtDialog({
                     >
                       {data.accounts.map((account) => (
                         <option key={account.id} value={account.id}>
-                          {account.name}
+                          {getAccountDisplayName(account)}
                         </option>
                       ))}
                     </select>

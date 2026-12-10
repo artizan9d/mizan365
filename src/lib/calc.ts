@@ -1,5 +1,6 @@
 import {
   daysInMonth,
+  getCategoryDisplayName,
   monthDiff,
   monthKeyOf,
   monthLabel,
@@ -140,7 +141,7 @@ export function buildInsight(
     return {
       tone: 'warn',
       key: 'ledger.insight.budgetOver',
-      params: { category: top.category.name, percent: percent(top.budgetRatio - 1) },
+      params: { category: getCategoryDisplayName(top.category), percent: percent(top.budgetRatio - 1) },
     };
   }
   if (summary.savingRate >= 0.2) {

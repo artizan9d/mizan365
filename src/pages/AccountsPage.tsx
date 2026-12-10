@@ -25,6 +25,7 @@ import { resolveAmount } from '@/lib/mathEval';
 import { useI18n } from '@/i18n';
 import {
   ACCOUNT_LABELS,
+  getAccountDisplayName,
   monthKeyOf,
   todayIso,
   type AccountKind,
@@ -156,7 +157,7 @@ export default function AccountsPage() {
                     </span>
                     <span className="min-w-0">
                       <span className="block truncate text-[14.5px] font-semibold text-foreground">
-                        {row.account.name}
+                        {getAccountDisplayName(row.account)}
                       </span>
                       <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                         {ACCOUNT_LABELS[row.account.kind]}
@@ -181,7 +182,7 @@ export default function AccountsPage() {
                     <button
                       type="button"
                       onClick={() => setPendingAccount(row.account.id)}
-                      aria-label={t('accounts.deleteAccountAria', { name: row.account.name })}
+                      aria-label={t('accounts.deleteAccountAria', { name: getAccountDisplayName(row.account) })}
                       className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <Trash2 className="h-4 w-4" strokeWidth={1.8} />

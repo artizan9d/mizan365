@@ -44,6 +44,8 @@ import {
 import { upcomingRecurring } from '@/lib/recurring';
 import {
   CURRENCIES,
+  getAccountDisplayName,
+  getCategoryDisplayName,
   monthKeyOf,
   shiftMonth,
   toIso,
@@ -359,7 +361,7 @@ export default function DashboardPage() {
                         aria-hidden
                       />
                       <span className="flex-1 truncate text-[12.5px] text-foreground">
-                        {row.account.name}
+                        {getAccountDisplayName(row.account)}
                       </span>
                       <span
                         className={cn(
@@ -416,7 +418,7 @@ export default function DashboardPage() {
             },
             {
               label: t('dashboard.topExpenseCategory'),
-              value: topExpenseCategory?.category.name ?? t('dashboard.none'),
+              value: getCategoryDisplayName(topExpenseCategory?.category, 'dashboard.none'),
               tone: 'muted' as const,
             },
           ],

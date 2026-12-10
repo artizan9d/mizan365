@@ -1,7 +1,7 @@
 import { ArrowLeft, CalendarClock, Repeat } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { type Category, type CurrencyCode } from '@/lib/ledger';
+import { getCategoryDisplayName, type Category, type CurrencyCode } from '@/lib/ledger';
 import { categoryIcon } from '@/lib/icons';
 import { useI18n } from '@/i18n';
 import type { ForecastMonth } from '@/lib/calc';
@@ -81,7 +81,7 @@ export function NextMonthPanel({
                   <Icon className="h-4 w-4" strokeWidth={1.8} />
                 </span>
                 <span className="min-w-0 flex-1 truncate text-[12.5px] text-foreground">
-                  {rule.note || category?.name || t('common.recurringExpense')}
+                  {rule.note || getCategoryDisplayName(category, 'common.recurringExpense')}
                 </span>
                 <span className="num text-[11px] text-muted-foreground">
                   {formatDate(new Date(`${date}T12:00:00`), { day: 'numeric', month: 'short' })}

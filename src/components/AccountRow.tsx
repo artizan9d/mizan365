@@ -13,6 +13,7 @@ import { useI18n } from '@/i18n';
 import {
   ACCOUNT_LABELS,
   CURRENCIES,
+  getAccountDisplayName,
   type Account,
   type AccountKind,
   type CurrencyCode,
@@ -52,7 +53,7 @@ export function AccountRow({
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[14.5px] font-medium text-foreground">
-          {row.account.name}
+          {getAccountDisplayName(row.account)}
         </span>
         <span className="mt-0.5 block text-[11.5px] text-muted-foreground">
           {ACCOUNT_LABELS[row.account.kind]}
@@ -201,7 +202,7 @@ export function AccountPill({
   return (
     <div className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2">
       <Icon className="h-4 w-4" strokeWidth={1.8} style={{ color: account.color }} />
-      <span className="flex-1 truncate text-[12.5px] text-foreground">{account.name}</span>
+      <span className="flex-1 truncate text-[12.5px] text-foreground">{getAccountDisplayName(account)}</span>
       <span className="num text-[12px] font-semibold text-muted-foreground">
         {formatCurrency(balance, currency)}
       </span>

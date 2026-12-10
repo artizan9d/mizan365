@@ -22,6 +22,8 @@ import { categoryIcon } from '@/lib/icons';
 import { useI18n } from '@/i18n';
 import {
   CURRENCIES,
+  getAccountDisplayName,
+  getCategoryDisplayName,
   monthKeyOf,
   todayIso,
   type Transaction,
@@ -118,7 +120,7 @@ export function TransactionDialog({
       return {
         tone: 'over' as const,
         text: t('common.budgetOverHint', {
-          category: category.name,
+          category: getCategoryDisplayName(category),
           amount: formatCurrency(Math.abs(remaining), currency),
         }),
       };
@@ -127,7 +129,7 @@ export function TransactionDialog({
       tone: 'safe' as const,
       text: t('common.budgetLeftHint', {
         amount: formatCurrency(remaining, currency),
-        category: category.name,
+        category: getCategoryDisplayName(category),
       }),
     };
   }, [amount, categoryId, currency, data.categories, data.transactions, date, transaction, type, t, formatCurrency]);
@@ -264,7 +266,7 @@ export function TransactionDialog({
                       strokeWidth={1.8}
                       style={active ? undefined : { color: category.color }}
                     />
-                    {category.name}
+                    {getCategoryDisplayName(category)}
                   </button>
                 );
               })}
@@ -290,7 +292,7 @@ export function TransactionDialog({
                   )}
                 >
                   <Landmark className="h-4 w-4" strokeWidth={1.8} style={{ color: account.color }} />
-                  <span className="truncate">{account.name}</span>
+                  <span className="truncate">{getAccountDisplayName(account)}</span>
                 </button>
               ))}
             </div>

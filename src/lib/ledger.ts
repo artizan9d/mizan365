@@ -1,4 +1,4 @@
-import { getActiveLang, translate } from '@/i18n';
+import { getActiveLang, translate, type MessageKey } from '@/i18n';
 
 export type TxType = 'income' | 'expense';
 export type PaymentMethod = 'cash' | 'card' | 'wallet';
@@ -434,6 +434,133 @@ export const DEFAULT_CATEGORIES: Category[] = [
 
 export const DEFAULT_CATEGORY_IDS = DEFAULT_CATEGORIES.map((category) => category.id);
 
+/** Translation key of every built-in category, keyed by its stable id. */
+const CATEGORY_KEY_BY_ID: Record<string, MessageKey> = {
+  cat_food: 'ledger.category.food',
+  cat_transport: 'ledger.category.transport',
+  cat_home: 'ledger.category.home',
+  cat_bills: 'ledger.category.bills',
+  cat_telecom: 'ledger.category.telecom',
+  cat_health: 'ledger.category.health',
+  cat_education: 'ledger.category.education',
+  cat_loans: 'ledger.category.loans',
+  cat_fun: 'ledger.category.fun',
+  cat_clothes: 'ledger.category.clothes',
+  cat_gifts: 'ledger.category.gifts',
+  cat_other: 'ledger.category.other',
+  cat_salary: 'ledger.category.salary',
+  cat_freelance: 'ledger.category.freelance',
+  cat_extra: 'ledger.category.extra',
+};
+
+/**
+ * Known default category names (current + legacy variants) that were stored as
+ * plain text before categories became translatable. Matching them by name lets
+ * older ledgers show a translated label even when their ids are not the ones
+ * used today. Anything not listed here is treated as a custom category and
+ * keeps the name the user typed.
+ */
+const CATEGORY_KEY_BY_NAME: Record<string, MessageKey> = {
+  'طعام وشرب': 'ledger.category.food',
+  'طعام': 'ledger.category.food',
+  'طعام وشراب': 'ledger.category.food',
+  'مطاعم': 'ledger.category.food',
+  'أكل': 'ledger.category.food',
+  'مواصلات': 'ledger.category.transport',
+  'نقل': 'ledger.category.transport',
+  'بنزين': 'ledger.category.transport',
+  'سكن وإيجار': 'ledger.category.home',
+  'سكن': 'ledger.category.home',
+  'إيجار': 'ledger.category.home',
+  'منزل': 'ledger.category.home',
+  'فواتير ومرافق': 'ledger.category.bills',
+  'فواتير': 'ledger.category.bills',
+  'مرافق': 'ledger.category.bills',
+  'اتصالات وإنترنت': 'ledger.category.telecom',
+  'اتصالات': 'ledger.category.telecom',
+  'إنترنت': 'ledger.category.telecom',
+  'صحة': 'ledger.category.health',
+  'علاج': 'ledger.category.health',
+  'تعليم': 'ledger.category.education',
+  'دراسة': 'ledger.category.education',
+  'أقساط وقروض': 'ledger.category.loans',
+  'قروض': 'ledger.category.loans',
+  'أقساط': 'ledger.category.loans',
+  'ترفيه وخروج': 'ledger.category.fun',
+  'ترفيه': 'ledger.category.fun',
+  'ملابس': 'ledger.category.clothes',
+  'لبس': 'ledger.category.clothes',
+  'هدايا وصدقات': 'ledger.category.gifts',
+  'هدايا': 'ledger.category.gifts',
+  'صدقات': 'ledger.category.gifts',
+  'أخرى': 'ledger.category.other',
+  'اخرى': 'ledger.category.other',
+  'متنوع': 'ledger.category.other',
+  'راتب': 'ledger.category.salary',
+  'رواتب': 'ledger.category.salary',
+  'عمل حر': 'ledger.category.freelance',
+  'دخل إضافي': 'ledger.category.extra',
+  'إيرادات أخرى': 'ledger.category.extra',
+  'ضرائب': 'ledger.category.taxes',
+  'ضرائب ورسوم': 'ledger.category.taxes',
+  'تسوق': 'ledger.category.shopping',
+  'مشتريات': 'ledger.category.shopping',
+  'استثمار': 'ledger.category.investment',
+  'استثمارات': 'ledger.category.investment',
+  'food and drink': 'ledger.category.food',
+  'food': 'ledger.category.food',
+  'transport': 'ledger.category.transport',
+  'housing and rent': 'ledger.category.home',
+  'bills and utilities': 'ledger.category.bills',
+  'telecom and internet': 'ledger.category.telecom',
+  'health': 'ledger.category.health',
+  'education': 'ledger.category.education',
+  'instalments and loans': 'ledger.category.loans',
+  'leisure and outings': 'ledger.category.fun',
+  'clothing': 'ledger.category.clothes',
+  'gifts and charity': 'ledger.category.gifts',
+  'other': 'ledger.category.other',
+  'salary': 'ledger.category.salary',
+  'freelance': 'ledger.category.freelance',
+  'extra income': 'ledger.category.extra',
+  'taxes': 'ledger.category.taxes',
+  'shopping': 'ledger.category.shopping',
+  'investment': 'ledger.category.investment',
+  'investments': 'ledger.category.investment',
+};
+
+/** Trimmed, diacritic-free, unified-letter form used for alias matching. */
+function normalizeLabel(value: string): string {
+  return value
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+const CATEGORY_KEY_BY_NORMALIZED_NAME: Record<string, MessageKey> = Object.fromEntries(
+  Object.entries(CATEGORY_KEY_BY_NAME).map(([name, key]) => [normalizeLabel(name), key]),
+);
+
+/**
+ * Readable name of a category in the active language. Built-in categories are
+ * recognised by their stable id or by a known default name and translated;
+ * custom categories keep the exact name the user typed.
+ */
+export function getCategoryDisplayName(
+  category: Category | string | null | undefined,
+  fallbackKey: MessageKey = 'common.uncategorized',
+): string {
+  if (!category) return translate(fallbackKey);
+  const id = typeof category === 'string' ? '' : category.id;
+  const name = (typeof category === 'string' ? category : category.name).trim();
+  const key = CATEGORY_KEY_BY_ID[id] ?? CATEGORY_KEY_BY_NORMALIZED_NAME[normalizeLabel(name)];
+  return key ? translate(key) : name;
+}
+
 /**
  * Income category used for automatic opening-balance movements: prefers the
  * default extra-income category, then falls back to the first income category.
@@ -472,6 +599,45 @@ export const DEFAULT_ACCOUNTS: Account[] = [
     },
   },
 ];
+
+/** Translation key of every built-in account, keyed by its stable id. */
+const ACCOUNT_KEY_BY_ID: Record<string, MessageKey> = {
+  acc_cash: 'ledger.defaultAccount.cashName',
+  acc_bank: 'ledger.defaultAccount.bankName',
+};
+
+/** Known default account names stored before accounts became translatable. */
+const ACCOUNT_KEY_BY_NAME: Record<string, MessageKey> = {
+  'نقدي': 'ledger.defaultAccount.cashName',
+  'نقدية': 'ledger.defaultAccount.cashName',
+  'كاش': 'ledger.defaultAccount.cashName',
+  'cash': 'ledger.defaultAccount.cashName',
+  'الحساب البنكي': 'ledger.defaultAccount.bankName',
+  'حساب بنكي': 'ledger.defaultAccount.bankName',
+  'بنك': 'ledger.defaultAccount.bankName',
+  'bank': 'ledger.defaultAccount.bankName',
+  'bank account': 'ledger.defaultAccount.bankName',
+};
+
+const ACCOUNT_KEY_BY_NORMALIZED_NAME: Record<string, MessageKey> = Object.fromEntries(
+  Object.entries(ACCOUNT_KEY_BY_NAME).map(([name, key]) => [normalizeLabel(name), key]),
+);
+
+/**
+ * Readable name of an account in the active language. The built-in accounts are
+ * recognised by id or by their known default name; custom accounts keep the
+ * exact name the user typed.
+ */
+export function getAccountDisplayName(
+  account: Account | string | null | undefined,
+  fallbackKey: MessageKey = 'common.uncategorized',
+): string {
+  if (!account) return translate(fallbackKey);
+  const id = typeof account === 'string' ? '' : account.id;
+  const name = (typeof account === 'string' ? account : account.name).trim();
+  const key = ACCOUNT_KEY_BY_ID[id] ?? ACCOUNT_KEY_BY_NORMALIZED_NAME[normalizeLabel(name)];
+  return key ? translate(key) : name;
+}
 
 export const DEFAULT_SETTINGS: Settings = {
   get appName() {
