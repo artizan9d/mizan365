@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
+  Archive,
   BadgeCheck,
   Ban,
   CalendarDays,
@@ -17,6 +18,7 @@ import {
   MousePointerClick,
   Plus,
   RefreshCw,
+  RotateCcw,
   Save,
   Search,
   ShieldCheck,
@@ -122,6 +124,15 @@ const STATS_KEYS: (keyof PlatformStats)[] = [
 const num = (value: unknown): number => {
   const parsed = typeof value === 'number' ? value : Number(value);
   return Number.isFinite(parsed) ? parsed : 0;
+};
+
+/** Render an archive timestamp (unix seconds, millis, or ISO string) as a date. */
+const formatArchivedAt = (value: number | string | null | undefined): string => {
+  if (value === null || value === undefined || value === '') return '';
+  const date =
+    typeof value === 'number' ? new Date(value < 1e12 ? value * 1000 : value) : new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleDateString('ar-EG-u-nu-latn');
 };
 
 /** Never trust the server shape: return null unless it looks like real stats. */
@@ -673,11 +684,14 @@ function AdsTab({
   const [draft, setDraft] = useState<AdDraft>(EMPTY_DRAFT);
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [view, setView] = useState<'current' | 'archive'>('current');
 
   const sorted = useMemo(
     () => [...ads].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)),
     [ads],
   );
+  const currentAds = useMemo(() => sorted.filter((slot) => slot.is_archived !== true), [sorted]);
+  const archivedAds = useMemo(() => sorted.filter((slot) => slot.is_archived === true), [sorted]);
 
   /** Changing the placement keeps the English key in sync while it is untouched. */
   const changePlacement = (nextPlacement: string) => {
@@ -733,11 +747,48 @@ function AdsTab({
     }
   };
 
-  const remove = async (slot: AdSlot) => {
+  /** Archiving (soft delete) keeps the stats so the ad can be restored later. */
+  const archive = async (slot: AdSlot) => {
+    const confirmed = window.confirm(
+      'سيُنقل هذا الإعلان إلى الأرشيف مع الاحتفاظ بإحصائياته، ويمكنك استعادته لاحقًا. هل تريد المتابعة؟',
+    );
+    if (!confirmed) return;
     try {
       await platformApi.deleteAd(slot.id);
+      onChanged(
+        ads.map((item) => (item.id === slot.id ? { ...item, is_archived: true, active: false } : item)),
+      );
+      toast.success('تم نقل الإعلان إلى الأرشيف');
+    } catch (caught) {
+      onError(errorMessage(caught, 'تعذّر أرشفة الإعلان'));
+    }
+  };
+
+  const restore = async (slot: AdSlot) => {
+    try {
+      const saved = await platformApi.restoreAd(slot.id);
+      onChanged(
+        ads.map((item) =>
+          item.id === slot.id
+            ? saved && typeof saved === 'object' && saved.id
+              ? saved
+              : { ...item, is_archived: false, active: true }
+            : item,
+        ),
+      );
+      toast.success('تمت استعادة الإعلان');
+    } catch (caught) {
+      onError(errorMessage(caught, 'تعذّر استعادة الإعلان'));
+    }
+  };
+
+  const removeForever = async (slot: AdSlot) => {
+    const confirmed = window.confirm('سيُحذف هذا الإعلان نهائيًا ولا يمكن التراجع عن الحذف. هل تريد المتابعة؟');
+    if (!confirmed) return;
+    try {
+      await platformApi.deleteAd(slot.id, true);
       onChanged(ads.filter((item) => item.id !== slot.id));
-      toast.success('تم حذف الموضع الإعلاني');
+      toast.success('تم حذف الإعلان نهائيًا');
     } catch (caught) {
       onError(errorMessage(caught, 'تعذّر حذف الإعلان'));
     }
@@ -1011,29 +1062,137 @@ function AdsTab({
       </section>
 
       <section className="rounded-2xl border border-border bg-card">
-        <div className="border-b border-border px-5 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-3.5">
           <h2 className="text-[15px] font-semibold text-foreground">المواضع الإعلانية</h2>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setView('current')}
+              className={cn(
+                'rounded-lg px-3 py-1.5 text-[11.5px] font-medium transition-colors',
+                view === 'current'
+                  ? 'bg-primary/10 text-primary'
+                  : 'text-muted-foreground hover:bg-secondary',
+              )}
+            >
+              الإعلانات الحالية ({currentAds.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setView('archive')}
+              className={cn(
+                'rounded-lg px-3 py-1.5 text-[11.5px] font-medium transition-colors',
+                view === 'archive'
+                  ? 'bg-primary/10 text-primary'
+                  : 'text-muted-foreground hover:bg-secondary',
+              )}
+            >
+              الأرشيف ({archivedAds.length})
+            </button>
+          </div>
         </div>
-        {sorted.length === 0 ? (
+
+        {view === 'current' ? (
+          currentAds.length === 0 ? (
+            <p className="px-5 py-10 text-center text-[13px] text-muted-foreground">
+              لا مواضع إعلانية بعد — أضف واحدًا من الأعلى.
+            </p>
+          ) : (
+            <ul className="divide-y divide-border/70">
+              {currentAds.map((slot) => (
+                <li key={slot.id} className="flex flex-wrap items-center gap-3 px-5 py-3.5">
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-1.5 truncate text-[13.5px] font-medium text-foreground">
+                      {slot.title || slot.slot_key}
+                      {slot.active ? (
+                        <span className="rounded-full bg-[hsl(var(--income))]/12 px-2 py-0.5 text-[10px] font-medium text-[hsl(var(--income))]">
+                          مفعّل
+                        </span>
+                      ) : (
+                        <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                          متوقف
+                        </span>
+                      )}
+                    </p>
+                    <p className="mt-0.5 truncate text-[11.5px] text-muted-foreground" dir="ltr">
+                      {slot.slot_key} · {slot.placement ?? '—'}
+                    </p>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                      <span className="inline-flex items-center gap-1">
+                        <Eye className="h-3 w-3" strokeWidth={1.9} />
+                        <span className="num">{num(slot.views)}</span> مشاهدة
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <MousePointerClick className="h-3 w-3" strokeWidth={1.9} />
+                        <span className="num">{num(slot.clicks)}</span> نقرة
+                      </span>
+                      {slot.start_date && (
+                        <span className="inline-flex items-center gap-1">
+                          <CalendarDays className="h-3 w-3" strokeWidth={1.9} />
+                          <span className="num">{slot.start_date.slice(0, 10)}</span>
+                        </span>
+                      )}
+                      {slot.end_date && (
+                        <span className="inline-flex items-center gap-1">
+                          <CalendarDays className="h-3 w-3" strokeWidth={1.9} />
+                          <span className="num">{slot.end_date.slice(0, 10)}</span>
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => edit(slot)}
+                      className="rounded-lg px-2.5 py-1.5 text-[11.5px] font-medium text-primary hover:bg-secondary"
+                    >
+                      تعديل
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void toggle(slot)}
+                      className={cn(
+                        'flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11.5px] font-medium',
+                        slot.active
+                          ? 'text-[hsl(var(--warn))] hover:bg-[hsl(var(--warn))]/10'
+                          : 'text-[hsl(var(--income))] hover:bg-[hsl(var(--income))]/10',
+                      )}
+                    >
+                      {slot.active ? (
+                        <Ban className="h-3.5 w-3.5" strokeWidth={2} />
+                      ) : (
+                        <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={2} />
+                      )}
+                      {slot.active ? 'إيقاف' : 'تفعيل'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void archive(slot)}
+                      aria-label="أرشفة الموضع"
+                      className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11.5px] font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                    >
+                      <Archive className="h-3.5 w-3.5" strokeWidth={1.9} />
+                      أرشفة
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )
+        ) : archivedAds.length === 0 ? (
           <p className="px-5 py-10 text-center text-[13px] text-muted-foreground">
-            لا مواضع إعلانية بعد — أضف واحدًا من الأعلى.
+            لا إعلانات في الأرشيف.
           </p>
         ) : (
           <ul className="divide-y divide-border/70">
-            {sorted.map((slot) => (
+            {archivedAds.map((slot) => (
               <li key={slot.id} className="flex flex-wrap items-center gap-3 px-5 py-3.5">
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-1.5 truncate text-[13.5px] font-medium text-foreground">
                     {slot.title || slot.slot_key}
-                    {slot.active ? (
-                      <span className="rounded-full bg-[hsl(var(--income))]/12 px-2 py-0.5 text-[10px] font-medium text-[hsl(var(--income))]">
-                        مفعّل
-                      </span>
-                    ) : (
-                      <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                        متوقف
-                      </span>
-                    )}
+                    <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                      مؤرشف
+                    </span>
                   </p>
                   <p className="mt-0.5 truncate text-[11.5px] text-muted-foreground" dir="ltr">
                     {slot.slot_key} · {slot.placement ?? '—'}
@@ -1047,16 +1206,10 @@ function AdsTab({
                       <MousePointerClick className="h-3 w-3" strokeWidth={1.9} />
                       <span className="num">{num(slot.clicks)}</span> نقرة
                     </span>
-                    {slot.start_date && (
+                    {slot.archived_at && (
                       <span className="inline-flex items-center gap-1">
-                        <CalendarDays className="h-3 w-3" strokeWidth={1.9} />
-                        <span className="num">{slot.start_date.slice(0, 10)}</span>
-                      </span>
-                    )}
-                    {slot.end_date && (
-                      <span className="inline-flex items-center gap-1">
-                        <CalendarDays className="h-3 w-3" strokeWidth={1.9} />
-                        <span className="num">{slot.end_date.slice(0, 10)}</span>
+                        <Archive className="h-3 w-3" strokeWidth={1.9} />
+                        <span className="num">{formatArchivedAt(slot.archived_at)}</span>
                       </span>
                     )}
                   </div>
@@ -1064,35 +1217,20 @@ function AdsTab({
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
-                    onClick={() => edit(slot)}
-                    className="rounded-lg px-2.5 py-1.5 text-[11.5px] font-medium text-primary hover:bg-secondary"
+                    onClick={() => void restore(slot)}
+                    className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11.5px] font-medium text-[hsl(var(--income))] hover:bg-[hsl(var(--income))]/10"
                   >
-                    تعديل
+                    <RotateCcw className="h-3.5 w-3.5" strokeWidth={2} />
+                    استعادة
                   </button>
                   <button
                     type="button"
-                    onClick={() => void toggle(slot)}
-                    className={cn(
-                      'flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11.5px] font-medium',
-                      slot.active
-                        ? 'text-[hsl(var(--warn))] hover:bg-[hsl(var(--warn))]/10'
-                        : 'text-[hsl(var(--income))] hover:bg-[hsl(var(--income))]/10',
-                    )}
-                  >
-                    {slot.active ? (
-                      <Ban className="h-3.5 w-3.5" strokeWidth={2} />
-                    ) : (
-                      <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={2} />
-                    )}
-                    {slot.active ? 'إيقاف' : 'تفعيل'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void remove(slot)}
-                    aria-label="حذف الموضع"
-                    className="grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                    onClick={() => void removeForever(slot)}
+                    aria-label="حذف نهائي"
+                    className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11.5px] font-medium text-destructive hover:bg-destructive/10"
                   >
                     <Trash2 className="h-3.5 w-3.5" strokeWidth={1.9} />
+                    حذف نهائي
                   </button>
                 </div>
               </li>

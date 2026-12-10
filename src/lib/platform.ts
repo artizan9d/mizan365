@@ -42,6 +42,8 @@ export interface AdSlot {
   end_date?: string | null;
   views?: number | null;
   clicks?: number | null;
+  is_archived?: boolean;
+  archived_at?: number | string | null;
 }
 
 /** A registered subscriber of the platform ledger. */
@@ -181,7 +183,14 @@ export const platformApi = {
   adminAds: () => invoke<AdSlot[]>('/api/v1/mizan/admin/ads'),
   saveAd: (payload: Partial<AdSlot> & { slot_key: string }) =>
     invoke<AdSlot>('/api/v1/mizan/admin/ads', 'PUT', payload),
-  deleteAd: (id: number) => invoke<{ id: number; deleted: boolean }>(`/api/v1/mizan/admin/ads/${id}`, 'DELETE'),
+  // Without ?permanent=true the server archives the ad (recoverable).
+  deleteAd: (id: number, permanent = false) =>
+    invoke<{ id: number; deleted: boolean }>(
+      `/api/v1/mizan/admin/ads/${id}${permanent ? '?permanent=true' : ''}`,
+      'DELETE',
+    ),
+  restoreAd: (id: number) =>
+    invoke<AdSlot>(`/api/v1/mizan/admin/ads/${id}`, 'PATCH', { is_archived: false, active: true }),
 
   legal: () => invoke<LegalPage[]>('/api/v1/mizan/legal'),
   legalPage: (slug: string) => invoke<LegalPage>(`/api/v1/mizan/legal/${slug}`),
