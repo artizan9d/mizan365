@@ -1,0 +1,569 @@
+import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ArrowLeftRight, Landmark, Plus, ScrollText, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { cn } from '@/lib/utils';
+import { useLedger } from '@/state/LedgerContext';
+import { AccountRow, TotalBalanceCard, accountKindIcon } from '@/components/AccountRow';
+import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
+import { accountsOverview, monthSummary, resolveAccountId, totalBalance } from '@/lib/calc';
+import {
+  ACCOUNT_LABELS,
+  CURRENCIES,
+  monthKeyOf,
+  monthLabel,
+  sanitizeAmount,
+  shortDate,
+  todayIso,
+  type AccountKind,
+  type Transfer,
+} from '@/lib/ledger';
+
+const PALETTE = ['#145043', '#3E6F8E', '#C08A2E', '#8A5A9B', '#C2563C', '#4A7C59', '#6B7A75'];
+
+export default function AccountsPage() {
+  const { data, addAccount, deleteAccount, addTransfer, deleteTransfer } = useLedger();
+  const navigate = useNavigate();
+  const currency = data.settings.currency;
+  const month = monthKeyOf(todayIso());
+
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [transferOpen, setTransferOpen] = useState(false);
+  const [pendingAccount, setPendingAccount] = useState<string | null>(null);
+  const [pendingTransfer, setPendingTransfer] = useState<Transfer | null>(null);
+
+  const rows = useMemo(() => accountsOverview(data, month), [data, month]);
+  const summary = useMemo(() => monthSummary(data.transactions, month), [data.transactions, month]);
+  const total = useMemo(() => totalBalance(data), [data]);
+  const transfers = useMemo(
+    () => [...data.transfers].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8),
+    [data.transfers],
+  );
+
+  const accountName = (id: string) =>
+    data.accounts.find((account) => account.id === id)?.name ?? 'حساب محذوف';
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-[22px] font-semibold text-foreground md:text-[26px]">الحسابات</h1>
+          <p className="mt-1 text-[13px] text-muted-foreground">
+            كل حساب برصيده الحالي — بنكي، نقدي، أو محفظة إلكترونية.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            onClick={() => navigate('/statement')}
+            className="h-10 gap-1.5 rounded-xl px-3 text-[13px] font-medium"
+          >
+            <ScrollText className="h-4 w-4" strokeWidth={1.9} />
+            كشف حساب
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => setTransferOpen(true)}
+            className="h-10 gap-1.5 rounded-xl px-3 text-[13px] font-medium"
+          >
+            <ArrowLeftRight className="h-4 w-4" strokeWidth={1.9} />
+            تحويل
+          </Button>
+          <Button
+            onClick={() => setAccountOpen(true)}
+            className="h-10 gap-1.5 rounded-xl px-3 text-[13px] font-semibold"
+          >
+            <Plus className="h-4 w-4" strokeWidth={2.2} />
+            حساب جديد
+          </Button>
+        </div>
+      </div>
+
+      <TotalBalanceCard
+        total={total}
+        currency={currency}
+        accountsCount={data.accounts.length}
+        monthIncome={summary.income}
+        monthExpense={summary.expense}
+      />
+
+      <section className="rounded-2xl border border-border bg-card p-4 md:p-5">
+        <div className="flex items-center justify-between">
+          <h2 className="text-[15px] font-semibold text-foreground">حساباتك</h2>
+          <span className="text-[11.5px] text-muted-foreground">{monthLabel(month)}</span>
+        </div>
+        <div className="mt-1 divide-y divide-border/70">
+          {rows.map((row) => (
+            <div key={row.account.id} className="flex items-center gap-1">
+              <div className="min-w-0 flex-1">
+                <AccountRow
+                  row={row}
+                  currency={currency}
+                  onClick={() => navigate(`/accounts/${row.account.id}`)}
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setPendingAccount(row.account.id)}
+                aria-label={`حذف حساب ${row.account.name}`}
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Trash2 className="h-4 w-4" strokeWidth={1.8} />
+              </button>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
+        <div className="rounded-2xl border border-border bg-card p-5">
+          <h2 className="text-[15px] font-semibold text-foreground">تحويلات بين الحسابات</h2>
+          {transfers.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 py-8 text-center">
+              <span className="grid h-11 w-11 place-items-center rounded-xl bg-secondary text-muted-foreground">
+                <ArrowLeftRight className="h-5 w-5" strokeWidth={1.8} />
+              </span>
+              <p className="text-[13px] text-muted-foreground">
+                سجّل تحويلًا بين حسابيك دون التأثير على مصروف الشهر.
+              </p>
+            </div>
+          ) : (
+            <ul className="mt-3 divide-y divide-border/70">
+              {transfers.map((transfer) => (
+                <li key={transfer.id} className="flex items-center gap-2 py-2.5">
+                  <span className="grid h-9 w-9 place-items-center rounded-lg bg-secondary text-primary">
+                    <ArrowLeftRight className="h-4 w-4" strokeWidth={1.9} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[13px] font-medium text-foreground">
+                      {accountName(transfer.fromAccountId)} ← {accountName(transfer.toAccountId)}
+                    </p>
+                    <p className="num text-[11px] text-muted-foreground">
+                      {shortDate(transfer.date)}
+                      {transfer.note ? ` · ${transfer.note}` : ''}
+                    </p>
+                  </div>
+                  <span className="num text-[13px] font-semibold text-foreground">
+                    {transfer.amount.toLocaleString('en-US')} {CURRENCIES[currency].symbol}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPendingTransfer(transfer)}
+                    aria-label="حذف التحويل"
+                    className="grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" strokeWidth={1.8} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="rounded-2xl border border-border bg-card p-5">
+          <h2 className="text-[15px] font-semibold text-foreground">حسب النوع</h2>
+          <ul className="mt-3 space-y-2">
+            {(Object.keys(ACCOUNT_LABELS) as AccountKind[]).map((kind) => {
+              const list = rows.filter((row) => row.account.kind === kind);
+              if (list.length === 0) return null;
+              const Icon = accountKindIcon(kind);
+              const subtotal = list.reduce((sum, row) => sum + row.balance, 0);
+              return (
+                <li key={kind} className="flex items-center gap-2.5">
+                  <Icon className="h-4 w-4 text-primary" strokeWidth={1.8} />
+                  <span className="flex-1 text-[13px] text-foreground">
+                    {ACCOUNT_LABELS[kind]}
+                    <span className="ms-1.5 text-[11px] text-muted-foreground">
+                      ({list.length})
+                    </span>
+                  </span>
+                  <span className="num text-[13px] font-semibold text-foreground">
+                    {subtotal.toLocaleString('en-US')} {CURRENCIES[currency].symbol}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </section>
+
+      <AddAccountDialog
+        open={accountOpen}
+        onOpenChange={setAccountOpen}
+        onSubmit={(input) => {
+          addAccount(input);
+          toast.success('تمت إضافة الحساب');
+          setAccountOpen(false);
+        }}
+      />
+
+      <TransferDialog
+        open={transferOpen}
+        onOpenChange={setTransferOpen}
+        onSubmit={(input) => {
+          addTransfer(input);
+          toast.success('تم تسجيل التحويل');
+          setTransferOpen(false);
+        }}
+      />
+
+      <ConfirmDeleteDialog
+        open={Boolean(pendingAccount)}
+        onOpenChange={(open) => !open && setPendingAccount(null)}
+        title="حذف الحساب؟"
+        description="لا يمكن حذف حساب يحتوي حركات أو تحويلات. انقل حركاته أولًا لحساب آخر."
+        onConfirm={() => {
+          if (!pendingAccount) return;
+          const ok = deleteAccount(pendingAccount);
+          toast[ok ? 'success' : 'error'](
+            ok ? 'تم حذف الحساب' : 'لا يمكن حذف حساب مستخدم في حركات',
+          );
+          setPendingAccount(null);
+        }}
+      />
+
+      <ConfirmDeleteDialog
+        open={Boolean(pendingTransfer)}
+        onOpenChange={(open) => !open && setPendingTransfer(null)}
+        title="حذف التحويل؟"
+        description="سيُلغى التحويل وتعود الأرصدة كما كانت."
+        onConfirm={() => {
+          if (pendingTransfer) deleteTransfer(pendingTransfer.id);
+          setPendingTransfer(null);
+          toast.success('تم حذف التحويل');
+        }}
+      />
+    </div>
+  );
+}
+
+function AddAccountDialog({
+  open,
+  onOpenChange,
+  onSubmit,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSubmit: (input: {
+    name: string;
+    kind: AccountKind;
+    openingBalance: number;
+    color: string;
+    note: string;
+  }) => void;
+}) {
+  const { data } = useLedger();
+  const [name, setName] = useState('');
+  const [kind, setKind] = useState<AccountKind>('bank');
+  const [opening, setOpening] = useState('');
+  const [color, setColor] = useState(PALETTE[1]);
+  const [error, setError] = useState('');
+
+  const reset = () => {
+    setName('');
+    setKind('bank');
+    setOpening('');
+    setColor(PALETTE[1]);
+    setError('');
+  };
+
+  const submit = () => {
+    const trimmed = name.trim();
+    if (!trimmed) {
+      setError('اكتب اسمًا للحساب');
+      return;
+    }
+    if (data.accounts.some((account) => account.name === trimmed)) {
+      setError('هذا الاسم مستخدم بالفعل');
+      return;
+    }
+    onSubmit({
+      name: trimmed,
+      kind,
+      openingBalance: sanitizeAmount(opening),
+      color,
+      note: '',
+    });
+    reset();
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) reset();
+        onOpenChange(next);
+      }}
+    >
+      <DialogContent className="max-h-[92vh] w-[calc(100vw-24px)] max-w-md overflow-y-auto rounded-2xl">
+        <DialogHeader className="text-start">
+          <DialogTitle className="text-lg font-semibold">حساب جديد</DialogTitle>
+          <DialogDescription className="text-[13px]">
+            مثال: حساب الراتب، بطاقة الادخار، أو محفظة الهاتف.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4 pt-2">
+          <div className="space-y-2">
+            <Label htmlFor="acc-name" className="text-[13px] text-muted-foreground">
+              اسم الحساب
+            </Label>
+            <Input
+              id="acc-name"
+              value={name}
+              onChange={(event) => {
+                setName(event.target.value);
+                setError('');
+              }}
+              placeholder="مثال: حساب الراتب"
+              className="h-11 rounded-xl"
+            />
+            {error && <p className="text-[13px] text-destructive">{error}</p>}
+          </div>
+
+          <div className="space-y-2">
+            <span className="block text-[13px] text-muted-foreground">النوع</span>
+            <div className="grid grid-cols-2 gap-2">
+              {(Object.keys(ACCOUNT_LABELS) as AccountKind[]).map((value) => {
+                const Icon = accountKindIcon(value);
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => setKind(value)}
+                    aria-pressed={kind === value}
+                    className={cn(
+                      'flex h-11 items-center gap-2 rounded-xl border px-3 text-[13px] font-medium transition-colors',
+                      kind === value
+                        ? 'border-primary bg-primary text-primary-foreground'
+                        : 'border-border text-foreground hover:bg-secondary',
+                    )}
+                  >
+                    <Icon className="h-4 w-4" strokeWidth={1.8} />
+                    {ACCOUNT_LABELS[value]}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="acc-open" className="text-[13px] text-muted-foreground">
+              الرصيد الافتتاحي
+            </Label>
+            <Input
+              id="acc-open"
+              inputMode="numeric"
+              value={opening}
+              onChange={(event) => setOpening(event.target.value.replace(/[^\d.]/g, ''))}
+              placeholder="0"
+              className="num h-11 rounded-xl"
+            />
+            <p className="text-[11.5px] text-muted-foreground">
+              المبلغ الموجود في الحساب الآن قبل أي حركة تسجّلها.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {PALETTE.map((item) => (
+              <button
+                key={item}
+                type="button"
+                onClick={() => setColor(item)}
+                aria-label={`لون ${item}`}
+                aria-pressed={color === item}
+                className={cn('h-8 w-8 rounded-full ring-offset-2 ring-offset-card', color === item && 'ring-2 ring-ring')}
+                style={{ backgroundColor: item }}
+              />
+            ))}
+          </div>
+
+          <div className="flex gap-2 pt-1">
+            <Button onClick={submit} className="h-11 flex-1 rounded-xl text-sm font-semibold">
+              إضافة الحساب
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={() => onOpenChange(false)}
+              className="h-11 rounded-xl px-4 text-muted-foreground"
+            >
+              إلغاء
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function TransferDialog({
+  open,
+  onOpenChange,
+  onSubmit,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSubmit: (input: Omit<Transfer, 'id'>) => void;
+}) {
+  const { data } = useLedger();
+  const [from, setFrom] = useState(data.accounts[0]?.id ?? '');
+  const [to, setTo] = useState(data.accounts[1]?.id ?? '');
+  const [amount, setAmount] = useState('');
+  const [date, setDate] = useState(todayIso());
+  const [note, setNote] = useState('');
+  const [error, setError] = useState('');
+
+  const reset = () => {
+    setAmount('');
+    setNote('');
+    setDate(todayIso());
+    setError('');
+  };
+
+  const submit = () => {
+    const parsed = sanitizeAmount(amount);
+    if (!from || !to) {
+      setError('اختر الحسابين');
+      return;
+    }
+    if (from === to) {
+      setError('لا يمكن التحويل إلى نفس الحساب');
+      return;
+    }
+    if (parsed <= 0) {
+      setError('أدخل مبلغًا أكبر من صفر');
+      return;
+    }
+    onSubmit({ fromAccountId: from, toAccountId: to, amount: parsed, date, note: note.trim() });
+    reset();
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) reset();
+        onOpenChange(next);
+      }}
+    >
+      <DialogContent className="w-[calc(100vw-24px)] max-w-md rounded-2xl">
+        <DialogHeader className="text-start">
+          <DialogTitle className="text-lg font-semibold">تحويل بين حسابين</DialogTitle>
+          <DialogDescription className="text-[13px]">
+            التحويل ينقل الرصيد فقط، ولا يُحسب مصروفًا.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4 pt-2">
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-2">
+              <Label htmlFor="from" className="text-[13px] text-muted-foreground">
+                من
+              </Label>
+              <select
+                id="from"
+                value={from}
+                onChange={(event) => setFrom(event.target.value)}
+                className="h-11 w-full rounded-xl border border-input bg-card px-3 text-[13px]"
+              >
+                {data.accounts.map((account) => (
+                  <option key={account.id} value={account.id}>
+                    {account.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="to" className="text-[13px] text-muted-foreground">
+                إلى
+              </Label>
+              <select
+                id="to"
+                value={to}
+                onChange={(event) => setTo(event.target.value)}
+                className="h-11 w-full rounded-xl border border-input bg-card px-3 text-[13px]"
+              >
+                {data.accounts.map((account) => (
+                  <option key={account.id} value={account.id}>
+                    {account.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="trf-amount" className="text-[13px] text-muted-foreground">
+              المبلغ
+            </Label>
+            <Input
+              id="trf-amount"
+              inputMode="decimal"
+              value={amount}
+              onChange={(event) => {
+                setAmount(event.target.value.replace(/[^\d.]/g, ''));
+                setError('');
+              }}
+              placeholder="0"
+              className="num h-11 rounded-xl"
+            />
+            {error && <p className="text-[13px] text-destructive">{error}</p>}
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-2">
+              <Label htmlFor="trf-date" className="text-[13px] text-muted-foreground">
+                التاريخ
+              </Label>
+              <Input
+                id="trf-date"
+                type="date"
+                value={date}
+                max={todayIso()}
+                onChange={(event) => setDate(event.target.value || todayIso())}
+                className="num h-11 rounded-xl"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="trf-note" className="text-[13px] text-muted-foreground">
+                ملاحظة
+              </Label>
+              <Input
+                id="trf-note"
+                value={note}
+                onChange={(event) => setNote(event.target.value)}
+                placeholder="اختياري"
+                className="h-11 rounded-xl"
+              />
+            </div>
+          </div>
+
+          <div className="flex gap-2 pt-1">
+            <Button onClick={submit} className="h-11 flex-1 rounded-xl text-sm font-semibold">
+              تحويل
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={() => onOpenChange(false)}
+              className="h-11 rounded-xl px-4 text-muted-foreground"
+            >
+              إلغاء
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export { resolveAccountId, Landmark };

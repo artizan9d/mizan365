@@ -1,0 +1,416 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
+import {
+  EMPTY_LEDGER,
+  createId,
+  type Account,
+  type Category,
+  type Debt,
+  type DebtPayment,
+  type LedgerData,
+  type RecurringRule,
+  type Settings,
+  type Transaction,
+  type Transfer,
+} from '@/lib/ledger';
+import { demoLedgerPayload } from '@/lib/demo';
+import {
+  freshLedger,
+  fromSnapshot,
+  loadLedger,
+  saveLedger,
+  type RemoteSnapshot,
+} from '@/lib/storage';
+import { materializeRecurring } from '@/lib/recurring';
+
+interface LedgerContextValue {
+  data: LedgerData;
+  ready: boolean;
+  addTransaction: (input: Omit<Transaction, 'id'>) => void;
+  updateTransaction: (id: string, input: Omit<Transaction, 'id'>) => void;
+  deleteTransaction: (id: string) => void;
+  addTransfer: (input: Omit<Transfer, 'id'>) => void;
+  deleteTransfer: (id: string) => void;
+  addAccount: (input: Omit<Account, 'id'>) => void;
+  updateAccount: (id: string, patch: Partial<Omit<Account, 'id'>>) => void;
+  deleteAccount: (id: string) => boolean;
+  addRule: (input: Omit<RecurringRule, 'id'>) => void;
+  updateRule: (id: string, patch: Partial<Omit<RecurringRule, 'id'>>) => void;
+  deleteRule: (id: string) => void;
+  addDebt: (input: Omit<Debt, 'id' | 'payments'>, movement?: Omit<Transaction, 'id'>) => void;
+  updateDebt: (id: string, patch: Partial<Omit<Debt, 'id'>>) => void;
+  deleteDebt: (id: string) => void;
+  addDebtPayment: (debtId: string, payment: Omit<DebtPayment, 'id'>) => void;
+  deleteDebtPayment: (debtId: string, paymentId: string) => void;
+  updateSettings: (patch: Partial<Settings>) => void;
+  upsertBudget: (categoryId: string, budget: number | null) => void;
+  addCategory: (input: Omit<Category, 'id'>) => void;
+  deleteCategory: (id: string) => boolean;
+  loadDemo: () => void;
+  resetAll: () => void;
+  startFresh: () => void;
+  applyRemote: (snapshot: Partial<RemoteSnapshot>) => void;
+}
+
+const LedgerContext = createContext<LedgerContextValue | null>(null);
+
+const touch = (data: LedgerData): LedgerData => ({ ...data, updatedAt: new Date().toISOString() });
+
+export function LedgerProvider({ children }: { children: ReactNode }) {
+  const [data, setData] = useState<LedgerData>(EMPTY_LEDGER);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    setData(loadLedger());
+    setReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    saveLedger(data);
+  }, [data, ready]);
+
+  const mutate = useCallback((updater: (prev: LedgerData) => LedgerData) => {
+    setData((prev) => touch(updater(prev)));
+  }, []);
+
+  const addTransaction = useCallback(
+    (input: Omit<Transaction, 'id'>) => {
+      mutate((prev) => ({
+        ...prev,
+        transactions: [...prev.transactions, { ...input, id: createId('tx') }],
+      }));
+    },
+    [mutate],
+  );
+
+  const updateTransaction = useCallback(
+    (id: string, input: Omit<Transaction, 'id'>) => {
+      mutate((prev) => ({
+        ...prev,
+        transactions: prev.transactions.map((tx) => (tx.id === id ? { ...input, id } : tx)),
+      }));
+    },
+    [mutate],
+  );
+
+  const deleteTransaction = useCallback(
+    (id: string) => {
+      mutate((prev) => ({
+        ...prev,
+        transactions: prev.transactions.filter((tx) => tx.id !== id),
+      }));
+    },
+    [mutate],
+  );
+
+  const addTransfer = useCallback(
+    (input: Omit<Transfer, 'id'>) => {
+      mutate((prev) => ({
+        ...prev,
+        transfers: [...prev.transfers, { ...input, id: createId('trf') }],
+      }));
+    },
+    [mutate],
+  );
+
+  const deleteTransfer = useCallback(
+    (id: string) => {
+      mutate((prev) => ({ ...prev, transfers: prev.transfers.filter((item) => item.id !== id) }));
+    },
+    [mutate],
+  );
+
+  const addAccount = useCallback(
+    (input: Omit<Account, 'id'>) => {
+      mutate((prev) => ({
+        ...prev,
+        accounts: [...prev.accounts, { ...input, id: createId('acc') }],
+      }));
+    },
+    [mutate],
+  );
+
+  const updateAccount = useCallback(
+    (id: string, patch: Partial<Omit<Account, 'id'>>) => {
+      mutate((prev) => ({
+        ...prev,
+        accounts: prev.accounts.map((account) =>
+          account.id === id ? { ...account, ...patch } : account,
+        ),
+      }));
+    },
+    [mutate],
+  );
+
+  const deleteAccount = useCallback((id: string) => {
+    let removed = false;
+    setData((prev) => {
+      if (prev.accounts.length <= 1) return prev;
+      const used =
+        prev.transactions.some((tx) => tx.accountId === id) ||
+        prev.recurring.some((rule) => rule.accountId === id) ||
+        prev.transfers.some((item) => item.fromAccountId === id || item.toAccountId === id);
+      if (used) return prev;
+      removed = true;
+      return touch({ ...prev, accounts: prev.accounts.filter((account) => account.id !== id) });
+    });
+    return removed;
+  }, []);
+
+  const addRule = useCallback(
+    (input: Omit<RecurringRule, 'id'>) => {
+      mutate((prev) =>
+        materializeRecurring({
+          ...prev,
+          recurring: [...prev.recurring, { ...input, id: createId('rec') }],
+        }),
+      );
+    },
+    [mutate],
+  );
+
+  const updateRule = useCallback(
+    (id: string, patch: Partial<Omit<RecurringRule, 'id'>>) => {
+      mutate((prev) =>
+        materializeRecurring({
+          ...prev,
+          recurring: prev.recurring.map((rule) => (rule.id === id ? { ...rule, ...patch } : rule)),
+        }),
+      );
+    },
+    [mutate],
+  );
+
+  const deleteRule = useCallback(
+    (id: string) => {
+      mutate((prev) => {
+        const rule = prev.recurring.find((item) => item.id === id);
+        return {
+          ...prev,
+          recurring: prev.recurring.filter((item) => item.id !== id),
+          transactions: rule
+            ? prev.transactions.filter((tx) => !tx.id.startsWith(`rec_${rule.id}_`))
+            : prev.transactions,
+        };
+      });
+    },
+    [mutate],
+  );
+
+  const addDebt = useCallback(
+    (input: Omit<Debt, 'id' | 'payments'>, movement?: Omit<Transaction, 'id'>) => {
+      mutate((prev) => {
+        const transactionId = movement ? createId('tx') : null;
+        return {
+          ...prev,
+          transactions: movement
+            ? [...prev.transactions, { ...movement, id: transactionId as string }]
+            : prev.transactions,
+          debts: [
+            ...prev.debts,
+            {
+              ...input,
+              id: createId('debt'),
+              movementId: transactionId,
+              payments: [],
+            },
+          ],
+        };
+      });
+    },
+    [mutate],
+  );
+
+  const updateDebt = useCallback(
+    (id: string, patch: Partial<Omit<Debt, 'id'>>) => {
+      mutate((prev) => ({
+        ...prev,
+        debts: prev.debts.map((debt) => (debt.id === id ? { ...debt, ...patch } : debt)),
+      }));
+    },
+    [mutate],
+  );
+
+  const deleteDebt = useCallback(
+    (id: string) => {
+      mutate((prev) => {
+        const debt = prev.debts.find((item) => item.id === id);
+        return {
+          ...prev,
+          debts: prev.debts.filter((item) => item.id !== id),
+          transactions: debt?.movementId
+            ? prev.transactions.filter((tx) => tx.id !== debt.movementId)
+            : prev.transactions,
+        };
+      });
+    },
+    [mutate],
+  );
+
+  const addDebtPayment = useCallback(
+    (debtId: string, payment: Omit<DebtPayment, 'id'>) => {
+      mutate((prev) => ({
+        ...prev,
+        debts: prev.debts.map((debt) =>
+          debt.id === debtId
+            ? { ...debt, payments: [...debt.payments, { ...payment, id: createId('pay') }] }
+            : debt,
+        ),
+      }));
+    },
+    [mutate],
+  );
+
+  const deleteDebtPayment = useCallback(
+    (debtId: string, paymentId: string) => {
+      mutate((prev) => ({
+        ...prev,
+        debts: prev.debts.map((debt) =>
+          debt.id === debtId
+            ? { ...debt, payments: debt.payments.filter((payment) => payment.id !== paymentId) }
+            : debt,
+        ),
+      }));
+    },
+    [mutate],
+  );
+
+  const updateSettings = useCallback(
+    (patch: Partial<Settings>) => {
+      mutate((prev) => ({ ...prev, settings: { ...prev.settings, ...patch } }));
+    },
+    [mutate],
+  );
+
+  const upsertBudget = useCallback(
+    (categoryId: string, budget: number | null) => {
+      mutate((prev) => ({
+        ...prev,
+        categories: prev.categories.map((category) =>
+          category.id === categoryId ? { ...category, budget } : category,
+        ),
+      }));
+    },
+    [mutate],
+  );
+
+  const addCategory = useCallback(
+    (input: Omit<Category, 'id'>) => {
+      mutate((prev) => ({
+        ...prev,
+        categories: [...prev.categories, { ...input, id: createId('cat') }],
+      }));
+    },
+    [mutate],
+  );
+
+  const deleteCategory = useCallback((id: string) => {
+    let removed = false;
+    setData((prev) => {
+      const used =
+        prev.transactions.some((tx) => tx.categoryId === id) ||
+        prev.recurring.some((rule) => rule.categoryId === id);
+      if (used) return prev;
+      removed = true;
+      return touch({ ...prev, categories: prev.categories.filter((c) => c.id !== id) });
+    });
+    return removed;
+  }, []);
+
+  const loadDemo = useCallback(() => {
+    const demo = demoLedgerPayload();
+    mutate((prev) => ({
+      ...prev,
+      transactions: demo.transactions,
+      recurring: demo.recurring,
+      settings: { ...prev.settings, hasDemoData: true, onboarded: true },
+    }));
+  }, [mutate]);
+
+  const resetAll = useCallback(() => {
+    setData(freshLedger());
+  }, []);
+
+  const startFresh = useCallback(() => {
+    setData(freshLedger());
+  }, []);
+
+  const applyRemote = useCallback((snapshot: Partial<RemoteSnapshot>) => {
+    setData((prev) => fromSnapshot(snapshot, prev));
+  }, []);
+
+  const value = useMemo<LedgerContextValue>(
+    () => ({
+      data,
+      ready,
+      addTransaction,
+      updateTransaction,
+      deleteTransaction,
+      addTransfer,
+      deleteTransfer,
+      addAccount,
+      updateAccount,
+      deleteAccount,
+      addRule,
+      updateRule,
+      deleteRule,
+      addDebt,
+      updateDebt,
+      deleteDebt,
+      addDebtPayment,
+      deleteDebtPayment,
+      updateSettings,
+      upsertBudget,
+      addCategory,
+      deleteCategory,
+      loadDemo,
+      resetAll,
+      startFresh,
+      applyRemote,
+    }),
+    [
+      data,
+      ready,
+      addTransaction,
+      updateTransaction,
+      deleteTransaction,
+      addTransfer,
+      deleteTransfer,
+      addAccount,
+      updateAccount,
+      deleteAccount,
+      addRule,
+      updateRule,
+      deleteRule,
+      addDebt,
+      updateDebt,
+      deleteDebt,
+      addDebtPayment,
+      deleteDebtPayment,
+      updateSettings,
+      upsertBudget,
+      addCategory,
+      deleteCategory,
+      loadDemo,
+      resetAll,
+      startFresh,
+      applyRemote,
+    ],
+  );
+
+  return <LedgerContext.Provider value={value}>{children}</LedgerContext.Provider>;
+}
+
+export function useLedger(): LedgerContextValue {
+  const context = useContext(LedgerContext);
+  if (!context) throw new Error('useLedger must be used inside LedgerProvider');
+  return context;
+}

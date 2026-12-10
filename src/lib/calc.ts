@@ -1,0 +1,436 @@
+import {
+  daysInMonth,
+  monthDiff,
+  monthKeyOf,
+  monthLabel,
+  shiftMonth,
+  todayIso,
+  type Account,
+  type Category,
+  type Debt,
+  type LedgerData,
+  type RecurringRule,
+  type Transaction,
+  type Transfer,
+} from './ledger';
+import { dueDatesFor } from './recurring';
+
+export interface MonthSummary {
+  key: string;
+  income: number;
+  expense: number;
+  balance: number;
+  savingRate: number;
+}
+
+export function transactionsOfMonth(transactions: Transaction[], key: string): Transaction[] {
+  return transactions.filter((tx) => monthKeyOf(tx.date) === key);
+}
+
+export function sumByType(transactions: Transaction[], type: Transaction['type']): number {
+  return transactions.reduce((total, tx) => (tx.type === type ? total + tx.amount : total), 0);
+}
+
+export function monthSummary(transactions: Transaction[], key: string): MonthSummary {
+  const rows = transactionsOfMonth(transactions, key);
+  const income = sumByType(rows, 'income');
+  const expense = sumByType(rows, 'expense');
+  return {
+    key,
+    income,
+    expense,
+    balance: income - expense,
+    savingRate: income > 0 ? (income - expense) / income : 0,
+  };
+}
+
+export function lastMonthKeys(count: number, from: string = monthKeyOf(todayIso())): string[] {
+  const keys: string[] = [];
+  const [year, month] = from.split('-').map(Number);
+  for (let i = count - 1; i >= 0; i -= 1) {
+    const d = new Date(year, month - 1 - i, 1);
+    keys.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+  }
+  return keys;
+}
+
+export interface MonthPoint extends MonthSummary {
+  label: string;
+}
+
+export function monthlySeries(transactions: Transaction[], keys: string[]): MonthPoint[] {
+  return keys.map((key) => {
+    const summary = monthSummary(transactions, key);
+    const [, month] = key.split('-').map(Number);
+    return { ...summary, label: `${month}` };
+  });
+}
+
+export interface CategoryTotal {
+  category: Category;
+  total: number;
+  count: number;
+  share: number;
+  budgetRatio: number | null;
+}
+
+export function categoryTotals(
+  transactions: Transaction[],
+  categories: Category[],
+  key: string,
+  type: 'expense' | 'income' = 'expense',
+): CategoryTotal[] {
+  const rows = transactionsOfMonth(transactions, key).filter((tx) => tx.type === type);
+  const total = sumByType(rows, type);
+  const map = new Map<string, { total: number; count: number }>();
+  rows.forEach((tx) => {
+    const current = map.get(tx.categoryId) ?? { total: 0, count: 0 };
+    current.total += tx.amount;
+    current.count += 1;
+    map.set(tx.categoryId, current);
+  });
+
+  return categories
+    .filter((category) => category.type === type)
+    .map((category) => {
+      const entry = map.get(category.id) ?? { total: 0, count: 0 };
+      return {
+        category,
+        total: entry.total,
+        count: entry.count,
+        share: total > 0 ? entry.total / total : 0,
+        budgetRatio: category.budget && category.budget > 0 ? entry.total / category.budget : null,
+      };
+    })
+    .sort((a, b) => b.total - a.total);
+}
+
+export function spentByCategory(
+  transactions: Transaction[],
+  categoryId: string,
+  key: string,
+): number {
+  return transactionsOfMonth(transactions, key)
+    .filter((tx) => tx.type === 'expense' && tx.categoryId === categoryId)
+    .reduce((total, tx) => total + tx.amount, 0);
+}
+
+export interface Insight {
+  tone: 'good' | 'warn' | 'neutral';
+  text: string;
+}
+
+export function buildInsight(summary: MonthSummary, top: CategoryTotal | undefined): Insight {
+  if (summary.income === 0 && summary.expense === 0) {
+    return { tone: 'neutral', text: 'سجّل أول حركة هذا الشهر لتبدأ الصورة المالية في الظهور.' };
+  }
+  if (summary.income === 0) {
+    return { tone: 'warn', text: 'لم تسجّل أي دخل هذا الشهر بعد، أضفه لتحسب نسبة التوفير بدقة.' };
+  }
+  if (summary.expense > summary.income) {
+    return {
+      tone: 'warn',
+      text: 'مصروفك تجاوز دخلك هذا الشهر. راجع أكبر فئة قبل نهايته.',
+    };
+  }
+  if (top && top.budgetRatio && top.budgetRatio > 1) {
+    return {
+      tone: 'warn',
+      text: `تجاوزت ميزانية «${top.category.name}» بـ ${Math.round((top.budgetRatio - 1) * 100)}٪.`,
+    };
+  }
+  if (summary.savingRate >= 0.2) {
+    return {
+      tone: 'good',
+      text: `وفّرت ${Math.round(summary.savingRate * 100)}٪ من دخلك هذا الشهر — استمر.`,
+    };
+  }
+  return {
+    tone: 'neutral',
+    text: 'أنت داخل حدود دخلك. يمكنك تحسين التوفير بمتابعة الفئات الأكثر استهلاكًا.',
+  };
+}
+
+export function averageDailyExpense(transactions: Transaction[], key: string): number {
+  const expense = monthSummary(transactions, key).expense;
+  const today = todayIso();
+  const dayCount = monthKeyOf(today) === key ? Number(today.slice(8, 10)) : daysInMonth(key);
+  return dayCount > 0 ? expense / dayCount : 0;
+}
+
+export function noSpendDays(transactions: Transaction[], key: string): number {
+  const rows = transactionsOfMonth(transactions, key).filter((tx) => tx.type === 'expense');
+  const days = new Set(rows.map((tx) => tx.date));
+  const today = todayIso();
+  const total = monthKeyOf(today) === key ? Number(today.slice(8, 10)) : daysInMonth(key);
+  return Math.max(total - days.size, 0);
+}
+
+export function groupByDate(transactions: Transaction[]): { date: string; items: Transaction[] }[] {
+  const map = new Map<string, Transaction[]>();
+  [...transactions]
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .forEach((tx) => {
+      const list = map.get(tx.date) ?? [];
+      list.push(tx);
+      map.set(tx.date, list);
+    });
+  return Array.from(map.entries()).map(([date, items]) => ({ date, items }));
+}
+
+/* ---------- accounts & transfers ---------- */
+
+export const FALLBACK_ACCOUNT_ID = 'acc_cash';
+
+export function resolveAccountId(accountId: string | undefined, accounts: Account[]): string {
+  if (accountId && accounts.some((account) => account.id === accountId)) return accountId;
+  return accounts[0]?.id ?? FALLBACK_ACCOUNT_ID;
+}
+
+export function accountBalance(
+  account: Account,
+  transactions: Transaction[],
+  transfers: Transfer[],
+  accounts: Account[],
+): number {
+  const own = transactions.filter(
+    (tx) => resolveAccountId(tx.accountId, accounts) === account.id,
+  );
+  const income = sumByType(own, 'income');
+  const expense = sumByType(own, 'expense');
+  const incoming = transfers
+    .filter((item) => item.toAccountId === account.id)
+    .reduce((sum, item) => sum + item.amount, 0);
+  const outgoing = transfers
+    .filter((item) => item.fromAccountId === account.id)
+    .reduce((sum, item) => sum + item.amount, 0);
+  return account.openingBalance + income - expense + incoming - outgoing;
+}
+
+export interface AccountBalanceRow {
+  account: Account;
+  balance: number;
+  monthIncome: number;
+  monthExpense: number;
+  activity: number;
+}
+
+export function accountsOverview(
+  data: Pick<LedgerData, 'accounts' | 'transactions' | 'transfers'>,
+  month: string,
+): AccountBalanceRow[] {
+  return data.accounts.map((account) => {
+    const own = transactionsOfMonth(data.transactions, month).filter(
+      (tx) => resolveAccountId(tx.accountId, data.accounts) === account.id,
+    );
+    const monthIncome = sumByType(own, 'income');
+    const monthExpense = sumByType(own, 'expense');
+    return {
+      account,
+      balance: accountBalance(account, data.transactions, data.transfers, data.accounts),
+      monthIncome,
+      monthExpense,
+      activity: monthIncome + monthExpense,
+    };
+  });
+}
+
+export function totalBalance(
+  data: Pick<LedgerData, 'accounts' | 'transactions' | 'transfers'>,
+): number {
+  return data.accounts.reduce(
+    (sum, account) => sum + accountBalance(account, data.transactions, data.transfers, data.accounts),
+    0,
+  );
+}
+
+/* ---------- debts, loans & advances ---------- */
+
+export function debtPaid(debt: Debt): number {
+  return debt.payments.reduce((sum, payment) => sum + payment.amount, 0);
+}
+
+/** Count of instalments planned, never less than one. */
+export function debtInstallments(debt: Debt): number {
+  return Math.max(Math.round(debt.installments || 1), 1);
+}
+
+export function debtInstallmentAmount(debt: Debt): number {
+  return debt.amount / debtInstallments(debt);
+}
+
+export function debtInstallmentsPaid(debt: Debt): number {
+  const per = debtInstallmentAmount(debt);
+  if (per <= 0) return 0;
+  return Math.min(Math.round(debtPaid(debt) / per), debtInstallments(debt));
+}
+
+export function debtRemaining(debt: Debt): number {
+  return Math.max(debt.amount - debtPaid(debt), 0);
+}
+
+export function debtProgress(debt: Debt): number {
+  return debt.amount > 0 ? Math.min(debtPaid(debt) / debt.amount, 1) : 0;
+}
+
+export interface DebtSummary {
+  owedByMe: number;
+  owedToMe: number;
+  net: number;
+  activeCount: number;
+  overdueCount: number;
+  dueSoonCount: number;
+}
+
+export function debtSummary(debts: Debt[]): DebtSummary {
+  const today = todayIso();
+  const soon = new Date();
+  soon.setDate(soon.getDate() + 14);
+  const soonIso = `${soon.getFullYear()}-${String(soon.getMonth() + 1).padStart(2, '0')}-${String(
+    soon.getDate(),
+  ).padStart(2, '0')}`;
+
+  let owedByMe = 0;
+  let owedToMe = 0;
+  let activeCount = 0;
+  let overdueCount = 0;
+  let dueSoonCount = 0;
+
+  debts.forEach((debt) => {
+    const remaining = debtRemaining(debt);
+    if (remaining <= 0) return;
+    activeCount += 1;
+    if (debt.direction === 'owed_by_me') owedByMe += remaining;
+    else owedToMe += remaining;
+    if (debt.dueDate && debt.dueDate < today) overdueCount += 1;
+    else if (debt.dueDate && debt.dueDate <= soonIso) dueSoonCount += 1;
+  });
+
+  return {
+    owedByMe,
+    owedToMe,
+    net: owedToMe - owedByMe,
+    activeCount,
+    overdueCount,
+    dueSoonCount,
+  };
+}
+
+export function sortDebts(debts: Debt[]): Debt[] {
+  const today = todayIso();
+  return [...debts].sort((a, b) => {
+    const aRemaining = debtRemaining(a);
+    const bRemaining = debtRemaining(b);
+    if ((aRemaining > 0) !== (bRemaining > 0)) return aRemaining > 0 ? -1 : 1;
+    const aOverdue = Boolean(a.dueDate && a.dueDate < today && aRemaining > 0);
+    const bOverdue = Boolean(b.dueDate && b.dueDate < today && bRemaining > 0);
+    if (aOverdue !== bOverdue) return aOverdue ? -1 : 1;
+    if (a.dueDate && b.dueDate && a.dueDate !== b.dueDate) return a.dueDate.localeCompare(b.dueDate);
+    if (a.dueDate && !b.dueDate) return -1;
+    if (!a.dueDate && b.dueDate) return 1;
+    return b.startDate.localeCompare(a.startDate);
+  });
+}
+
+/* ---------- recurring ---------- */
+
+export function recurringMonthlyCommitment(rules: RecurringRule[]): number {
+  return rules
+    .filter((rule) => rule.active && rule.type === 'expense')
+    .reduce((sum, rule) => sum + rule.amount / Math.max(rule.intervalMonths, 1), 0);
+}
+
+export function recurringRemainingCount(rule: RecurringRule): number | null {
+  if (rule.occurrences === null) return null;
+  const passed = dueDatesFor(rule, monthKeyOf(todayIso())).length;
+  return Math.max(rule.occurrences - passed, 0);
+}
+
+export function isRecurringFinished(rule: RecurringRule): boolean {
+  const remaining = recurringRemainingCount(rule);
+  return remaining !== null && remaining <= 0;
+}
+
+export function upcomingRecurring(rules: RecurringRule[], days = 30): { rule: RecurringRule; date: string }[] {
+  const today = todayIso();
+  const limit = new Date();
+  limit.setDate(limit.getDate() + days);
+  const limitIso = `${limit.getFullYear()}-${String(limit.getMonth() + 1).padStart(2, '0')}-${String(
+    limit.getDate(),
+  ).padStart(2, '0')}`;
+
+  const items: { rule: RecurringRule; date: string }[] = [];
+  rules
+    .filter((rule) => rule.active)
+    .forEach((rule) => {
+      const nextMonth = monthKeyOf(limitIso);
+      dueDatesFor(rule, nextMonth)
+        .filter((date) => date >= today && date <= limitIso)
+        .forEach((date) => items.push({ rule, date }));
+    });
+  return items.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+export function recurringGrowth(monthsBack = 4): { key: string; total: number }[] {
+  return Array.from({ length: monthsBack }, (_, index) => {
+    const d = new Date();
+    d.setMonth(d.getMonth() - (monthsBack - 1 - index));
+    return { key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, total: 0 };
+  });
+}
+
+export function ruleMonthsPassed(rule: RecurringRule): number {
+  return Math.max(monthDiff(rule.startMonth, monthKeyOf(todayIso())), 0);
+}
+
+export interface ForecastHit {
+  rule: RecurringRule;
+  date: string;
+}
+
+export interface ForecastMonth {
+  key: string;
+  label: string;
+  expense: number;
+  income: number;
+  net: number;
+  hits: ForecastHit[];
+}
+
+/** Projects the recurring rules onto the coming months, honouring interval and occurrence limits. */
+export function recurringForecast(
+  rules: RecurringRule[],
+  months = 6,
+  from: string = monthKeyOf(todayIso()),
+): ForecastMonth[] {
+  const active = rules.filter((rule) => rule.active);
+
+  return Array.from({ length: months }, (_, index) => {
+    const key = shiftMonth(from, index);
+    const hits: ForecastHit[] = [];
+
+    active.forEach((rule) => {
+      dueDatesFor(rule, key)
+        .filter((date) => monthKeyOf(date) === key)
+        .forEach((date) => hits.push({ rule, date }));
+    });
+
+    const expense = hits.reduce(
+      (sum, hit) => (hit.rule.type === 'expense' ? sum + hit.rule.amount : sum),
+      0,
+    );
+    const income = hits.reduce(
+      (sum, hit) => (hit.rule.type === 'income' ? sum + hit.rule.amount : sum),
+      0,
+    );
+
+    return {
+      key,
+      label: monthLabel(key),
+      expense,
+      income,
+      net: income - expense,
+      hits: hits.sort((a, b) => a.date.localeCompare(b.date)),
+    };
+  });
+}

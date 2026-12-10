@@ -1,0 +1,156 @@
+import { useMemo, useState } from 'react';
+import { CalendarClock, TrendingDown, TrendingUp } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { formatMoney, shortDate, type Category, type CurrencyCode } from '@/lib/ledger';
+import type { ForecastMonth } from '@/lib/calc';
+import { categoryIcon } from '@/lib/icons';
+
+interface Props {
+  months: ForecastMonth[];
+  currency: CurrencyCode;
+  categoryById: Map<string, Category>;
+}
+
+const TONE = {
+  expense: 'text-foreground',
+  income: 'text-[hsl(var(--income))]',
+} as const;
+
+export function RecurringForecast({ months, currency, categoryById }: Props) {
+  const [selected, setSelected] = useState(months[0]?.key ?? '');
+  const active = useMemo(
+    () => months.find((month) => month.key === selected) ?? months[0],
+    [months, selected],
+  );
+
+  const totals = useMemo(
+    () =>
+      months.reduce(
+        (sum, month) => ({
+          expense: sum.expense + month.expense,
+          income: sum.income + month.income,
+        }),
+        { expense: 0, income: 0 },
+      ),
+    [months],
+  );
+
+  if (months.length === 0) return null;
+
+  return (
+    <section className="rounded-2xl border border-border bg-card">
+      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-border/70 px-4 py-3.5">
+        <div>
+          <h2 className="text-[15px] font-semibold text-foreground">الأشهر القادمة</h2>
+          <p className="mt-0.5 text-[11.5px] leading-5 text-muted-foreground">
+            توقّع من قواعدك النشطة فقط، قبل أن تُسجَّل الحركات فعليًا.
+          </p>
+        </div>
+        <p className="num text-[11.5px] text-muted-foreground">
+          مصروف ٦ أشهر: <span className="font-semibold text-foreground">{formatMoney(totals.expense, currency)}</span>
+        </p>
+      </div>
+
+      <div className="flex gap-1.5 overflow-x-auto px-4 py-3">
+        {months.map((month) => {
+          const isActive = month.key === active?.key;
+          return (
+            <button
+              key={month.key}
+              type="button"
+              onClick={() => setSelected(month.key)}
+              aria-pressed={isActive}
+              className={cn(
+                'flex min-w-[86px] shrink-0 flex-col items-center gap-1 rounded-xl border px-3 py-2 transition-colors',
+                isActive
+                  ? 'border-primary bg-primary text-primary-foreground'
+                  : 'border-border text-foreground hover:bg-secondary',
+              )}
+            >
+              <span className="text-[11.5px] font-medium">{month.label}</span>
+              <span className="num text-[12.5px] font-semibold">
+                {formatMoney(month.expense, currency)}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {active && (
+        <div className="border-t border-border/70 px-4 py-3.5">
+          <div className="grid grid-cols-3 gap-2">
+            <Tally
+              icon={<TrendingDown className="h-3.5 w-3.5" strokeWidth={1.9} />}
+              label="مصروف متوقع"
+              value={formatMoney(active.expense, currency)}
+            />
+            <Tally
+              icon={<TrendingUp className="h-3.5 w-3.5" strokeWidth={1.9} />}
+              label="دخل متوقع"
+              value={formatMoney(active.income, currency)}
+            />
+            <Tally
+              icon={<CalendarClock className="h-3.5 w-3.5" strokeWidth={1.9} />}
+              label="الصافي"
+              value={formatMoney(active.net, currency)}
+            />
+          </div>
+
+          {active.hits.length === 0 ? (
+            <p className="mt-3 rounded-xl bg-secondary px-3 py-3 text-[12px] leading-6 text-muted-foreground">
+              لا استحقاقات في هذا الشهر — كل قواعدك منتهية أو موقوفة.
+            </p>
+          ) : (
+            <ul className="mt-3 space-y-2">
+              {active.hits.map(({ rule, date }) => {
+                const category = categoryById.get(rule.categoryId);
+                const Icon = categoryIcon(category?.icon ?? 'dots');
+                return (
+                  <li key={`${rule.id}_${date}`} className="flex items-center gap-2.5">
+                    <span
+                      className="grid h-8 w-8 shrink-0 place-items-center rounded-lg"
+                      style={{
+                        backgroundColor: `${category?.color ?? '#6B7A75'}14`,
+                        color: category?.color ?? '#6B7A75',
+                      }}
+                    >
+                      <Icon className="h-4 w-4" strokeWidth={1.8} />
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-[12.5px] text-foreground">
+                      {rule.note || category?.name || 'مصروف متكرر'}
+                    </span>
+                    <span className="num text-[11px] text-muted-foreground">{shortDate(date)}</span>
+                    <span className={cn('num text-[12.5px] font-semibold', TONE[rule.type])}>
+                      {rule.type === 'income' ? '+' : '−'}
+                      {formatMoney(rule.amount, currency)}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Tally({
+  icon,
+  label,
+  value,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="rounded-xl bg-secondary/70 px-2.5 py-2">
+      <p className="flex items-center gap-1 text-[10.5px] text-muted-foreground">
+        <span className="text-primary">{icon}</span>
+        {label}
+      </p>
+      <p className="num mt-0.5 text-[13px] font-semibold text-foreground">{value}</p>
+    </div>
+  );
+}

@@ -1,0 +1,470 @@
+import {
+  CURRENCIES,
+  formatNumber,
+  shortDate,
+  type Account,
+  type Category,
+  type CurrencyCode,
+  type Transaction,
+} from './ledger';
+
+const SIZE = 1080;
+const PAD = 72;
+const PAPER = '#FBF7EF';
+const CARD = '#FFFCF5';
+const INK = '#145043';
+const TEXT = '#12211C';
+const MUTED = '#5C6B66';
+const LINE = '#E3DACB';
+const INCOME = '#2F7D5F';
+const EXPENSE = '#C2563C';
+
+export interface ShareCardRow {
+  label: string;
+  value: string;
+  tone?: 'default' | 'income' | 'expense' | 'muted';
+  hint?: string;
+}
+
+export interface ShareCardOptions {
+  title: string;
+  subtitle?: string;
+  /** Big headline number, already formatted. */
+  headline?: string;
+  headlineCaption?: string;
+  headlineTone?: 'default' | 'income' | 'expense';
+  /** Small chips under the headline, e.g. account type and currency. */
+  badges?: string[];
+  rows?: ShareCardRow[];
+  /** Footer detail line, e.g. «12 حركة». */
+  meta?: string;
+  appName?: string;
+  appUrl?: string;
+  exportDate?: string;
+}
+
+const FONT_STACK = "'IBM Plex Sans Arabic', 'Segoe UI', system-ui, sans-serif";
+
+function roundedRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+) {
+  const radius = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + w, y, x + w, y + h, radius);
+  ctx.arcTo(x + w, y + h, x, y + h, radius);
+  ctx.arcTo(x, y + h, x, y, radius);
+  ctx.arcTo(x, y, x + w, y, radius);
+  ctx.closePath();
+}
+
+async function ensureFonts(): Promise<void> {
+  if (typeof document === 'undefined' || !document.fonts) return;
+  try {
+    await document.fonts.ready;
+    await Promise.all([
+      document.fonts.load(`600 54px 'IBM Plex Sans Arabic'`),
+      document.fonts.load(`500 30px 'IBM Plex Sans Arabic'`),
+      document.fonts.load(`400 26px 'IBM Plex Sans Arabic'`),
+    ]);
+  } catch {
+    /* fall back to system font */
+  }
+}
+
+/** Draws the Mizan scale mark (balance) with strokes. */
+function drawScaleMark(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  size: number,
+  color: string,
+) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = Math.max(2.5, size * 0.062);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - size * 0.42);
+  ctx.lineTo(cx, cy + size * 0.34);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(cx - size * 0.2, cy + size * 0.4);
+  ctx.lineTo(cx + size * 0.2, cy + size * 0.4);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(cx - size * 0.4, cy - size * 0.3);
+  ctx.lineTo(cx + size * 0.4, cy - size * 0.3);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(cx, cy - size * 0.44, size * 0.065, 0, Math.PI * 2);
+  ctx.stroke();
+
+  [-1, 1].forEach((dir) => {
+    const px = cx + dir * size * 0.4;
+    const py = cy - size * 0.3;
+    ctx.beginPath();
+    ctx.moveTo(px, py);
+    ctx.lineTo(px, py + size * 0.14);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(px, py + size * 0.14, size * 0.17, 0, Math.PI);
+    ctx.stroke();
+  });
+
+  ctx.restore();
+}
+
+function toneColor(tone: ShareCardRow['tone'] | ShareCardOptions['headlineTone']): string {
+  if (tone === 'income') return INCOME;
+  if (tone === 'expense') return EXPENSE;
+  if (tone === 'muted') return MUTED;
+  return TEXT;
+}
+
+function formatExportDate(value?: string): string {
+  const date = value ? new Date(value) : new Date();
+  try {
+    return new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }).format(date);
+  } catch {
+    return shortDate(date.toISOString().slice(0, 10));
+  }
+}
+
+/** Draws one text line, shrinking the font until it fits the given width. */
+function fitText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number,
+  startSize: number,
+  weight = 600,
+  minSize = 34,
+): number {
+  let size = startSize;
+  do {
+    ctx.font = `${weight} ${size}px ${FONT_STACK}`;
+    if (ctx.measureText(text).width <= maxWidth) break;
+    size -= 4;
+  } while (size > minSize);
+  return size;
+}
+
+/** Renders the share card at a dynamic height (never clipped) and returns a PNG blob. */
+export async function renderShareCard(options: ShareCardOptions): Promise<Blob> {
+  await ensureFonts();
+
+  const rows = (options.rows ?? []).slice(0, 4);
+  const badges = (options.badges ?? []).slice(0, 3);
+
+  // Dynamic layout: square as a baseline, taller when the table needs the room.
+  const HEADER_BOTTOM = PAD + 268;
+  const TITLE_TOP = HEADER_BOTTOM + 52;
+  const HEAD_TOP = TITLE_TOP + 34;
+  const HEAD_HEIGHT = 226;
+  const TABLE_TOP = HEAD_TOP + HEAD_HEIGHT + 52;
+  const ROW_HEIGHT = 56;
+  const TABLE_BOTTOM = TABLE_TOP + rows.length * ROW_HEIGHT;
+  const FOOTER_GAP = 44;
+  const FOOTER_TOP = TABLE_BOTTOM + FOOTER_GAP;
+  const FOOTER_BOTTOM_PAD = 74;
+  const height = Math.max(SIZE, FOOTER_TOP + FOOTER_BOTTOM_PAD);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = SIZE;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('canvas-unavailable');
+
+  ctx.direction = 'rtl';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'alphabetic';
+
+  const appName = options.appName?.trim() || 'ميزان';
+  const appUrl = options.appUrl?.trim() || 'mizan365.com';
+
+  // Paper
+  ctx.fillStyle = PAPER;
+  ctx.fillRect(0, 0, SIZE, height);
+
+  /* ---------------------------------- Header --------------------------------- */
+  ctx.save();
+  ctx.shadowColor = 'rgba(20, 35, 31, 0.16)';
+  ctx.shadowBlur = 42;
+  ctx.shadowOffsetY = 18;
+  ctx.fillStyle = INK;
+  roundedRect(ctx, PAD, PAD, SIZE - PAD * 2, 268, 46);
+  ctx.fill();
+  ctx.restore();
+
+  // Logo badge
+  const badgeSize = 92;
+  const badgeX = SIZE - PAD - 44 - badgeSize;
+  const badgeY = PAD + 44;
+  ctx.fillStyle = 'rgba(251, 247, 239, 0.14)';
+  roundedRect(ctx, badgeX, badgeY, badgeSize, badgeSize, 28);
+  ctx.fill();
+  drawScaleMark(ctx, badgeX + badgeSize / 2, badgeY + badgeSize / 2, badgeSize * 0.62, PAPER);
+
+  // Name + slogan
+  ctx.textAlign = 'right';
+  ctx.fillStyle = PAPER;
+  ctx.font = `600 54px ${FONT_STACK}`;
+  ctx.fillText(appName, badgeX - 26, badgeY + 52);
+
+  ctx.font = `400 25px ${FONT_STACK}`;
+  ctx.fillStyle = 'rgba(251, 247, 239, 0.72)';
+  ctx.fillText('إدارة مالية ذكية لحياتك اليومية', badgeX - 26, badgeY + 94);
+
+  // Export date chip (opposite corner, same row as the logo)
+  const dateText = formatExportDate(options.exportDate);
+  ctx.font = `500 24px ${FONT_STACK}`;
+  const dateLabel = `تاريخ التصدير · ${dateText}`;
+  const dateWidth = Math.min(ctx.measureText(dateLabel).width + 44, badgeX - PAD - 120);
+  ctx.fillStyle = 'rgba(251, 247, 239, 0.12)';
+  roundedRect(ctx, PAD + 44, badgeY + 20, dateWidth, 54, 27);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(251, 247, 239, 0.86)';
+  ctx.textAlign = 'right';
+  ctx.fillText(dateLabel, PAD + 44 + dateWidth - 22, badgeY + 55);
+
+  /* -------------------------------- Title line ------------------------------- */
+  const titleY = TITLE_TOP;
+  ctx.textAlign = 'right';
+  ctx.fillStyle = TEXT;
+  const titleSize = fitText(
+    ctx,
+    options.title,
+    SIZE - PAD * 2 - (options.subtitle ? 330 : 0),
+    42,
+    600,
+    28,
+  );
+  ctx.font = `600 ${titleSize}px ${FONT_STACK}`;
+  ctx.fillText(options.title, SIZE - PAD, titleY);
+
+  if (options.subtitle) {
+    ctx.textAlign = 'left';
+    ctx.font = `400 24px ${FONT_STACK}`;
+    ctx.fillStyle = MUTED;
+    ctx.fillText(options.subtitle, PAD, titleY - 6);
+    ctx.textAlign = 'right';
+  }
+
+  /* ------------------------------ Headline card ------------------------------ */
+  const headTop = HEAD_TOP;
+  const headHeight = 226;
+  ctx.save();
+  ctx.shadowColor = 'rgba(20, 35, 31, 0.10)';
+  ctx.shadowBlur = 34;
+  ctx.shadowOffsetY = 14;
+  ctx.fillStyle = CARD;
+  roundedRect(ctx, PAD, headTop, SIZE - PAD * 2, headHeight, 40);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.strokeStyle = LINE;
+  ctx.lineWidth = 2;
+  roundedRect(ctx, PAD, headTop, SIZE - PAD * 2, headHeight, 40);
+  ctx.stroke();
+
+  const cardPad = 40;
+  ctx.textAlign = 'right';
+  ctx.font = `400 27px ${FONT_STACK}`;
+  ctx.fillStyle = MUTED;
+  ctx.fillText(options.headlineCaption ?? 'المبلغ', SIZE - PAD - cardPad, headTop + 58);
+
+  if (options.headline) {
+    const size = fitText(
+      ctx,
+      options.headline,
+      SIZE - PAD * 2 - cardPad * 2,
+      82,
+      600,
+      40,
+    );
+    ctx.font = `600 ${size}px ${FONT_STACK}`;
+    ctx.fillStyle = toneColor(options.headlineTone);
+    ctx.fillText(options.headline, SIZE - PAD - cardPad, headTop + 148);
+  }
+
+  // Badge chips (right to left, RTL flow)
+  let chipCursor = SIZE - PAD - cardPad;
+  const chipY = headTop + headHeight - 64;
+  badges.forEach((label) => {
+    ctx.font = `500 23px ${FONT_STACK}`;
+    const width = ctx.measureText(label).width + 42;
+    if (chipCursor - width < PAD + cardPad) return;
+    ctx.fillStyle = 'rgba(20, 80, 67, 0.08)';
+    roundedRect(ctx, chipCursor - width, chipY, width, 46, 23);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(20, 80, 67, 0.16)';
+    ctx.lineWidth = 1.5;
+    roundedRect(ctx, chipCursor - width, chipY, width, 46, 23);
+    ctx.stroke();
+    ctx.fillStyle = INK;
+    ctx.textAlign = 'center';
+    ctx.fillText(label, chipCursor - width / 2, chipY + 31);
+    ctx.textAlign = 'right';
+    chipCursor -= width + 14;
+  });
+
+  /* ---------------------------------- Table --------------------------------- */
+  const tableTop = TABLE_TOP;
+  const rowHeight = ROW_HEIGHT;
+
+  rows.forEach((row, index) => {
+    const baseline = tableTop + index * rowHeight + 42;
+
+    ctx.textAlign = 'right';
+    ctx.font = `400 27px ${FONT_STACK}`;
+    ctx.fillStyle = MUTED;
+    ctx.fillText(row.label, SIZE - PAD - 8, baseline);
+
+    ctx.textAlign = 'left';
+    ctx.font = `600 31px ${FONT_STACK}`;
+    ctx.fillStyle = toneColor(row.tone);
+    ctx.fillText(row.value, PAD + 8, baseline);
+
+    if (row.hint) {
+      ctx.textAlign = 'right';
+      ctx.font = `400 21px ${FONT_STACK}`;
+      ctx.fillStyle = MUTED;
+      ctx.fillText(row.hint, SIZE - PAD - 8, baseline + 26);
+    }
+
+    ctx.textAlign = 'right';
+    ctx.strokeStyle = LINE;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(PAD + 8, tableTop + (index + 1) * rowHeight - 6);
+    ctx.lineTo(SIZE - PAD - 8, tableTop + (index + 1) * rowHeight - 6);
+    ctx.stroke();
+  });
+
+  /* --------------------------------- Footer --------------------------------- */
+  const footerTop = FOOTER_TOP;
+  ctx.strokeStyle = 'rgba(20, 80, 67, 0.22)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(PAD, footerTop);
+  ctx.lineTo(SIZE - PAD, footerTop);
+  ctx.stroke();
+
+  // Brand + scale mark on the right
+  const markSize = 26;
+  drawScaleMark(ctx, SIZE - PAD - 12, footerTop + 44, markSize, INK);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = INK;
+  ctx.font = `600 27px ${FONT_STACK}`;
+  ctx.fillText(appName, SIZE - PAD - 34, footerTop + 54);
+
+  if (options.meta) {
+    ctx.font = `400 22px ${FONT_STACK}`;
+    ctx.fillStyle = MUTED;
+    ctx.fillText(options.meta, SIZE - PAD - 34, footerTop + 88);
+  }
+
+  // Platform link on the left, aligned with the brand baseline
+  ctx.textAlign = 'left';
+  ctx.font = `500 25px ${FONT_STACK}`;
+  ctx.fillStyle = MUTED;
+  ctx.fillText(appUrl, PAD, footerTop + 54);
+
+  return new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (blob) resolve(blob);
+      else reject(new Error('encode-failed'));
+    }, 'image/png');
+  });
+}
+
+export function downloadBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+export function canShareFiles(file: File): boolean {
+  return (
+    typeof navigator !== 'undefined' &&
+    typeof navigator.canShare === 'function' &&
+    navigator.canShare({ files: [file] })
+  );
+}
+
+export async function shareCard(
+  blob: Blob,
+  filename: string,
+  text: string,
+): Promise<'shared' | 'unsupported'> {
+  const file = new File([blob], filename, { type: 'image/png' });
+  if (!canShareFiles(file)) return 'unsupported';
+  try {
+    await navigator.share({ files: [file], title: 'ميزان', text });
+    return 'shared';
+  } catch (error) {
+    const aborted = error instanceof Error && error.name === 'AbortError';
+    if (aborted) return 'shared';
+    return 'unsupported';
+  }
+}
+
+/** Builds share-card content for a single transaction. */
+export function transactionShareOptions(
+  transaction: Transaction,
+  category: Category | undefined,
+  account: Account | undefined,
+  currency: CurrencyCode,
+  appName: string,
+): ShareCardOptions {
+  const isIncome = transaction.type === 'income';
+  const title = transaction.note || category?.name || (isIncome ? 'إيراد' : 'مصروف');
+
+  return {
+    appName,
+    title,
+    subtitle: isIncome ? 'دخل مسجّل' : 'مصروف مسجّل',
+    headline: moneyText(isIncome ? transaction.amount : -transaction.amount, currency, {
+      sign: true,
+    }),
+    headlineCaption: 'قيمة الحركة',
+    headlineTone: isIncome ? 'income' : 'expense',
+    badges: [isIncome ? 'دخل' : 'مصروف', CURRENCIES[currency].label],
+    rows: [
+      { label: 'الفئة', value: category?.name ?? 'غير مصنّفة' },
+      { label: 'الحساب', value: account?.name ?? 'غير محدّد' },
+      { label: 'التاريخ', value: shortDate(transaction.date), tone: 'muted' },
+      { label: 'نوع الحركة', value: isIncome ? 'دخل' : 'مصروف', tone: isIncome ? 'income' : 'expense' },
+    ],
+    meta: `حركة مسجّلة في ${appName}`,
+  };
+}
+
+export function moneyText(
+  amount: number,
+  currency: CurrencyCode,
+  options?: { sign?: boolean },
+): string {
+  const body = formatNumber(amount, amount % 1 !== 0);
+  const marker = options?.sign ? (amount < 0 ? '−' : '+') : amount < 0 ? '−' : '';
+  return `${marker}${body} ${CURRENCIES[currency].symbol}`;
+}

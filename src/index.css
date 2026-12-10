@@ -1,0 +1,91 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 40 38% 96%;
+    --foreground: 165 30% 11%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 165 30% 11%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 165 30% 11%;
+
+    --primary: 167 55% 18%;
+    --primary-foreground: 40 40% 96%;
+
+    --secondary: 40 30% 92%;
+    --secondary-foreground: 165 25% 16%;
+
+    --muted: 40 24% 93%;
+    --muted-foreground: 160 8% 38%;
+
+    --accent: 36 46% 90%;
+    --accent-foreground: 165 25% 16%;
+
+    --destructive: 8 58% 45%;
+    --destructive-foreground: 40 40% 96%;
+
+    --border: 38 22% 87%;
+    --input: 38 22% 87%;
+    --ring: 167 45% 30%;
+
+    --income: 158 45% 32%;
+    --expense: 14 54% 50%;
+    --warn: 36 68% 45%;
+
+    --radius: 0.75rem;
+
+    --sidebar-background: 40 38% 96%;
+    --sidebar-foreground: 165 30% 11%;
+    --sidebar-primary: 167 55% 18%;
+    --sidebar-primary-foreground: 40 40% 96%;
+    --sidebar-accent: 40 30% 92%;
+    --sidebar-accent-foreground: 165 25% 16%;
+    --sidebar-border: 38 22% 87%;
+    --sidebar-ring: 167 45% 30%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: 'IBM Plex Sans Arabic', system-ui, 'Segoe UI', sans-serif;
+    font-feature-settings: 'kern' 1;
+  }
+
+  .num {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+
+  input[type='date']::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.5;
+  }
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .pb-safe {
+    padding-bottom: calc(4.75rem + env(safe-area-inset-bottom));
+  }
+}

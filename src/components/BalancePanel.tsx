@@ -1,0 +1,144 @@
+import type { ReactNode } from 'react';
+import { ArrowDownLeft, ArrowUpRight, Image as ImageIcon, PiggyBank, Wallet } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { CURRENCIES, formatNumber, type CurrencyCode } from '@/lib/ledger';
+import type { Insight, MonthSummary } from '@/lib/calc';
+
+interface BalancePanelProps {
+  summary: MonthSummary;
+  monthName: string;
+  currency: CurrencyCode;
+  ownerName: string;
+  insight: Insight;
+  onShare?: () => void;
+}
+
+export function BalancePanel({
+  summary,
+  monthName,
+  currency,
+  ownerName,
+  insight,
+  onShare,
+}: BalancePanelProps) {
+  const symbol = CURRENCIES[currency].symbol;
+  const total = summary.income + summary.expense;
+  const incomeShare = total > 0 ? (summary.income / total) * 100 : 50;
+  const isPositive = summary.balance >= 0;
+
+  const insightStyles = {
+    good: 'bg-white/15 text-primary-foreground',
+    warn: 'bg-[hsl(var(--warn))]/25 text-primary-foreground',
+    neutral: 'bg-white/10 text-primary-foreground/90',
+  } as const;
+
+  return (
+    <section className="rounded-3xl bg-primary p-5 text-primary-foreground md:p-7">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="text-[13px] font-medium text-primary-foreground/70">
+            {ownerName ? `${ownerName}، ` : ''}رصيد {monthName}
+          </p>
+          <p className="num mt-1 text-[38px] font-semibold leading-tight md:text-[44px]">
+            {isPositive ? '' : '−'}
+            {formatNumber(summary.balance)}
+            <span className="ms-2 text-[18px] font-medium text-primary-foreground/70 md:text-xl">
+              {symbol}
+            </span>
+          </p>
+        </div>
+        <div className="flex flex-col items-end gap-2">
+          <div className="rounded-full bg-white/10 px-3 py-1.5 text-[12px] font-medium">
+            {summary.income > 0
+              ? `توفير ${Math.round(summary.savingRate * 100)}٪ من الدخل`
+              : 'لم يُسجّل دخل بعد'}
+          </div>
+          {onShare && (
+            <button
+              type="button"
+              onClick={onShare}
+              className="flex items-center gap-1.5 rounded-full bg-primary-foreground/10 px-3 py-1.5 text-[11.5px] font-medium text-primary-foreground transition-colors hover:bg-primary-foreground hover:text-primary focus-visible:ring-2 focus-visible:ring-primary-foreground"
+            >
+              <ImageIcon className="h-3.5 w-3.5" strokeWidth={1.9} />
+              مشاركة كصورة
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-6">
+        <div className="flex h-2 w-full overflow-hidden rounded-full bg-white/15">
+          <div
+            className="h-full rounded-full bg-[hsl(var(--income))] transition-[width] duration-300"
+            style={{ width: `${incomeShare}%` }}
+            aria-hidden
+          />
+          <div className="h-full flex-1 bg-[#E0745A]" aria-hidden />
+        </div>
+        <div className="mt-2 flex items-center justify-between text-[12px] text-primary-foreground/70">
+          <span>دخل {Math.round(incomeShare)}٪</span>
+          <span>مصروف {Math.round(100 - incomeShare)}٪</span>
+        </div>
+      </div>
+
+      <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3">
+        <Metric
+          icon={<ArrowDownLeft className="h-4 w-4" strokeWidth={2} />}
+          label="الدخل"
+          value={formatNumber(summary.income)}
+          symbol={symbol}
+        />
+        <Metric
+          icon={<ArrowUpRight className="h-4 w-4" strokeWidth={2} />}
+          label="المصروف"
+          value={formatNumber(summary.expense)}
+          symbol={symbol}
+        />
+        <Metric
+          icon={<PiggyBank className="h-4 w-4" strokeWidth={1.8} />}
+          label="المتبقي للتوفير"
+          value={formatNumber(Math.max(summary.balance, 0))}
+          symbol={symbol}
+          className="col-span-2 md:col-span-1"
+        />
+      </div>
+
+      <p
+        className={cn(
+          'mt-5 flex items-start gap-2 rounded-xl px-3 py-2.5 text-[13px] leading-6',
+          insightStyles[insight.tone],
+        )}
+      >
+        <Wallet className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.8} />
+        {insight.text}
+      </p>
+    </section>
+  );
+}
+
+function Metric({
+  icon,
+  label,
+  value,
+  symbol,
+  className,
+}: {
+  icon: ReactNode;
+  label: string;
+  value: string;
+  symbol: string;
+  className?: string;
+}) {
+  return (
+    <div className={cn('rounded-xl bg-white/10 px-3 py-2.5', className)}>
+      <div className="flex items-center gap-1.5 text-[12px] text-primary-foreground/70">
+        {icon}
+        {label}
+      </div>
+      <p className="num mt-1 text-[17px] font-semibold">
+        {value}
+        <span className="ms-1 text-[12px] font-normal text-primary-foreground/60">{symbol}</span>
+      </p>
+    </div>
+  );
+}

@@ -1,0 +1,279 @@
+import { useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight, Plus, Search, SlidersHorizontal } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
+import { useLedger } from '@/state/LedgerContext';
+import { useCompose } from '@/components/AppShell';
+import { TransactionRow } from '@/components/TransactionRow';
+import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
+import { ShareImageDialog } from '@/components/ShareImageDialog';
+import { transactionShareOptions } from '@/lib/shareImage';
+import { groupByDate, monthSummary, transactionsOfMonth } from '@/lib/calc';
+import {
+  dayLabel,
+  formatMoney,
+  monthKeyOf,
+  monthLabel,
+  shiftMonth,
+  todayIso,
+  type Transaction,
+  type TxType,
+} from '@/lib/ledger';
+
+type Filter = 'all' | TxType;
+
+export default function TransactionsPage() {
+  const { data, deleteTransaction } = useLedger();
+  const compose = useCompose();
+  const [month, setMonth] = useState(monthKeyOf(todayIso()));
+  const [filter, setFilter] = useState<Filter>('all');
+  const [query, setQuery] = useState('');
+  const [pendingDelete, setPendingDelete] = useState<Transaction | null>(null);
+  const [pendingShare, setPendingShare] = useState<Transaction | null>(null);
+
+  const currentKey = monthKeyOf(todayIso());
+  const currency = data.settings.currency;
+  const categoryById = useMemo(
+    () => new Map(data.categories.map((category) => [category.id, category])),
+    [data.categories],
+  );
+  const accountById = useMemo(
+    () => new Map(data.accounts.map((account) => [account.id, account])),
+    [data.accounts],
+  );
+
+  const summary = useMemo(() => monthSummary(data.transactions, month), [data.transactions, month]);
+
+  const rows = useMemo(() => {
+    const term = query.trim();
+    return transactionsOfMonth(data.transactions, month)
+      .filter((tx) => (filter === 'all' ? true : tx.type === filter))
+      .filter((tx) => {
+        if (!term) return true;
+        const categoryName = categoryById.get(tx.categoryId)?.name ?? '';
+        return `${tx.note} ${categoryName}`.includes(term);
+      })
+      .sort((a, b) => b.date.localeCompare(a.date));
+  }, [categoryById, data.transactions, filter, month, query]);
+
+  const groups = useMemo(() => groupByDate(rows), [rows]);
+  const filteredTotals = useMemo(
+    () => ({
+      income: rows.filter((tx) => tx.type === 'income').reduce((sum, tx) => sum + tx.amount, 0),
+      expense: rows.filter((tx) => tx.type === 'expense').reduce((sum, tx) => sum + tx.amount, 0),
+    }),
+    [rows],
+  );
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-[22px] font-semibold text-foreground md:text-[26px]">الحركات</h1>
+          <p className="mt-1 text-[13px] text-muted-foreground">
+            كل ما دخل وخرج، مرتّبًا باليوم.
+          </p>
+        </div>
+        <div className="flex items-center gap-1 rounded-xl border border-border bg-card p-1">
+          <button
+            type="button"
+            onClick={() => setMonth((prev) => shiftMonth(prev, -1))}
+            className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            aria-label="الشهر السابق"
+          >
+            <ChevronRight className="h-4 w-4" strokeWidth={2} />
+          </button>
+          <span className="min-w-[104px] text-center text-[13px] font-semibold text-foreground">
+            {monthLabel(month)}
+          </span>
+          <button
+            type="button"
+            onClick={() => setMonth((prev) => shiftMonth(prev, 1))}
+            disabled={month >= currentKey}
+            className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-ring"
+            aria-label="الشهر التالي"
+          >
+            <ChevronLeft className="h-4 w-4" strokeWidth={2} />
+          </button>
+        </div>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        <SummaryTile label="دخل الشهر" value={formatMoney(summary.income, currency)} />
+        <SummaryTile label="مصروف الشهر" value={formatMoney(summary.expense, currency)} />
+        <SummaryTile
+          label="المتبقي"
+          value={formatMoney(summary.balance, currency)}
+          highlight
+        />
+      </div>
+
+      <section className="rounded-2xl border border-border bg-card">
+        <div className="flex flex-col gap-3 border-b border-border p-4 md:flex-row md:items-center">
+          <div className="flex gap-1 rounded-xl bg-secondary p-1">
+            {(
+              [
+                { value: 'all', label: 'الكل' },
+                { value: 'expense', label: 'مصروف' },
+                { value: 'income', label: 'دخل' },
+              ] as { value: Filter; label: string }[]
+            ).map((item) => (
+              <button
+                key={item.value}
+                type="button"
+                onClick={() => setFilter(item.value)}
+                aria-pressed={filter === item.value}
+                className={cn(
+                  'h-9 rounded-lg px-3 text-[13px] font-medium transition-colors',
+                  filter === item.value
+                    ? 'bg-card text-foreground shadow-[0_1px_2px_rgba(20,35,31,0.08)]'
+                    : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="ابحث في الملاحظات أو الفئات"
+              aria-label="بحث في الحركات"
+              className="h-11 rounded-xl bg-background pe-9 text-[13px]"
+            />
+          </div>
+
+          <Button
+            onClick={() => compose.openNew('expense')}
+            className="h-11 shrink-0 gap-2 rounded-xl text-[13px] font-semibold"
+          >
+            <Plus className="h-4 w-4" strokeWidth={2.2} />
+            حركة جديدة
+          </Button>
+        </div>
+
+        {rows.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 px-5 py-16 text-center">
+            <span className="grid h-12 w-12 place-items-center rounded-xl bg-secondary text-muted-foreground">
+              <SlidersHorizontal className="h-5 w-5" strokeWidth={1.8} />
+            </span>
+            <p className="text-[14px] font-medium text-foreground">لا توجد حركات مطابقة</p>
+            <p className="text-[13px] text-muted-foreground">
+              جرّب شهرًا آخر أو امسح كلمة البحث.
+            </p>
+          </div>
+        ) : (
+          <div className="divide-y divide-border">
+            {groups.map((group) => (
+              <div key={group.date} className="px-4 py-3">
+                <div className="mb-1 flex items-center justify-between">
+                  <p className="text-[12px] font-medium text-muted-foreground">
+                    {dayLabel(group.date)}
+                  </p>
+                  <p className="num text-[11px] text-muted-foreground">
+                    {formatMoney(
+                      group.items.reduce(
+                        (sum, tx) => sum + (tx.type === 'income' ? tx.amount : -tx.amount),
+                        0,
+                      ),
+                      currency,
+                      { sign: true },
+                    )}
+                  </p>
+                </div>
+                <div className="space-y-0.5">
+                  {group.items.map((tx) => (
+                    <TransactionRow
+                      key={tx.id}
+                      transaction={tx}
+                      category={categoryById.get(tx.categoryId)}
+                      account={accountById.get(tx.accountId)}
+                      currency={currency}
+                      onEdit={() => compose.openEdit(tx)}
+                      onDelete={() => setPendingDelete(tx)}
+                      onShare={() => setPendingShare(tx)}
+                    />
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {rows.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3 text-[12px] text-muted-foreground">
+            <span className="num">{rows.length} حركة</span>
+            <span className="num flex gap-3">
+              <span>دخل {formatMoney(filteredTotals.income, currency)}</span>
+              <span>مصروف {formatMoney(filteredTotals.expense, currency)}</span>
+            </span>
+          </div>
+        )}
+      </section>
+
+      <ConfirmDeleteDialog
+        open={Boolean(pendingDelete)}
+        onOpenChange={(open) => !open && setPendingDelete(null)}
+        title="حذف الحركة؟"
+        description={
+          pendingDelete
+            ? `سيتم حذف «${pendingDelete.note || categoryById.get(pendingDelete.categoryId)?.name || 'الحركة'}» نهائيًا من دفترك.`
+            : ''
+        }
+        onConfirm={() => {
+          if (pendingDelete) deleteTransaction(pendingDelete.id);
+          setPendingDelete(null);
+        }}
+      />
+
+      {pendingShare && (
+        <ShareImageDialog
+          open={Boolean(pendingShare)}
+          onOpenChange={(open) => !open && setPendingShare(null)}
+          filename={`mizan-tx-${pendingShare.id}.png`}
+          shareText={`حركة من تطبيق ${data.settings.appName}`}
+          options={transactionShareOptions(
+            pendingShare,
+            categoryById.get(pendingShare.categoryId),
+            accountById.get(pendingShare.accountId),
+            currency,
+            data.settings.appName,
+          )}
+        />
+      )}
+    </div>
+  );
+}
+
+function SummaryTile({
+  label,
+  value,
+  highlight = false,
+}: {
+  label: string;
+  value: string;
+  highlight?: boolean;
+}) {
+  return (
+    <div
+      className={cn(
+        'rounded-2xl border p-4',
+        highlight ? 'border-transparent bg-primary text-primary-foreground' : 'border-border bg-card',
+      )}
+    >
+      <p
+        className={cn(
+          'text-[12px]',
+          highlight ? 'text-primary-foreground/70' : 'text-muted-foreground',
+        )}
+      >
+        {label}
+      </p>
+      <p className="num mt-1.5 text-[19px] font-semibold">{value}</p>
+    </div>
+  );
+}

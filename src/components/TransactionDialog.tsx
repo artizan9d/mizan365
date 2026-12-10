@@ -1,0 +1,330 @@
+import { useEffect, useMemo, useState } from 'react';
+import { format } from 'date-fns';
+import { CalendarDays, Check, Info, Landmark, Wallet } from 'lucide-react';
+import { toast } from 'sonner';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
+import { useLedger } from '@/state/LedgerContext';
+import { categoryIcon } from '@/lib/icons';
+import {
+  CURRENCIES,
+  monthKeyOf,
+  sanitizeAmount,
+  todayIso,
+  type Transaction,
+  type TxType,
+} from '@/lib/ledger';
+import { resolveAccountId, spentByCategory, transactionsOfMonth } from '@/lib/calc';
+
+interface Props {
+  open: boolean;
+  transaction: Transaction | null;
+  defaultType: TxType;
+  onOpenChange: (open: boolean) => void;
+}
+
+export function TransactionDialog({ open, transaction, defaultType, onOpenChange }: Props) {
+  const { data, addTransaction, updateTransaction } = useLedger();
+  const { currency } = data.settings;
+
+  const [type, setType] = useState<TxType>(defaultType);
+  const [amount, setAmount] = useState('');
+  const [categoryId, setCategoryId] = useState('');
+  const [accountId, setAccountId] = useState(data.accounts[0]?.id ?? 'acc_cash');
+  const [date, setDate] = useState(todayIso());
+  const [note, setNote] = useState('');
+  const [error, setError] = useState('');
+
+  const categories = useMemo(
+    () => data.categories.filter((category) => category.type === type),
+    [data.categories, type],
+  );
+
+  useEffect(() => {
+    if (!open) return;
+    if (transaction) {
+      setType(transaction.type);
+      setAmount(String(transaction.amount));
+      setCategoryId(transaction.categoryId);
+      setAccountId(resolveAccountId(transaction.accountId, data.accounts));
+      setDate(transaction.date);
+      setNote(transaction.note);
+    } else {
+      setType(defaultType);
+      setAmount('');
+      setNote('');
+      setDate(todayIso());
+      setAccountId(data.accounts[0]?.id ?? 'acc_cash');
+      const first = data.categories.find((category) => category.type === defaultType);
+      setCategoryId(first?.id ?? '');
+    }
+    setError('');
+  }, [open, transaction, defaultType, data.categories, data.accounts]);
+
+  useEffect(() => {
+    if (!open) return;
+    if (!categories.some((category) => category.id === categoryId)) {
+      setCategoryId(categories[0]?.id ?? '');
+    }
+  }, [categories, categoryId, open]);
+
+  const budgetHint = useMemo(() => {
+    const category = data.categories.find((item) => item.id === categoryId);
+    if (!category?.budget || type !== 'expense') return null;
+    const key = monthKeyOf(date);
+    const already = spentByCategory(
+      data.transactions.filter((tx) => tx.id !== transaction?.id),
+      categoryId,
+      key,
+    );
+    const nextTotal = already + sanitizeAmount(amount);
+    const remaining = category.budget - nextTotal;
+    const symbol = CURRENCIES[currency].symbol;
+    if (remaining < 0) {
+      return {
+        tone: 'over' as const,
+        text: `تتجاوز ميزانية «${category.name}» بـ ${Math.abs(remaining).toLocaleString('en-US')} ${symbol}.`,
+      };
+    }
+    return {
+      tone: 'safe' as const,
+      text: `يتبقى ${remaining.toLocaleString('en-US')} ${symbol} من ميزانية «${category.name}» هذا الشهر.`,
+    };
+  }, [amount, categoryId, currency, data.categories, data.transactions, date, transaction, type]);
+
+  const submit = () => {
+    const parsed = sanitizeAmount(amount);
+    if (parsed <= 0) {
+      setError('أدخل مبلغًا أكبر من صفر');
+      return;
+    }
+    if (!categoryId) {
+      setError('اختر فئة للحركة');
+      return;
+    }
+    const payload = {
+      type,
+      amount: parsed,
+      categoryId,
+      accountId,
+      date,
+      note: note.trim(),
+    };
+    if (transaction) {
+      updateTransaction(transaction.id, payload);
+      toast.success('تم تحديث الحركة');
+    } else {
+      addTransaction(payload);
+      toast.success(type === 'expense' ? 'تم تسجيل المصروف' : 'تم تسجيل الدخل');
+    }
+    onOpenChange(false);
+  };
+
+  const hasIncome = transactionsOfMonth(data.transactions, monthKeyOf(todayIso())).some(
+    (tx) => tx.type === 'income',
+  );
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[92vh] w-[calc(100vw-24px)] max-w-lg overflow-y-auto rounded-2xl p-0 sm:w-full">
+        <div className="border-b border-border px-5 py-4">
+          <DialogHeader className="text-start">
+            <DialogTitle className="text-lg font-semibold">
+              {transaction ? 'تعديل الحركة' : type === 'expense' ? 'أضف مصروفًا' : 'أضف دخلًا'}
+            </DialogTitle>
+            <DialogDescription className="text-[13px]">
+              المبلغ والفئة والحساب — والباقي نحسبه نحن.
+            </DialogDescription>
+          </DialogHeader>
+        </div>
+
+        <div className="space-y-5 px-5 py-5">
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1">
+            {(['expense', 'income'] as TxType[]).map((value) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setType(value)}
+                aria-pressed={type === value}
+                className={cn(
+                  'h-10 rounded-lg text-sm font-semibold transition-colors duration-150',
+                  type === value
+                    ? value === 'expense'
+                      ? 'bg-card text-foreground shadow-[0_1px_2px_rgba(20,35,31,0.08)]'
+                      : 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {value === 'expense' ? 'مصروف' : 'دخل'}
+              </button>
+            ))}
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="tx-amount" className="text-[13px] font-medium text-muted-foreground">
+              المبلغ
+            </Label>
+            <div
+              className={cn(
+                'flex items-center gap-2 rounded-xl border bg-card px-3 transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background',
+                error && sanitizeAmount(amount) <= 0 ? 'border-destructive' : 'border-input',
+              )}
+            >
+              <Input
+                id="tx-amount"
+                inputMode="decimal"
+                autoComplete="off"
+                value={amount}
+                onChange={(event) => {
+                  setAmount(event.target.value.replace(/[^\d.]/g, ''));
+                  setError('');
+                }}
+                placeholder="0"
+                className="num h-14 border-0 bg-transparent px-0 text-3xl font-semibold shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+              />
+              <span className="shrink-0 text-sm font-medium text-muted-foreground">
+                {CURRENCIES[currency].symbol}
+              </span>
+            </div>
+            {error && <p className="text-[13px] text-destructive">{error}</p>}
+          </div>
+
+          <div className="space-y-2">
+            <span className="block text-[13px] font-medium text-muted-foreground">الفئة</span>
+            <div className="flex flex-wrap gap-2">
+              {categories.map((category) => {
+                const Icon = categoryIcon(category.icon);
+                const active = category.id === categoryId;
+                return (
+                  <button
+                    key={category.id}
+                    type="button"
+                    onClick={() => {
+                      setCategoryId(category.id);
+                      setError('');
+                    }}
+                    aria-pressed={active}
+                    className={cn(
+                      'flex h-10 items-center gap-2 rounded-full border px-3 text-[13px] font-medium transition-colors duration-150',
+                      active
+                        ? 'border-primary bg-primary text-primary-foreground'
+                        : 'border-border bg-card text-foreground hover:bg-secondary',
+                    )}
+                  >
+                    <Icon
+                      className="h-4 w-4"
+                      strokeWidth={1.8}
+                      style={active ? undefined : { color: category.color }}
+                    />
+                    {category.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <span className="block text-[13px] font-medium text-muted-foreground">
+              من أي حساب؟
+            </span>
+            <div className="grid grid-cols-2 gap-2">
+              {data.accounts.map((account) => (
+                <button
+                  key={account.id}
+                  type="button"
+                  onClick={() => setAccountId(account.id)}
+                  aria-pressed={account.id === accountId}
+                  className={cn(
+                    'flex h-11 items-center gap-2 rounded-xl border px-3 text-[13px] font-medium transition-colors',
+                    account.id === accountId
+                      ? 'border-primary bg-secondary text-foreground'
+                      : 'border-border bg-card text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  <Landmark className="h-4 w-4" strokeWidth={1.8} style={{ color: account.color }} />
+                  <span className="truncate">{account.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="tx-date" className="text-[13px] font-medium text-muted-foreground">
+              التاريخ
+            </Label>
+            <div className="relative">
+              <CalendarDays className="pointer-events-none absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                id="tx-date"
+                type="date"
+                value={date}
+                max={format(new Date(), 'yyyy-MM-dd')}
+                onChange={(event) => setDate(event.target.value || todayIso())}
+                className="num h-11 rounded-xl bg-card pe-10"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="tx-note" className="text-[13px] font-medium text-muted-foreground">
+              {type === 'expense' ? 'وصف المصروف' : 'وصف الإيراد'}
+            </Label>
+            <Textarea
+              id="tx-note"
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+              placeholder={type === 'expense' ? 'مثال: بقالة الأسبوع' : 'مثال: راتب شهر ديسمبر'}
+              rows={2}
+              className="resize-none rounded-xl bg-card text-sm"
+            />
+          </div>
+
+          {budgetHint && (
+            <div
+              className={cn(
+                'flex items-start gap-2 rounded-xl px-3 py-2.5 text-[13px] leading-6',
+                budgetHint.tone === 'over'
+                  ? 'bg-destructive/10 text-destructive'
+                  : 'bg-secondary text-muted-foreground',
+              )}
+            >
+              <Info className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.8} />
+              <span>{budgetHint.text}</span>
+            </div>
+          )}
+
+          {type === 'income' && !hasIncome && !transaction && (
+            <div className="flex items-start gap-2 rounded-xl bg-secondary px-3 py-2.5 text-[13px] leading-6 text-muted-foreground">
+              <Wallet className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.8} />
+              <span>أول دخل هذا الشهر — بعد إضافته سنحسب لك نسبة التوفير تلقائيًا.</span>
+            </div>
+          )}
+        </div>
+
+        <div className="sticky bottom-0 flex gap-2 border-t border-border bg-card px-5 py-4">
+          <Button onClick={submit} className="h-11 flex-1 gap-2 rounded-xl font-semibold">
+            <Check className="h-4 w-4" strokeWidth={2.2} />
+            {transaction ? 'حفظ التعديل' : 'حفظ الحركة'}
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={() => onOpenChange(false)}
+            className="h-11 rounded-xl px-4 text-muted-foreground"
+          >
+            إلغاء
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

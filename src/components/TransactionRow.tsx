@@ -1,0 +1,117 @@
+import { Image as ImageIcon, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { cn } from '@/lib/utils';
+import { categoryIcon } from '@/lib/icons';
+import {
+  formatMoney,
+  shortDate,
+  type Account,
+  type Category,
+  type CurrencyCode,
+  type Transaction,
+} from '@/lib/ledger';
+
+interface Props {
+  transaction: Transaction;
+  category: Category | undefined;
+  account?: Account | undefined;
+  currency: CurrencyCode;
+  onEdit: () => void;
+  onDelete: () => void;
+  onShare?: () => void;
+  showDate?: boolean;
+}
+
+export function TransactionRow({
+  transaction,
+  category,
+  account,
+  currency,
+  onEdit,
+  onDelete,
+  onShare,
+  showDate = false,
+}: Props) {
+  const Icon = categoryIcon(category?.icon ?? 'dots');
+  const isIncome = transaction.type === 'income';
+  const color = category?.color ?? '#6B7A75';
+
+  return (
+    <div className="group flex items-center gap-3 rounded-xl px-1 py-2.5 transition-colors duration-150 hover:bg-secondary/60">
+      <span
+        className="grid h-10 w-10 shrink-0 place-items-center rounded-xl"
+        style={{ backgroundColor: `${color}14`, color }}
+        aria-hidden
+      >
+        <Icon className="h-[18px] w-[18px]" strokeWidth={1.8} />
+      </span>
+
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[15px] font-medium text-foreground">
+          {transaction.note || category?.name || 'حركة'}
+        </p>
+        <p className="mt-0.5 flex items-center gap-1.5 truncate text-[12px] text-muted-foreground">
+          <span>{category?.name ?? 'غير مصنّفة'}</span>
+          {account && (
+            <>
+              <span aria-hidden>·</span>
+              <span className="truncate">{account.name}</span>
+            </>
+          )}
+          {showDate && (
+            <>
+              <span aria-hidden>·</span>
+              <span>{shortDate(transaction.date)}</span>
+            </>
+          )}
+        </p>
+      </div>
+
+      <p
+        className={cn(
+          'num shrink-0 text-[15px] font-semibold',
+          isIncome ? 'text-[hsl(var(--income))]' : 'text-foreground',
+        )}
+      >
+        {isIncome ? '+' : '−'}
+        {formatMoney(transaction.amount, currency)}
+      </p>
+
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            aria-label={`خيارات ${transaction.note || category?.name || 'الحركة'}`}
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
+            <MoreHorizontal className="h-4 w-4" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-44">
+          {onShare && (
+            <DropdownMenuItem onClick={onShare} className="gap-2">
+              <ImageIcon className="h-4 w-4" strokeWidth={1.8} />
+              مشاركة كصورة
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem onClick={onEdit} className="gap-2">
+            <Pencil className="h-4 w-4" strokeWidth={1.8} />
+            تعديل
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={onDelete}
+            className="gap-2 text-destructive focus:text-destructive"
+          >
+            <Trash2 className="h-4 w-4" strokeWidth={1.8} />
+            حذف
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  );
+}

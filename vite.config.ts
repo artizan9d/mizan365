@@ -4,13 +4,7 @@ import fs from 'node:fs';
 import path from 'path';
 import { viteSourceLocator } from '@metagptx/vite-plugin-source-locator';
 import { atoms } from '@metagptx/web-sdk/plugins';
-import { vitePrerenderPlugin } from 'vite-prerender-plugin';
 import Sitemap from 'vite-plugin-sitemap';
-import { getBlogRoutes } from './prerender/blog-routes.js';
-import { getSitemapLastmod } from './prerender/blog-sitemap.js';
-import { reactHmrGuard } from './plugins/react-hmr-guard';
-import { webSdkEntityUpdateGuard } from './plugins/web-sdk-entity-update-guard';
-import { overviewHtmlPlaceholders, pageMetadata } from './plugins/overview-metadata';
 
 process.env.VITE_APP_TITLE ??= process.env.OVERVIEW_TITLE ?? 'shadcnui';
 process.env.VITE_APP_DESCRIPTION ??= process.env.OVERVIEW_DESCRIPTION ?? 'Atoms Generated Project';
@@ -32,33 +26,19 @@ function ensureBuildOutDir() {
 
 // https://vitejs.dev/config/
 export default defineConfig(({ command }) => {
-  const blogPrerenderRoutes = command === 'build' ? getBlogRoutes() : [];
-
   return {
     plugins: [
-      overviewHtmlPlaceholders(),
       viteSourceLocator({
         prefix: 'mgx', // Prefix used to identify source locations; do not change.
       }),
-      webSdkEntityUpdateGuard(path.resolve(__dirname, 'src')),
-      reactHmrGuard(),
       react(),
       atoms(),
       ensureBuildOutDir(),
       Sitemap({
         hostname: 'https://atoms.template.com',
-        lastmod: getSitemapLastmod(),
         readable: true,
         generateRobotsTxt: true,
       }),
-      ...(blogPrerenderRoutes.length > 0
-        ? vitePrerenderPlugin({
-            renderTarget: '#root',
-            prerenderScript: path.resolve(__dirname, 'prerender/index.js'),
-            additionalPrerenderRoutes: blogPrerenderRoutes,
-          })
-        : []),
-      pageMetadata(),
     ],
     resolve: {
       alias: {

@@ -1,0 +1,70 @@
+import { Toaster } from '@/components/ui/sonner';
+import { TooltipProvider } from '@/components/ui/tooltip';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AuthProvider } from '@/contexts/AuthContext';
+import { LedgerProvider } from '@/state/LedgerContext';
+import { LocalAccountProvider } from '@/state/LocalAccountContext';
+import { AppShell } from '@/components/AppShell';
+import Index from './pages/Index';
+import TransactionsPage from './pages/TransactionsPage';
+import AccountsPage from './pages/AccountsPage';
+import AccountDetailPage from './pages/AccountDetailPage';
+import StatementPage from './pages/StatementPage';
+import CommitmentsPage from './pages/CommitmentsPage';
+import RecurringPage from './pages/RecurringPage';
+import BudgetsPage from './pages/BudgetsPage';
+import SettingsPage from './pages/SettingsPage';
+import ProfilePage from './pages/ProfilePage';
+import SupportPage from './pages/SupportPage';
+import LegalPage from './pages/LegalPage';
+import AdminPage from './pages/AdminPage';
+import AuthCallback from './pages/AuthCallback';
+import AuthError from './pages/AuthError';
+
+const queryClient = new QueryClient();
+
+const wrap = (page: JSX.Element) => <AppShell>{page}</AppShell>;
+
+const AppRoutes = () => (
+  <Routes>
+    <Route path="/" element={wrap(<Index />)} />
+    <Route path="/transactions" element={wrap(<TransactionsPage />)} />
+    <Route path="/accounts" element={wrap(<AccountsPage />)} />
+    <Route path="/accounts/:accountId" element={wrap(<AccountDetailPage />)} />
+    <Route path="/statement" element={wrap(<StatementPage />)} />
+    <Route path="/commitments" element={wrap(<CommitmentsPage />)} />
+    <Route path="/recurring" element={wrap(<RecurringPage />)} />
+    <Route path="/budgets" element={wrap(<BudgetsPage />)} />
+    <Route path="/settings" element={wrap(<SettingsPage />)} />
+    <Route path="/profile" element={wrap(<ProfilePage />)} />
+    <Route path="/support" element={wrap(<SupportPage />)} />
+    <Route path="/terms" element={wrap(<LegalPage />)} />
+    <Route path="/privacy" element={wrap(<LegalPage />)} />
+    
+    <Route path="/admin" element={wrap(<AdminPage />)} />
+    <Route path="/auth/callback" element={<AuthCallback />} />
+    <Route path="/auth/error" element={<AuthError />} />
+    <Route path="*" element={<Navigate to="/" replace />} />
+  </Routes>
+);
+
+const App = () => (
+  <QueryClientProvider client={queryClient}>
+    <TooltipProvider>
+      <Toaster position="top-center" dir="rtl" />
+      <BrowserRouter>
+        <AuthProvider>
+          <LocalAccountProvider>
+            <LedgerProvider>
+              <AppRoutes />
+            </LedgerProvider>
+          </LocalAccountProvider>
+        </AuthProvider>
+      </BrowserRouter>
+    </TooltipProvider>
+  </QueryClientProvider>
+);
+
+export default App;
+export { AppRoutes };

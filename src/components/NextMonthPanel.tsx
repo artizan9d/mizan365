@@ -1,0 +1,114 @@
+import { ArrowLeft, CalendarClock, Repeat } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { formatMoney, shortDate, type Category, type CurrencyCode } from '@/lib/ledger';
+import { categoryIcon } from '@/lib/icons';
+import type { ForecastMonth } from '@/lib/calc';
+
+interface Props {
+  title: string;
+  subtitle: string;
+  monthName: string;
+  forecast: ForecastMonth | undefined;
+  currency: CurrencyCode;
+  categoryById: Map<string, Category>;
+  actionLabel: string;
+  onAction: () => void;
+  emphasis?: boolean;
+}
+
+export function NextMonthPanel({
+  title,
+  subtitle,
+  monthName,
+  forecast,
+  currency,
+  categoryById,
+  actionLabel,
+  onAction,
+  emphasis = false,
+}: Props) {
+  const hits = forecast?.hits ?? [];
+  const expense = forecast?.expense ?? 0;
+  const income = forecast?.income ?? 0;
+
+  return (
+    <section
+      className={cn(
+        'rounded-2xl border border-border bg-card p-4 md:p-5',
+        emphasis && 'border-primary/25 shadow-[0_14px_34px_-24px_rgba(20,35,31,0.55)]',
+      )}
+    >
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h2 className="flex items-center gap-1.5 text-[15px] font-semibold text-foreground">
+            <CalendarClock className="h-4 w-4 text-primary" strokeWidth={1.9} />
+            {title}
+          </h2>
+          <p className="mt-1 text-[11.5px] leading-5 text-muted-foreground">{subtitle}</p>
+        </div>
+        <div className="text-end">
+          <p className="text-[11px] text-muted-foreground">مصروف متوقع · {monthName}</p>
+          <p className="num text-[18px] font-semibold text-foreground">
+            {formatMoney(expense, currency)}
+          </p>
+        </div>
+      </div>
+
+      {hits.length === 0 ? (
+        <p className="mt-3 flex items-start gap-2 rounded-xl bg-secondary/70 px-3 py-2.5 text-[12px] leading-6 text-muted-foreground">
+          <Repeat className="mt-1 h-3.5 w-3.5 shrink-0 text-primary" strokeWidth={1.9} />
+          لا استحقاقات متكررة في {monthName}. أضف قاعدة متكررة لتظهر هنا تلقائيًا.
+        </p>
+      ) : (
+        <ul className="mt-3 space-y-2">
+          {hits.slice(0, 4).map(({ rule, date }) => {
+            const category = categoryById.get(rule.categoryId);
+            const Icon = categoryIcon(category?.icon ?? 'dots');
+            return (
+              <li key={`${rule.id}_${date}`} className="flex items-center gap-2.5">
+                <span
+                  className="grid h-8 w-8 shrink-0 place-items-center rounded-lg"
+                  style={{
+                    backgroundColor: `${category?.color ?? '#6B7A75'}14`,
+                    color: category?.color ?? '#6B7A75',
+                  }}
+                >
+                  <Icon className="h-4 w-4" strokeWidth={1.8} />
+                </span>
+                <span className="min-w-0 flex-1 truncate text-[12.5px] text-foreground">
+                  {rule.note || category?.name || 'مصروف متكرر'}
+                </span>
+                <span className="num text-[11px] text-muted-foreground">{shortDate(date)}</span>
+                <span
+                  className={cn(
+                    'num text-[12.5px] font-semibold',
+                    rule.type === 'income' ? 'text-[hsl(var(--income))]' : 'text-foreground',
+                  )}
+                >
+                  {rule.type === 'income' ? '+' : '−'}
+                  {formatMoney(rule.amount, currency)}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
+        <p className="num text-[11.5px] text-muted-foreground">
+          {hits.length} استحقاق
+          {income > 0 ? ` · دخل متوقع ${formatMoney(income, currency)}` : ''}
+        </p>
+        <Button
+          onClick={onAction}
+          variant={emphasis ? 'default' : 'outline'}
+          className="h-9 gap-1.5 rounded-lg px-3 text-[12.5px] font-semibold"
+        >
+          {actionLabel}
+          <ArrowLeft className="h-3.5 w-3.5" strokeWidth={2.1} />
+        </Button>
+      </div>
+    </section>
+  );
+}
