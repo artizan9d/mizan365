@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
+import { GoogleSignInButton } from '@/components/GoogleSignInButton';
 import {
   platformApi,
   errorMessage,
@@ -39,7 +40,7 @@ const STATUS_ICONS: Record<TicketStatus, typeof Clock> = {
 };
 
 export default function SupportPage() {
-  const { user, loading, login } = useAuth();
+  const { user, loading } = useAuth();
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [fetching, setFetching] = useState(false);
   const [error, setError] = useState('');
@@ -114,9 +115,7 @@ export default function SupportPage() {
           <p className="mt-1 text-[12.5px] leading-6 text-muted-foreground">
             نحتاج بريدك لفتح التذكرة وإرسال الرد إليها.
           </p>
-          <Button onClick={() => login()} className="mt-4 h-11 rounded-xl px-5 text-sm font-semibold">
-            المتابعة باستخدام Google
-          </Button>
+          <GoogleSignInButton className="mt-4 w-full" />
           <p className="mt-3 text-[11.5px] text-muted-foreground">
             يمكنك أيضًا التواصل من{' '}
             <Link to="/profile" className="font-medium text-primary hover:underline">

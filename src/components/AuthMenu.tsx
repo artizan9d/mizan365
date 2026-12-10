@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { CloudCog, LogOut, Loader2, RefreshCw, CloudOff, UserRound } from 'lucide-react';
+import { CloudCog, LogOut, Loader2, RefreshCw, CloudOff } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLedger } from '@/state/LedgerContext';
 import { toSnapshot } from '@/lib/storage';
 import { fetchRemoteLedger, pushRemoteLedger } from '@/lib/sync';
+import { GoogleSignInButton } from '@/components/GoogleSignInButton';
+import { InstallAppButton } from '@/components/InstallAppButton';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
 
 type SyncStatus = 'local' | 'syncing' | 'synced' | 'error';
@@ -27,10 +29,17 @@ export function useSyncStatus(): SyncStatus {
   return ready ? status : 'local';
 }
 
-export function AuthMenu({ compact = false }: { compact?: boolean }) {
-  const { user, loading, login, logout } = useAuth();
+export function AuthMenu({
+  compact = false,
+  placement = 'desktop',
+}: {
+  compact?: boolean;
+  placement?: 'desktop' | 'mobile';
+}) {
+  const { user, loading, logout } = useAuth();
   const { data, applyRemote, startFresh } = useLedger();
   const { settings } = data;
+  const isMobile = useIsMobile();
   const [manualSyncing, setManualSyncing] = useState(false);
   const mounted = useRef(true);
 
@@ -67,13 +76,18 @@ export function AuthMenu({ compact = false }: { compact?: boolean }) {
 
   if (!user) {
     return (
-      <Link
-        to="/profile"
-        className="flex h-11 items-center gap-2.5 rounded-xl bg-primary px-4 text-[13.5px] font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      <div
+        className={cn(
+          'flex items-center gap-2',
+          placement === 'mobile' ? 'justify-center' : 'justify-end',
+        )}
       >
-        <UserRound className="h-4 w-4" strokeWidth={2} />
-        تسجيل الدخول
-      </Link>
+        <GoogleSignInButton
+          width={isMobile ? 200 : 220}
+          className={placement === 'mobile' ? 'items-center' : 'items-end'}
+        />
+        <InstallAppButton compact />
+      </div>
     );
   }
 
@@ -81,6 +95,7 @@ export function AuthMenu({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className="flex items-center gap-1.5">
+      <InstallAppButton compact />
       <button
         type="button"
         onClick={syncNow}

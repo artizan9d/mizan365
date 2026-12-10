@@ -29,6 +29,15 @@ async function initializeApp() {
 
   // Render the app
   createRoot(document.getElementById('root')!).render(<App />);
+
+  // Register the service worker so the app can be installed (PWA).
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js').catch((error) => {
+        console.warn('Service worker registration failed:', error);
+      });
+    });
+  }
 }
 
 // Initialize the app

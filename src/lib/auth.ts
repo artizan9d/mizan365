@@ -32,18 +32,21 @@ interface GoogleIdConfiguration {
   cancel_on_tap_outside?: boolean;
 }
 
-interface GooglePromptNotification {
-  isNotDisplayed?: () => boolean;
-  isSkippedMoment?: () => boolean;
-  isDismissedMoment?: () => boolean;
-  getNotDisplayedReason?: () => string;
+interface GoogleButtonOptions {
+  type?: 'standard' | 'icon';
+  theme?: 'outline' | 'filled_blue' | 'filled_black';
+  size?: 'large' | 'medium' | 'small';
+  text?: 'signin_with' | 'signup_with' | 'continue_with' | 'signin';
+  shape?: 'rectangular' | 'pill' | 'circle' | 'square';
+  logo_alignment?: 'left' | 'center';
+  width?: number | string;
 }
 
 interface GoogleIdentityServices {
   accounts: {
     id: {
       initialize: (config: GoogleIdConfiguration) => void;
-      prompt: (callback?: (notification: GooglePromptNotification) => void) => void;
+      renderButton: (parent: HTMLElement, options: GoogleButtonOptions) => void;
       disableAutoSelect: () => void;
     };
   };
@@ -154,74 +157,80 @@ function loadGoogleIdentityScript(): Promise<void> {
   });
 }
 
-/** Runs the Google One Tap / FedCM flow and resolves with the signed-in user. */
-async function signInWithGoogle(): Promise<AppUser> {
+/**
+ * Finalises a Google sign-in from the raw `credential` (id_token): validates
+ * it, persists the session in localStorage and returns the signed-in user so
+ * callers can update UI state immediately.
+ */
+export function handleGoogleCredential(credential: string): AppUser {
+  if (!credential) throw new Error('لم يتم استلام بيانات الدخول من Google');
+  const user = decodeGoogleCredential(credential);
+  saveSession({
+    token: credential,
+    user,
+    issuedAt: new Date().toISOString(),
+  });
+  return user;
+}
+
+function getGoogleClientId(): string {
   const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
   if (!clientId) {
     throw new Error('تسجيل الدخول عبر Google غير مهيّأ: يلزم ضبط VITE_GOOGLE_CLIENT_ID');
   }
+  return clientId;
+}
 
+/**
+ * Loads Google Identity Services and wires its callback to `onCredential`.
+ * Safe to call from multiple components — GIS keeps one global callback.
+ */
+export async function initializeGoogleIdentity(
+  onCredential: (credential: string) => void,
+): Promise<void> {
+  const clientId = getGoogleClientId();
   await loadGoogleIdentityScript();
-  const google = window.google;
-  if (!google?.accounts?.id) {
-    throw new Error('تعذّر تهيئة خدمة تسجيل الدخول من Google');
-  }
+  const id = window.google?.accounts?.id;
+  if (!id) throw new Error('تعذّر تهيئة خدمة تسجيل الدخول من Google');
 
-  return new Promise<AppUser>((resolve, reject) => {
-    let settled = false;
-    const fail = (message: string) => {
-      if (settled) return;
-      settled = true;
-      reject(new Error(message));
-    };
-
-    try {
-      google.accounts.id.initialize({
-        client_id: clientId,
-        auto_select: false,
-        cancel_on_tap_outside: true,
-        callback: (response) => {
-          if (settled) return;
-          if (!response?.credential) {
-            fail('لم يتم استلام بيانات الدخول من Google');
-            return;
-          }
-          try {
-            const user = decodeGoogleCredential(response.credential);
-            saveSession({
-              token: response.credential,
-              user,
-              issuedAt: new Date().toISOString(),
-            });
-            settled = true;
-            resolve(user);
-          } catch (error) {
-            fail(error instanceof Error ? error.message : 'بيانات الدخول من Google غير صالحة');
-          }
-        },
-      });
-
-      google.accounts.id.prompt((notification) => {
-        if (settled) return;
-        if (notification?.isSkippedMoment?.() || notification?.isDismissedMoment?.()) {
-          fail('تم إلغاء تسجيل الدخول عبر Google');
-        }
-      });
-    } catch (error) {
-      fail(error instanceof Error ? error.message : 'تعذّر بدء تسجيل الدخول عبر Google');
-    }
+  id.initialize({
+    client_id: clientId,
+    auto_select: false,
+    cancel_on_tap_outside: true,
+    callback: (response) => {
+      if (response?.credential) onCredential(response.credential);
+    },
   });
+}
+
+/**
+ * Renders the official Google button into a real, visible container so the
+ * visitor clicks Google's own button (works on Safari, Edge, Firefox, Brave
+ * and Chrome — unlike programmatic clicks or `prompt()` on their own).
+ */
+export function renderGoogleButton(
+  parent: HTMLElement,
+  options: GoogleButtonOptions = {},
+): boolean {
+  const id = window.google?.accounts?.id;
+  if (!id) return false;
+  id.renderButton(parent, {
+    type: 'standard',
+    theme: 'outline',
+    size: 'large',
+    text: 'continue_with',
+    shape: 'pill',
+    logo_alignment: 'left',
+    width: 280,
+    ...options,
+  });
+  return true;
 }
 
 export const authApi = {
   /** Reads the persisted Google session — never invents a signed-in user. */
   async getCurrentUser(): Promise<AppUser | null> {
     return loadSession()?.user ?? null;
-  },
-
-  /** Opens the Google sign-in flow and persists the resulting session. */
-  async login(): Promise<AppUser | null> {
-    return signInWithGoogle();
   },
 
   async logout(): Promise<void> {

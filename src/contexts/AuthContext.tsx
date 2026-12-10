@@ -7,7 +7,7 @@ import React, {
   ReactNode,
 } from 'react';
 import { toast } from 'sonner';
-import { authApi } from '../lib/auth';
+import { authApi, handleGoogleCredential } from '../lib/auth';
 
 interface User {
   id: string;
@@ -22,7 +22,8 @@ interface AuthContextType {
   user: User | null;
   loading: boolean;
   error: string | null;
-  login: () => Promise<void>;
+  /** Called by the Google button with the raw id_token credential. */
+  completeGoogleLogin: (credential: string) => void;
   logout: () => Promise<void>;
   refetch: () => Promise<void>;
   isAdmin: boolean;
@@ -62,13 +63,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   }, []);
 
-  const login = useCallback(async () => {
+  const completeGoogleLogin = useCallback((credential: string) => {
     try {
+      const signedIn = handleGoogleCredential(credential);
       setError(null);
-      const signedIn = await authApi.login();
       setUser(signedIn);
+      toast.success(`مرحبًا ${signedIn.name || signedIn.email}`);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'تعذّر تسجيل الدخول عبر Google';
+      const message = err instanceof Error ? err.message : 'تعذّر إكمال تسجيل الدخول عبر Google';
       setError(message);
       toast.error(message);
     }
@@ -94,7 +96,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     user,
     loading,
     error,
-    login,
+    completeGoogleLogin,
     logout,
     refetch: checkAuthStatus,
     isAdmin: user?.role === 'admin',

@@ -2,8 +2,9 @@ import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
+import { GoogleSignInButton } from '@/components/GoogleSignInButton';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Shield, User, LogIn } from 'lucide-react';
+import { Shield, User } from 'lucide-react';
 
 interface ProtectedAdminRouteProps {
   children: React.ReactNode;
@@ -12,7 +13,7 @@ interface ProtectedAdminRouteProps {
 const ProtectedAdminRoute: React.FC<ProtectedAdminRouteProps> = ({
   children,
 }) => {
-  const { user, loading, isAdmin, login } = useAuth();
+  const { user, loading, isAdmin } = useAuth();
   const location = useLocation();
 
   // Loading state
@@ -67,10 +68,7 @@ const ProtectedAdminRoute: React.FC<ProtectedAdminRouteProps> = ({
             </div>
 
             <div className="space-y-3">
-              <Button onClick={login} className="w-full" variant="outline">
-                <LogIn className="h-4 w-4 mr-2" />
-                Switch account
-              </Button>
+              <GoogleSignInButton className="w-full" />
 
               <Button
                 onClick={() => window.history.back()}

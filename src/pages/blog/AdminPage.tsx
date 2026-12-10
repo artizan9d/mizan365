@@ -27,6 +27,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
+import { GoogleSignInButton } from '@/components/GoogleSignInButton';
 import {
   platformApi,
   errorMessage,
@@ -83,7 +84,7 @@ const EMPTY_DRAFT: AdDraft = {
 };
 
 export default function AdminPage() {
-  const { user, loading: authLoading, login } = useAuth();
+  const { user, loading: authLoading } = useAuth();
 
   const [tab, setTab] = useState<Tab>('overview');
   const [isOwner, setIsOwner] = useState<boolean | null>(null);
@@ -157,9 +158,7 @@ export default function AdminPage() {
         ) : null}
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           {!user && (
-            <Button onClick={() => login()} className="h-10 rounded-xl px-4 text-[12.5px] font-semibold">
-              تسجيل الدخول
-            </Button>
+            <GoogleSignInButton className="w-full" />
           )}
           <Button asChild variant="outline" className="h-10 rounded-xl px-4 text-[12.5px] font-medium">
             <Link to="/">العودة للرئيسية</Link>

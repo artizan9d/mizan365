@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, CloudCog, Database, Info, LogIn, RefreshCw, Trash2, UserRound } from 'lucide-react';
+import { Check, CloudCog, Database, Info, RefreshCw, Trash2, UserRound } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { useLedger } from '@/state/LedgerContext';
 import { useAuth } from '@/contexts/AuthContext';
+import { GoogleSignInButton } from '@/components/GoogleSignInButton';
 import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
 import { CURRENCIES, CURRENCY_ORDER, type CurrencyCode } from '@/lib/ledger';
 import { toSnapshot } from '@/lib/storage';
@@ -15,7 +16,7 @@ import { fetchRemoteLedger, pushRemoteLedger } from '@/lib/sync';
 export default function SettingsPage() {
   const { data, updateSettings, resetAll, loadDemo, startFresh, applyRemote } = useLedger();
   const { settings } = data;
-  const { user, loading, login, logout } = useAuth();
+  const { user, loading, logout } = useAuth();
   const [name, setName] = useState(settings.ownerName);
   const [appName, setAppName] = useState(settings.appName);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -100,10 +101,7 @@ export default function SettingsPage() {
               سجّل الدخول بحساب Google لمزامنة مصاريفك بين الهاتف والحاسوب تلقائيًا. بياناتك
               الحالية سترتبط بحسابك عند أول دخول.
             </p>
-            <Button onClick={() => login()} className="mt-3 h-11 gap-2 rounded-xl text-[13px] font-semibold">
-              <LogIn className="h-4 w-4" strokeWidth={2} />
-              تسجيل الدخول بحساب Google
-            </Button>
+            <GoogleSignInButton className="mt-3 w-full" />
           </>
         )}
       </section>

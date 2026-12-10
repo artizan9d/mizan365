@@ -4,8 +4,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { cn } from '@/lib/utils';
-import { useAuth } from '@/contexts/AuthContext';
+import { GoogleSignInButton } from '@/components/GoogleSignInButton';
 import { useLocalAccount } from '@/state/LocalAccountContext';
 import { AccountError, isEmailValid, isPinValid, loadAccount } from '@/lib/localAccount';
 
@@ -32,7 +31,6 @@ interface Props {
  * email + PIN, PIN recovery, and the optional Google cloud-sync path.
  */
 export function AuthForm({ initialMode = 'signin', showHeader = true, reason, onDone }: Props) {
-  const { login: googleLogin, loading: authLoading } = useAuth();
   const { register, signIn, recover, account } = useLocalAccount();
 
   const [mode, setMode] = useState<AuthMode>(initialMode);
@@ -255,19 +253,7 @@ export function AuthForm({ initialMode = 'signin', showHeader = true, reason, on
         <span className="h-px flex-1 bg-border" />
       </div>
 
-      <button
-        type="button"
-        onClick={() => googleLogin()}
-        disabled={authLoading}
-        className={cn(
-          'flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-border bg-card text-[13px] font-semibold text-foreground transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60',
-        )}
-      >
-        <span className="grid h-6 w-6 place-items-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">
-          G
-        </span>
-        المتابعة باستخدام Google
-      </button>
+      <GoogleSignInButton className="w-full" />
       <p className="flex items-start gap-1.5 text-center text-[10.5px] leading-5 text-muted-foreground">
         <ShieldCheck className="mt-0.5 h-3 w-3 shrink-0" strokeWidth={2} />
         Google لمزامنة دفترك سحابيًا فقط — رمزك السري يبقى على جهازك.
