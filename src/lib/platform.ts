@@ -1,4 +1,4 @@
-import { client } from './api';
+import { getSessionToken } from './auth';
 
 /** Typed access to Mizan's owner/admin and public platform endpoints. */
 
@@ -102,13 +102,65 @@ export interface LegalPage {
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
+/**
+ * Absolute base URL of the Mizan platform API.
+ *
+ * Admin and public endpoints must NOT be called same-origin: the static
+ * frontend host serves the SPA for `/api/*` and only allows safe methods, so
+ * every write (PUT/PATCH/DELETE/POST) to the same origin fails with HTTP 405
+ * and every GET returns the SPA HTML instead of JSON. The real API lives on
+ * its own host, so each request targets it explicitly.
+ */
+const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL || 'https://api.mizan365.com'
+).replace(/\/+$/, '');
+
+/** Parse a JSON body without throwing on empty or non-JSON responses. */
+function parseJson(raw: string): unknown {
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+/** Carries the HTTP status and parsed body so callers can inspect failures. */
+interface ApiError extends Error {
+  status: number;
+  data: unknown;
+  response: { status: number; data: unknown };
+}
+
 async function invoke<T>(url: string, method: Method = 'GET', data?: unknown): Promise<T> {
-  const response = await client.apiCall.invoke({
-    url,
-    method,
-    ...(data === undefined ? {} : { data }),
-  });
-  return response.data as T;
+  const token = getSessionToken();
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${url}`, {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      ...(data === undefined ? {} : { body: JSON.stringify(data) }),
+    });
+  } catch {
+    throw Object.assign(new Error('تعذّر الاتصال بخادم المنصة'), {
+      status: 0,
+      data: null,
+      response: { status: 0, data: null },
+    }) as ApiError;
+  }
+
+  const parsed = parseJson(await response.text());
+  if (!response.ok) {
+    throw Object.assign(new Error(`HTTP ${response.status}`), {
+      status: response.status,
+      data: parsed,
+      response: { status: response.status, data: parsed },
+    }) as ApiError;
+  }
+  return parsed as T;
 }
 
 export function errorMessage(error: unknown, fallback: string): string {
