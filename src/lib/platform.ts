@@ -33,6 +33,9 @@ export interface AdSlot {
   title?: string | null;
   placement?: string | null;
   content?: string | null;
+  description?: string | null;
+  text?: string | null;
+  body?: string | null;
   html_code?: string | null;
   image_url?: string | null;
   link_url?: string | null;

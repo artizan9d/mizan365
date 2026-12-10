@@ -10,6 +10,15 @@ function isWithinWindow(slot: AdSlot): boolean {
   return true;
 }
 
+/**
+ * The ad body may live under any of these fields depending on how it was
+ * published, so read them all in order. A text-only ad (no image, no HTML)
+ * must still render its text.
+ */
+function adText(slot: AdSlot): string {
+  return (slot.description ?? slot.text ?? slot.body ?? slot.content ?? '').trim();
+}
+
 /** Renders an owner-controlled ad slot; nothing appears until it is activated. */
 export function AdSlotBanner({
   placement,
@@ -41,9 +50,11 @@ export function AdSlotBanner({
 
   if (!slot) return null;
 
+  const text = adText(slot);
   const hasHtml = Boolean(slot.html_code?.trim());
   const hasImage = Boolean(slot.image_url?.trim());
-  const hasContent = Boolean(slot.content?.trim() || slot.title?.trim());
+  // The text is what must survive: an ad with only body text is valid.
+  const hasContent = Boolean(text || slot.title?.trim());
   if (!hasHtml && !hasImage && !hasContent) return null;
 
   const body = hasHtml ? (
@@ -64,9 +75,7 @@ export function AdSlotBanner({
         </a>
       )}
       {slot.title && <p className="text-[14px] font-semibold text-foreground">{slot.title}</p>}
-      {slot.content && (
-        <p className="text-[12.5px] leading-7 text-muted-foreground">{slot.content}</p>
-      )}
+      {text && <p className="text-[12.5px] leading-7 text-muted-foreground">{text}</p>}
       {slot.link_url && (
         <a
           href={slot.link_url}

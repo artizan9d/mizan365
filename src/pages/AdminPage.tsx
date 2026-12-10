@@ -135,6 +135,10 @@ const formatArchivedAt = (value: number | string | null | undefined): string => 
   return date.toLocaleDateString('ar-EG-u-nu-latn');
 };
 
+/** The ad body may be stored under any of these fields depending on the backend. */
+const adText = (slot: AdSlot): string =>
+  (slot.description ?? slot.text ?? slot.body ?? slot.content ?? '').trim();
+
 /** Never trust the server shape: return null unless it looks like real stats. */
 const toStats = (value: unknown): PlatformStats | null => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
@@ -710,13 +714,18 @@ function AdsTab({
   const save = async () => {
     // Fall back to the chosen placement instead of blocking the save.
     const slotKey = draft.slot_key.trim() || draft.placement;
+    // Send the body under every field the backend may read so a text-only ad
+    // (no image / no HTML) is never published blank.
+    const textValue = draft.content.trim() || null;
     setSaving(true);
     try {
       const saved = await platformApi.saveAd({
         slot_key: slotKey,
         title: draft.title.trim() || null,
         placement: draft.placement,
-        content: draft.content.trim() || null,
+        content: textValue,
+        description: textValue,
+        text: textValue,
         html_code: draft.html_code.trim() || null,
         image_url: draft.image_url.trim() || null,
         link_url: draft.link_url.trim() || null,
@@ -800,7 +809,7 @@ function AdsTab({
       slot_key: slot.slot_key,
       title: slot.title ?? '',
       placement: slot.placement ?? PLACEMENTS[0].value,
-      content: slot.content ?? '',
+      content: adText(slot),
       html_code: slot.html_code ?? '',
       image_url: slot.image_url ?? '',
       link_url: slot.link_url ?? '',
@@ -1117,6 +1126,11 @@ function AdsTab({
                     <p className="mt-0.5 truncate text-[11.5px] text-muted-foreground" dir="ltr">
                       {slot.slot_key} · {slot.placement ?? '—'}
                     </p>
+                    {adText(slot) && (
+                      <p className="mt-0.5 line-clamp-2 text-[11.5px] leading-6 text-muted-foreground">
+                        {adText(slot)}
+                      </p>
+                    )}
                     <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
                       <span className="inline-flex items-center gap-1">
                         <Eye className="h-3 w-3" strokeWidth={1.9} />
