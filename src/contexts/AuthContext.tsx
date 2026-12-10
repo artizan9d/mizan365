@@ -8,6 +8,7 @@ import React, {
 } from 'react';
 import { toast } from 'sonner';
 import { authApi, handleGoogleCredential } from '../lib/auth';
+import { isPlatformOwnerEmail } from '../lib/platform';
 
 interface User {
   id: string;
@@ -99,7 +100,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     completeGoogleLogin,
     logout,
     refetch: checkAuthStatus,
-    isAdmin: user?.role === 'admin',
+    isAdmin: user?.role === 'admin' || isPlatformOwnerEmail(user?.email),
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

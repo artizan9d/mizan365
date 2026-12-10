@@ -2,6 +2,14 @@ import { client } from './api';
 
 /** Typed access to Mizan's owner/admin and public platform endpoints. */
 
+/** The recognized platform owner. Backend must also grant this email owner/admin rights. */
+export const PLATFORM_OWNER_EMAIL = 'voice22225@gmail.com';
+
+/** Case-insensitive check of an account email against the platform owner. */
+export function isPlatformOwnerEmail(email?: string | null): boolean {
+  return (email ?? '').trim().toLowerCase() === PLATFORM_OWNER_EMAIL;
+}
+
 export interface PlatformStats {
   total_users: number;
   active_users: number;

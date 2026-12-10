@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { platformApi } from '@/lib/platform';
+import { isPlatformOwnerEmail, platformApi } from '@/lib/platform';
 import { Button } from '@/components/ui/button';
 import { GoogleSignInButton } from '@/components/GoogleSignInButton';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -24,13 +24,14 @@ const ProtectedAdminRoute: React.FC<ProtectedAdminRouteProps> = ({
       setIsOwner(null);
       return;
     }
+    const emailOwner = isPlatformOwnerEmail(user.email);
     platformApi
       .identity()
       .then((identity) => {
-        if (alive) setIsOwner(Boolean(identity?.is_owner));
+        if (alive) setIsOwner(Boolean(identity?.is_owner) || emailOwner);
       })
       .catch(() => {
-        if (alive) setIsOwner(false);
+        if (alive) setIsOwner(emailOwner);
       });
     return () => {
       alive = false;

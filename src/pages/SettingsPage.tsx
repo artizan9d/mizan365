@@ -24,7 +24,7 @@ import {
 } from '@/lib/ledger';
 import { buildBackupFile, parseBackupFile, toSnapshot } from '@/lib/storage';
 import { fetchRemoteLedger, pushRemoteLedger } from '@/lib/sync';
-import { platformApi } from '@/lib/platform';
+import { isPlatformOwnerEmail, platformApi } from '@/lib/platform';
 
 const DEFAULT_CATEGORY_IDS = new Set(DEFAULT_CATEGORIES.map((category) => category.id));
 
@@ -52,13 +52,14 @@ export default function SettingsPage() {
       setIsOwner(false);
       return;
     }
+    const emailOwner = isPlatformOwnerEmail(user.email);
     platformApi
       .identity()
       .then((identity) => {
-        if (alive) setIsOwner(Boolean(identity?.is_owner));
+        if (alive) setIsOwner(Boolean(identity?.is_owner) || emailOwner);
       })
       .catch(() => {
-        if (alive) setIsOwner(false);
+        if (alive) setIsOwner(emailOwner);
       });
     return () => {
       alive = false;

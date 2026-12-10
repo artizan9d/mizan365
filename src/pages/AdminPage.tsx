@@ -31,6 +31,7 @@ import { GoogleSignInButton } from '@/components/GoogleSignInButton';
 import {
   platformApi,
   errorMessage,
+  isPlatformOwnerEmail,
   TICKET_STATUS_LABELS,
   type AdSlot,
   type LegalPage,
@@ -101,8 +102,9 @@ export default function AdminPage() {
     setError('');
     try {
       const identity = await platformApi.identity();
-      setIsOwner(identity.is_owner);
-      if (!identity.is_owner) return;
+      const owner = Boolean(identity?.is_owner) || isPlatformOwnerEmail(user?.email);
+      setIsOwner(owner);
+      if (!owner) return;
       const [statsResult, adsResult, ticketsResult, legalResult] = await Promise.all([
         platformApi.stats(),
         platformApi.adminAds(),
@@ -119,7 +121,7 @@ export default function AdminPage() {
       setBusy(false);
       setChecking(false);
     }
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     if (authLoading) return;
