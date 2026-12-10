@@ -13,18 +13,19 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { AmountInput } from '@/components/AmountInput';
 import { cn } from '@/lib/utils';
 import { useLedger } from '@/state/LedgerContext';
 import { categoryIcon } from '@/lib/icons';
 import {
   CURRENCIES,
   monthKeyOf,
-  sanitizeAmount,
   todayIso,
   type Transaction,
   type TxType,
 } from '@/lib/ledger';
 import { resolveAccountId, spentByCategory, transactionsOfMonth } from '@/lib/calc';
+import { resolveAmount } from '@/lib/mathEval';
 
 interface Props {
   open: boolean;
@@ -87,7 +88,7 @@ export function TransactionDialog({ open, transaction, defaultType, onOpenChange
       categoryId,
       key,
     );
-    const nextTotal = already + sanitizeAmount(amount);
+    const nextTotal = already + resolveAmount(amount);
     const remaining = category.budget - nextTotal;
     const symbol = CURRENCIES[currency].symbol;
     if (remaining < 0) {
@@ -103,7 +104,7 @@ export function TransactionDialog({ open, transaction, defaultType, onOpenChange
   }, [amount, categoryId, currency, data.categories, data.transactions, date, transaction, type]);
 
   const submit = () => {
-    const parsed = sanitizeAmount(amount);
+    const parsed = resolveAmount(amount);
     if (parsed <= 0) {
       setError('أدخل مبلغًا أكبر من صفر');
       return;
@@ -174,28 +175,19 @@ export function TransactionDialog({ open, transaction, defaultType, onOpenChange
             <Label htmlFor="tx-amount" className="text-[13px] font-medium text-muted-foreground">
               المبلغ
             </Label>
-            <div
-              className={cn(
-                'flex items-center gap-2 rounded-xl border bg-card px-3 transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background',
-                error && sanitizeAmount(amount) <= 0 ? 'border-destructive' : 'border-input',
-              )}
-            >
-              <Input
-                id="tx-amount"
-                inputMode="decimal"
-                autoComplete="off"
-                value={amount}
-                onChange={(event) => {
-                  setAmount(event.target.value.replace(/[^\d.]/g, ''));
-                  setError('');
-                }}
-                placeholder="0"
-                className="num h-14 border-0 bg-transparent px-0 text-3xl font-semibold shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
-              />
-              <span className="shrink-0 text-sm font-medium text-muted-foreground">
-                {CURRENCIES[currency].symbol}
-              </span>
-            </div>
+            <AmountInput
+              id="tx-amount"
+              variant="lg"
+              value={amount}
+              onChange={(next) => {
+                setAmount(next);
+                setError('');
+              }}
+              placeholder="0"
+              suffix={CURRENCIES[currency].symbol}
+              invalid={Boolean(error) && resolveAmount(amount) <= 0}
+              aria-label="المبلغ"
+            />
             {error && <p className="text-[13px] text-destructive">{error}</p>}
           </div>
 

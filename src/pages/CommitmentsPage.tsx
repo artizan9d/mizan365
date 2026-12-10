@@ -23,6 +23,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useLedger } from '@/state/LedgerContext';
 import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
+import { AmountInput } from '@/components/AmountInput';
 import {
   debtInstallmentAmount,
   debtInstallments,
@@ -33,11 +34,11 @@ import {
   debtSummary,
   sortDebts,
 } from '@/lib/calc';
+import { resolveAmount } from '@/lib/mathEval';
 import {
   DEBT_KIND_LABELS,
   CURRENCIES,
   formatMoney,
-  sanitizeAmount,
   shortDate,
   todayIso,
   type Debt,
@@ -433,7 +434,7 @@ function AddDebtDialog({
     : (data.accounts[0]?.id ?? '');
 
   const installmentCount = Math.max(Number.parseInt(installments, 10) || 1, 1);
-  const parsedAmount = sanitizeAmount(amount);
+  const parsedAmount = resolveAmount(amount);
   const perInstallment = parsedAmount > 0 ? parsedAmount / installmentCount : 0;
 
   const reset = () => {
@@ -453,7 +454,7 @@ function AddDebtDialog({
 
   const submit = () => {
     const trimmed = counterparty.trim();
-    const parsed = sanitizeAmount(amount);
+    const parsed = resolveAmount(amount);
     if (!trimmed) {
       setError('اكتب اسم الشخص أو الجهة');
       return;
@@ -582,16 +583,17 @@ function AddDebtDialog({
             <Label htmlFor="debt-amount" className="text-[13px] text-muted-foreground">
               المبلغ الإجمالي
             </Label>
-            <Input
+            <AmountInput
               id="debt-amount"
-              inputMode="decimal"
               value={amount}
-              onChange={(event) => {
-                setAmount(event.target.value.replace(/[^\d.]/g, ''));
+              onChange={(next) => {
+                setAmount(next);
                 setError('');
               }}
               placeholder="0"
-              className="num h-11 rounded-xl"
+              suffix={CURRENCIES[data.settings.currency].symbol}
+              invalid={Boolean(error) && resolveAmount(amount) <= 0}
+              aria-label="المبلغ الإجمالي"
             />
             {error && <p className="text-[13px] text-destructive">{error}</p>}
           </div>
@@ -820,16 +822,16 @@ function PaymentDialog({
             <Label htmlFor="pay-amount" className="text-[13px] text-muted-foreground">
               مبلغ الدفعة
             </Label>
-            <Input
+            <AmountInput
               id="pay-amount"
-              inputMode="decimal"
               value={amount}
-              onChange={(event) => {
-                setAmount(event.target.value.replace(/[^\d.]/g, ''));
+              onChange={(next) => {
+                setAmount(next);
                 setError('');
               }}
               placeholder="0"
-              className="num h-11 rounded-xl"
+              suffix={CURRENCIES[data.settings.currency].symbol}
+              aria-label="مبلغ الدفعة"
             />
             {error && <p className="text-[13px] text-destructive">{error}</p>}
             <button
@@ -858,7 +860,7 @@ function PaymentDialog({
           <div className="flex gap-2 pt-1">
             <Button
               onClick={() => {
-                const parsed = sanitizeAmount(amount);
+                const parsed = resolveAmount(amount);
                 if (parsed <= 0) {
                   setError('أدخل مبلغًا أكبر من صفر');
                   return;

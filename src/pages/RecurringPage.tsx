@@ -14,6 +14,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useLedger } from '@/state/LedgerContext';
 import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
+import { AmountInput } from '@/components/AmountInput';
 import { categoryIcon } from '@/lib/icons';
 import {
   nextOccurrence,
@@ -22,13 +23,13 @@ import {
 } from '@/lib/recurring';
 import { recurringForecast, recurringMonthlyCommitment } from '@/lib/calc';
 import { RecurringForecast } from '@/components/RecurringForecast';
+import { resolveAmount } from '@/lib/mathEval';
 import {
   AR_MONTHS,
   CURRENCIES,
   formatMoney,
   monthKeyOf,
   monthLabel,
-  sanitizeAmount,
   shortDate,
   todayIso,
   type RecurringRule,
@@ -346,7 +347,7 @@ function RecurringDialog({
   }, [open, rule, initialised, categories, data.accounts]);
 
   const submit = () => {
-    const parsed = sanitizeAmount(amount);
+    const parsed = resolveAmount(amount);
     if (parsed <= 0) {
       setError('أدخل مبلغًا أكبر من صفر');
       return;
@@ -434,16 +435,17 @@ function RecurringDialog({
               <Label htmlFor="rec-amount" className="text-[13px] text-muted-foreground">
                 المبلغ
               </Label>
-              <Input
+              <AmountInput
                 id="rec-amount"
-                inputMode="decimal"
                 value={amount}
-                onChange={(event) => {
-                  setAmount(event.target.value.replace(/[^\d.]/g, ''));
+                onChange={(next) => {
+                  setAmount(next);
                   setError('');
                 }}
                 placeholder="0"
-                className="num h-11 rounded-xl"
+                suffix={CURRENCIES[data.settings.currency].symbol}
+                invalid={Boolean(error) && resolveAmount(amount) <= 0}
+                aria-label="المبلغ"
               />
             </div>
           </div>

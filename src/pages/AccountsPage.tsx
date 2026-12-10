@@ -16,13 +16,14 @@ import { cn } from '@/lib/utils';
 import { useLedger } from '@/state/LedgerContext';
 import { AccountRow, TotalBalanceCard, accountKindIcon } from '@/components/AccountRow';
 import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
+import { AmountInput } from '@/components/AmountInput';
 import { accountsOverview, monthSummary, resolveAccountId, totalBalance } from '@/lib/calc';
+import { resolveAmount } from '@/lib/mathEval';
 import {
   ACCOUNT_LABELS,
   CURRENCIES,
   monthKeyOf,
   monthLabel,
-  sanitizeAmount,
   shortDate,
   todayIso,
   type AccountKind,
@@ -290,7 +291,7 @@ function AddAccountDialog({
     onSubmit({
       name: trimmed,
       kind,
-      openingBalance: sanitizeAmount(opening),
+      openingBalance: resolveAmount(opening),
       color,
       note: '',
     });
@@ -361,13 +362,12 @@ function AddAccountDialog({
             <Label htmlFor="acc-open" className="text-[13px] text-muted-foreground">
               الرصيد الافتتاحي
             </Label>
-            <Input
+            <AmountInput
               id="acc-open"
-              inputMode="numeric"
               value={opening}
-              onChange={(event) => setOpening(event.target.value.replace(/[^\d.]/g, ''))}
+              onChange={setOpening}
               placeholder="0"
-              className="num h-11 rounded-xl"
+              aria-label="الرصيد الافتتاحي"
             />
             <p className="text-[11.5px] text-muted-foreground">
               المبلغ الموجود في الحساب الآن قبل أي حركة تسجّلها.
@@ -431,7 +431,7 @@ function TransferDialog({
   };
 
   const submit = () => {
-    const parsed = sanitizeAmount(amount);
+    const parsed = resolveAmount(amount);
     if (!from || !to) {
       setError('اختر الحسابين');
       return;
@@ -506,16 +506,17 @@ function TransferDialog({
             <Label htmlFor="trf-amount" className="text-[13px] text-muted-foreground">
               المبلغ
             </Label>
-            <Input
+            <AmountInput
               id="trf-amount"
-              inputMode="decimal"
               value={amount}
-              onChange={(event) => {
-                setAmount(event.target.value.replace(/[^\d.]/g, ''));
+              onChange={(next) => {
+                setAmount(next);
                 setError('');
               }}
               placeholder="0"
-              className="num h-11 rounded-xl"
+              suffix={CURRENCIES[data.settings.currency].symbol}
+              invalid={Boolean(error) && resolveAmount(amount) <= 0}
+              aria-label="مبلغ التحويل"
             />
             {error && <p className="text-[13px] text-destructive">{error}</p>}
           </div>

@@ -15,6 +15,8 @@ import { toast } from 'sonner';
 import { useLedger } from '@/state/LedgerContext';
 import { categoryIcon, CATEGORY_ICON_OPTIONS } from '@/lib/icons';
 import { categoryTotals } from '@/lib/calc';
+import { AmountInput } from '@/components/AmountInput';
+import { resolveAmount } from '@/lib/mathEval';
 import {
   CURRENCIES,
   formatMoney,
@@ -22,9 +24,9 @@ import {
   monthKeyOf,
   monthLabel,
   percentileTone,
-  sanitizeAmount,
   shiftMonth,
   todayIso,
+  type Category,
   type TxType,
 } from '@/lib/ledger';
 
@@ -164,31 +166,12 @@ export default function BudgetsPage() {
                     </p>
                   </div>
 
-                  <div className="flex w-[110px] items-center gap-1.5">
-                    <Input
-                      type="text"
-                      inputMode="numeric"
-                      defaultValue={category.budget ? String(category.budget) : ''}
-                      placeholder="بلا سقف"
-                      aria-label={`ميزانية ${category.name}`}
-                      onBlur={(event) => {
-                        const next = sanitizeAmount(event.target.value);
-                        const normalized = next > 0 ? next : null;
-                        if (normalized !== category.budget) {
-                          upsertBudget(category.id, normalized);
-                          toast.success(
-                            normalized ? 'تم تحديث الميزانية' : 'تم إلغاء سقف الميزانية',
-                          );
-                        }
-                      }}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter') event.currentTarget.blur();
-                      }}
-                      className="num h-9 rounded-lg bg-background px-2 text-center text-[13px]"
+                  <div className="w-[150px]">
+                    <BudgetCell
+                      category={category}
+                      currency={currency}
+                      onChange={(normalized) => upsertBudget(category.id, normalized)}
                     />
-                    <span className="shrink-0 text-[11px] text-muted-foreground">
-                      {CURRENCIES[currency].symbol}
-                    </span>
                   </div>
 
                   <button
@@ -326,7 +309,7 @@ function AddCategoryDialog({
       type,
       icon,
       color,
-      budget: type === 'expense' ? sanitizeAmount(budget) || null : null,
+      budget: type === 'expense' ? resolveAmount(budget) || null : null,
     });
     reset();
   };
@@ -435,13 +418,13 @@ function AddCategoryDialog({
               <Label htmlFor="cat-budget" className="text-[13px] text-muted-foreground">
                 سقف شهري <span className="font-normal">(اختياري)</span>
               </Label>
-              <Input
+              <AmountInput
                 id="cat-budget"
-                inputMode="numeric"
                 value={budget}
-                onChange={(event) => setBudget(event.target.value.replace(/[^\d.]/g, ''))}
+                onChange={setBudget}
                 placeholder="0"
-                className="num h-11 rounded-xl"
+                suffix={CURRENCIES[data.settings.currency].symbol}
+                aria-label="السقف الشهري"
               />
             </div>
           )}
@@ -461,6 +444,37 @@ function AddCategoryDialog({
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function BudgetCell({
+  category,
+  currency,
+  onChange,
+}: {
+  category: Category;
+  currency: Parameters<typeof formatMoney>[1];
+  onChange: (budget: number | null) => void;
+}) {
+  const [draft, setDraft] = useState(category.budget ? String(category.budget) : '');
+
+  return (
+    <AmountInput
+      variant="sm"
+      value={draft}
+      onChange={setDraft}
+      placeholder="بلا سقف"
+      suffix={CURRENCIES[currency].symbol}
+      aria-label={`ميزانية ${category.name}`}
+      onCommit={(committed) => {
+        const next = resolveAmount(committed);
+        const normalized = next > 0 ? next : null;
+        if (normalized !== category.budget) {
+          onChange(normalized);
+          toast.success(normalized ? 'تم تحديث الميزانية' : 'تم إلغاء سقف الميزانية');
+        }
+      }}
+    />
   );
 }
 
