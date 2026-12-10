@@ -218,11 +218,25 @@ const TIMEZONE_CURRENCY: { test: RegExp; currency: CurrencyCode }[] = [
   { test: /^Europe\//i, currency: 'EUR' },
 ];
 
+/** Brazilian time zones — a visitor running inside Brazil defaults to the Real. */
+const BRAZIL_TIMEZONE =
+  /^America\/(Sao_Paulo|Bahia|Fortaleza|Recife|Manaus|Belem|Cuiaba|Campo_Grande|Rio_Branco|Porto_Velho|Boa_Vista|Macapa|Santarem|Araguaina|Maceio|Noronha)$/i;
+
 /**
  * Best-effort currency for a first-time visitor based on the browser locale
  * and time zone. Falls back to USD, and the user can always change it later.
  */
 export function detectCurrency(): CurrencyCode {
+  // The time zone wins when the visitor is physically in Brazil: a browser whose
+  // language is not pt-BR (or carries no region) should still default to BRL
+  // instead of a neighbouring currency such as AED.
+  try {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? '';
+    if (zone.startsWith('America/') && BRAZIL_TIMEZONE.test(zone)) return 'BRL';
+  } catch {
+    /* Intl unavailable */
+  }
+
   if (typeof navigator !== 'undefined') {
     const locales = [navigator.language, ...(navigator.languages ?? [])].filter(Boolean);
     for (const locale of locales) {

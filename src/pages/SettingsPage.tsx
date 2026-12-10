@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Check, CloudCog, Database, Info, Pencil, Plus, RefreshCw, Smartphone, Tags, Trash2, UserRound } from 'lucide-react';
+import { useRef, useState, type ChangeEvent } from 'react';
+import { Check, CloudCog, Database, Download, Info, Pencil, Plus, RefreshCw, Smartphone, Tags, Trash2, Upload, UserRound } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -22,7 +22,7 @@ import {
   type CurrencyCode,
   type TxType,
 } from '@/lib/ledger';
-import { toSnapshot } from '@/lib/storage';
+import { buildBackupFile, parseBackupFile, toSnapshot } from '@/lib/storage';
 import { fetchRemoteLedger, pushRemoteLedger } from '@/lib/sync';
 
 const DEFAULT_CATEGORY_IDS = new Set(DEFAULT_CATEGORIES.map((category) => category.id));
@@ -58,6 +58,44 @@ export default function SettingsPage() {
       toast.error('تعذّرت المزامنة الآن، حاول مرة أخرى');
     } finally {
       setSyncing(false);
+    }
+  };
+
+  const importInputRef = useRef<HTMLInputElement>(null);
+
+  const exportBackup = () => {
+    try {
+      const blob = new Blob([JSON.stringify(buildBackupFile(data), null, 2)], {
+        type: 'application/json',
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `mizan365-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      toast.success('تم تنزيل النسخة الاحتياطية');
+    } catch {
+      toast.error('تعذّر إنشاء النسخة الاحتياطية');
+    }
+  };
+
+  const importBackup = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    try {
+      const restored = parseBackupFile(await file.text());
+      if (!restored) {
+        toast.error('ملف النسخة الاحتياطية غير صالح');
+        return;
+      }
+      applyRemote(restored);
+      toast.success('تم استيراد النسخة الاحتياطية');
+    } catch {
+      toast.error('تعذّر قراءة الملف');
     }
   };
 
@@ -352,6 +390,32 @@ export default function SettingsPage() {
             <Trash2 className="h-4 w-4" strokeWidth={1.8} />
             حذف كل البيانات
           </Button>
+        </div>
+
+        <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+          <Button
+            variant="outline"
+            onClick={exportBackup}
+            className="h-11 gap-2 rounded-xl text-[13px] font-medium"
+          >
+            <Download className="h-4 w-4" strokeWidth={1.8} />
+            تصدير نسخة احتياطية (JSON)
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => importInputRef.current?.click()}
+            className="h-11 gap-2 rounded-xl text-[13px] font-medium"
+          >
+            <Upload className="h-4 w-4" strokeWidth={1.8} />
+            استيراد نسخة احتياطية
+          </Button>
+          <input
+            ref={importInputRef}
+            type="file"
+            accept="application/json,.json"
+            className="hidden"
+            onChange={importBackup}
+          />
         </div>
 
         <p className="mt-3 text-[11.5px] leading-6 text-muted-foreground">

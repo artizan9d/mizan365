@@ -108,6 +108,87 @@ export function clearLedger(): void {
   }
 }
 
+/** Automatic safety copy kept before the local ledger is replaced by cloud data. */
+export const LEDGER_BACKUP_KEY = 'mizan.ledger.backup.v1';
+
+export function backupLedger(data: LedgerData): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(LEDGER_BACKUP_KEY, JSON.stringify(data));
+  } catch {
+    /* storage full or unavailable */
+  }
+}
+
+export function readLedgerBackup(): LedgerData | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(LEDGER_BACKUP_KEY);
+    return raw ? (JSON.parse(raw) as LedgerData) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Anything carrying the ledger's record collections and account balances. */
+export interface LedgerLike {
+  transactions?: Transaction[] | null;
+  transfers?: Transfer[] | null;
+  recurring?: RecurringRule[] | null;
+  debts?: Debt[] | null;
+  accounts?: Account[] | null;
+}
+
+/**
+ * True when the ledger carries no real user data: no movements of any kind and
+ * every account balance is zero. Used to protect cloud data from being wiped
+ * by an empty (freshly installed) local ledger.
+ */
+export function isEmptyLedger(data: LedgerLike): boolean {
+  const noRecords =
+    (data.transactions?.length ?? 0) === 0 &&
+    (data.transfers?.length ?? 0) === 0 &&
+    (data.recurring?.length ?? 0) === 0 &&
+    (data.debts?.length ?? 0) === 0;
+  if (!noRecords) return false;
+  return (data.accounts ?? []).every((account) => Number(account.openingBalance || 0) === 0);
+}
+
+export interface LedgerBackupFile {
+  app: string;
+  kind: string;
+  version: number;
+  exportedAt: string;
+  data: LedgerData;
+}
+
+/** Wraps the whole ledger in a portable, versioned JSON envelope. */
+export function buildBackupFile(data: LedgerData): LedgerBackupFile {
+  return {
+    app: 'mizan365',
+    kind: 'ledger-backup',
+    version: 3,
+    exportedAt: new Date().toISOString(),
+    data,
+  };
+}
+
+/**
+ * Parses an imported backup file (either the wrapped envelope or a bare ledger)
+ * and normalises it. Returns null when the content is not a valid ledger.
+ */
+export function parseBackupFile(text: string): LedgerData | null {
+  try {
+    const parsed = JSON.parse(text) as unknown;
+    if (!parsed || typeof parsed !== 'object') return null;
+    const candidate = ((parsed as { data?: unknown }).data ?? parsed) as Partial<LedgerData>;
+    if (!Array.isArray(candidate.accounts) && !Array.isArray(candidate.transactions)) return null;
+    return materializeRecurring(normalize(candidate));
+  } catch {
+    return null;
+  }
+}
+
 export interface RemoteSnapshot {
   settings: Settings;
   categories: Category[];
