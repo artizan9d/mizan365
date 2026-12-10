@@ -144,6 +144,23 @@ const toStats = (value: unknown): PlatformStats | null => {
 /** Guard list endpoints so a 401/403/partial payload never crashes the page. */
 const toArray = <T,>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) : []);
 
+/** True when the server simply has not implemented the route yet (404/405). */
+const isMissingRoute = (error: unknown): boolean => {
+  const candidate = error as {
+    status?: number;
+    statusCode?: number;
+    response?: { status?: number };
+  };
+  const status = candidate?.response?.status ?? candidate?.status ?? candidate?.statusCode;
+  return status === 404 || status === 405;
+};
+
+/** A tab-scoped note: `disabled` marks a calm "not enabled yet" message. */
+interface TabNote {
+  text: string;
+  disabled: boolean;
+}
+
 export default function AdminPage() {
   const { user, loading: authLoading } = useAuth();
 
@@ -152,9 +169,9 @@ export default function AdminPage() {
   const [checking, setChecking] = useState(true);
   const [stats, setStats] = useState<PlatformStats | null>(null);
   const [subscribers, setSubscribers] = useState<PlatformSubscriber[]>([]);
-  const [subscribersError, setSubscribersError] = useState('');
+  const [subscribersError, setSubscribersError] = useState<TabNote | null>(null);
   const [staff, setStaff] = useState<StaffMember[]>([]);
-  const [staffError, setStaffError] = useState('');
+  const [staffError, setStaffError] = useState<TabNote | null>(null);
   const [ads, setAds] = useState<AdSlot[]>([]);
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [legal, setLegal] = useState<LegalPage[]>([]);
@@ -164,8 +181,8 @@ export default function AdminPage() {
   const loadAll = useCallback(async () => {
     setBusy(true);
     setError('');
-    setSubscribersError('');
-    setStaffError('');
+    setSubscribersError(null);
+    setStaffError(null);
     try {
       // The owner email is a guaranteed fallback, so a failing identity call
       // never locks the real owner out of the panel.
@@ -205,13 +222,27 @@ export default function AdminPage() {
       setStaff(staffResult.status === 'fulfilled' ? toArray<StaffMember>(staffResult.value) : []);
 
       // Optional endpoints may not exist yet on the server: degrade gently.
+      // A 404/405 means "not implemented yet", so we show a calm note inside
+      // the tab instead of a red alert with a retry button at the top.
       if (usersResult.status === 'rejected') {
         setSubscribersError(
-          errorMessage(usersResult.reason, 'تعذّر تحميل قائمة المشتركين'),
+          isMissingRoute(usersResult.reason)
+            ? { text: 'قسم المشتركين غير مفعّل بعد على الخادم — سيظهر تلقائيًا عند توفّره.', disabled: true }
+            : {
+                text: errorMessage(usersResult.reason, 'تعذّر تحميل قائمة المشتركين'),
+                disabled: false,
+              },
         );
       }
       if (staffResult.status === 'rejected') {
-        setStaffError(errorMessage(staffResult.reason, 'تعذّر تحميل فريق الإدارة'));
+        setStaffError(
+          isMissingRoute(staffResult.reason)
+            ? { text: 'قسم فريق الإدارة غير مفعّل بعد على الخادم — سيظهر تلقائيًا عند توفّره.', disabled: true }
+            : {
+                text: errorMessage(staffResult.reason, 'تعذّر تحميل فريق الإدارة'),
+                disabled: false,
+              },
+        );
       }
 
       const failures = [statsResult, adsResult, ticketsResult, legalResult].filter(
@@ -349,7 +380,7 @@ export default function AdminPage() {
 
       {tab === 'overview' && <OverviewTab stats={stats} />}
       {tab === 'users' && (
-        <UsersTab subscribers={subscribers} serverError={subscribersError} />
+        <UsersTab subscribers={subscribers} note={subscribersError} />
       )}
       {tab === 'ads' && (
         <AdsTab
@@ -377,7 +408,7 @@ export default function AdminPage() {
         <StaffTab
           staff={staff}
           onChanged={(next) => setStaff(next)}
-          serverError={staffError}
+          note={staffError}
           onError={setError}
         />
       )}
@@ -385,12 +416,30 @@ export default function AdminPage() {
   );
 }
 
+function TabNoteBanner({ note }: { note: TabNote | null }) {
+  if (!note) return null;
+  if (note.disabled) {
+    return (
+      <p className="flex items-start gap-2 rounded-xl bg-secondary/60 px-3 py-2.5 text-[12px] leading-6 text-muted-foreground">
+        <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.9} />
+        {note.text}
+      </p>
+    );
+  }
+  return (
+    <p className="flex items-start gap-2 rounded-xl bg-[hsl(var(--warn))]/10 px-3 py-2.5 text-[12px] leading-6 text-[hsl(var(--warn))]">
+      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+      {note.text}
+    </p>
+  );
+}
+
 function UsersTab({
   subscribers,
-  serverError,
+  note,
 }: {
   subscribers: PlatformSubscriber[];
-  serverError: string;
+  note: TabNote | null;
 }) {
   const [query, setQuery] = useState('');
 
@@ -436,12 +485,7 @@ function UsersTab({
 
   return (
     <div className="space-y-4">
-      {serverError && (
-        <p className="flex items-start gap-2 rounded-xl bg-[hsl(var(--warn))]/10 px-3 py-2.5 text-[12px] leading-6 text-[hsl(var(--warn))]">
-          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2} />
-          {serverError}
-        </p>
-      )}
+      <TabNoteBanner note={note} />
 
       <div className="grid gap-3 sm:grid-cols-3">
         {cards.map((card) => (
@@ -627,6 +671,7 @@ function AdsTab({
   onError: (message: string) => void;
 }) {
   const [draft, setDraft] = useState<AdDraft>(EMPTY_DRAFT);
+  const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
 
   const sorted = useMemo(
@@ -634,15 +679,27 @@ function AdsTab({
     [ads],
   );
 
+  /** Changing the placement keeps the English key in sync while it is untouched. */
+  const changePlacement = (nextPlacement: string) => {
+    setFormError('');
+    setDraft((prev) => {
+      const key = prev.slot_key.trim();
+      const isAutofilled = !key || PLACEMENTS.some((item) => item.value === key);
+      return {
+        ...prev,
+        placement: nextPlacement,
+        slot_key: isAutofilled ? nextPlacement : prev.slot_key,
+      };
+    });
+  };
+
   const save = async () => {
-    if (!draft.slot_key.trim()) {
-      onError('اكتب مفتاحًا للموضع الإعلاني');
-      return;
-    }
+    // Fall back to the chosen placement instead of blocking the save.
+    const slotKey = draft.slot_key.trim() || draft.placement;
     setSaving(true);
     try {
       const saved = await platformApi.saveAd({
-        slot_key: draft.slot_key.trim(),
+        slot_key: slotKey,
         title: draft.title.trim() || null,
         placement: draft.placement,
         content: draft.content.trim() || null,
@@ -657,6 +714,7 @@ function AdsTab({
       const exists = ads.some((item) => item.slot_key === saved.slot_key);
       onChanged(exists ? ads.map((item) => (item.slot_key === saved.slot_key ? saved : item)) : [...ads, saved]);
       setDraft(EMPTY_DRAFT);
+      setFormError('');
       toast.success('تم حفظ الموضع الإعلاني');
     } catch (caught) {
       onError(errorMessage(caught, 'تعذّر حفظ الإعلان'));
@@ -705,7 +763,7 @@ function AdsTab({
   const pickImage = (file: File | undefined) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      onError('الملف المختار ليس صورة');
+      setFormError('الملف المختار ليس صورة');
       return;
     }
     const reader = new FileReader();
@@ -733,10 +791,16 @@ function AdsTab({
               id="ad-key"
               dir="ltr"
               value={draft.slot_key}
-              onChange={(event) => setDraft((prev) => ({ ...prev, slot_key: event.target.value }))}
+              onChange={(event) => {
+                setFormError('');
+                setDraft((prev) => ({ ...prev, slot_key: event.target.value }));
+              }}
               placeholder="home_summary"
               className="h-11 rounded-xl text-start"
             />
+            <p className="text-[11px] text-muted-foreground">
+              يُملأ تلقائيًا من «مكان الظهور»، ويمكن تعديله يدويًا.
+            </p>
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="ad-placement" className="text-[12.5px] text-muted-foreground">
@@ -745,7 +809,7 @@ function AdsTab({
             <select
               id="ad-placement"
               value={draft.placement}
-              onChange={(event) => setDraft((prev) => ({ ...prev, placement: event.target.value }))}
+              onChange={(event) => changePlacement(event.target.value)}
               className="h-11 w-full rounded-xl border border-input bg-card px-3 text-[13px]"
             >
               {PLACEMENTS.map((item) => (
@@ -902,6 +966,13 @@ function AdsTab({
               </div>
             </div>
           </div>
+        )}
+
+        {formError && (
+          <p className="mt-3 flex items-start gap-2 rounded-xl bg-destructive/10 px-3 py-2.5 text-[12px] leading-6 text-destructive">
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+            {formError}
+          </p>
         )}
 
         <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -1277,16 +1348,17 @@ const STAFF_ROLES: StaffRole[] = ['admin', 'support', 'marketing', 'viewer'];
 function StaffTab({
   staff,
   onChanged,
-  serverError,
+  note,
   onError,
 }: {
   staff: StaffMember[];
   onChanged: (next: StaffMember[]) => void;
-  serverError: string;
+  note: TabNote | null;
   onError: (message: string) => void;
 }) {
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<StaffRole>('support');
+  const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
   const [busyEmail, setBusyEmail] = useState<string | null>(null);
 
@@ -1308,9 +1380,10 @@ function StaffTab({
   const add = async () => {
     const value = email.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
-      onError('اكتب بريدًا إلكترونيًا صحيحًا للموظف');
+      setFormError('اكتب بريدًا إلكترونيًا صحيحًا للموظف');
       return;
     }
+    setFormError('');
     setSaving(true);
     try {
       const saved = await platformApi.saveStaff({ email: value, role });
@@ -1340,7 +1413,6 @@ function StaffTab({
 
   const remove = async (member: StaffMember) => {
     if (isPlatformOwnerEmail(member.email)) {
-      onError('لا يمكن حذف المالك الأساسي للمنصة');
       toast.error('لا يمكن حذف المالك الأساسي للمنصة');
       return;
     }
@@ -1362,12 +1434,7 @@ function StaffTab({
 
   return (
     <div className="space-y-4">
-      {serverError && (
-        <p className="flex items-start gap-2 rounded-xl bg-[hsl(var(--warn))]/10 px-3 py-2.5 text-[12px] leading-6 text-[hsl(var(--warn))]">
-          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2} />
-          {serverError}
-        </p>
-      )}
+      <TabNoteBanner note={note} />
 
       <section className="rounded-2xl border border-border bg-card p-5">
         <h2 className="flex items-center gap-2 text-[15px] font-semibold text-foreground">
@@ -1384,7 +1451,10 @@ function StaffTab({
               id="staff-email"
               dir="ltr"
               value={email}
-              onChange={(event) => setEmail(event.target.value)}
+              onChange={(event) => {
+                setFormError('');
+                setEmail(event.target.value);
+              }}
               placeholder="staff@example.com"
               className="h-11 rounded-xl text-start"
             />
@@ -1411,6 +1481,13 @@ function StaffTab({
         <p className="mt-2 text-[11.5px] leading-6 text-muted-foreground">
           {STAFF_ROLE_HINTS[role]}
         </p>
+
+        {formError && (
+          <p className="mt-3 flex items-start gap-2 rounded-xl bg-destructive/10 px-3 py-2.5 text-[12px] leading-6 text-destructive">
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+            {formError}
+          </p>
+        )}
 
         <Button
           onClick={add}
