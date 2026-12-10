@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { matchPath, useLocation } from 'react-router-dom';
 import { format } from 'date-fns';
 import { CalendarDays, Check, Info, Landmark, Plus, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
@@ -32,12 +33,25 @@ interface Props {
   open: boolean;
   transaction: Transaction | null;
   defaultType: TxType;
+  /** Account preselected for a new movement (ignored when editing). */
+  defaultAccountId?: string | null;
   onOpenChange: (open: boolean) => void;
 }
 
-export function TransactionDialog({ open, transaction, defaultType, onOpenChange }: Props) {
+export function TransactionDialog({
+  open,
+  transaction,
+  defaultType,
+  defaultAccountId,
+  onOpenChange,
+}: Props) {
   const { data, addTransaction, updateTransaction } = useLedger();
   const { currency } = data.settings;
+  const location = useLocation();
+
+  // Fallback: when the user is inside an account page, new movements default to it.
+  const routeAccountId =
+    matchPath('/accounts/:accountId', location.pathname)?.params.accountId ?? null;
 
   const [type, setType] = useState<TxType>(defaultType);
   const [amount, setAmount] = useState('');
@@ -67,12 +81,18 @@ export function TransactionDialog({ open, transaction, defaultType, onOpenChange
       setAmount('');
       setNote('');
       setDate(todayIso());
-      setAccountId(data.accounts[0]?.id ?? 'acc_cash');
+      // Prefer the account opened on screen, then any explicit default, then the first.
+      const preferred = defaultAccountId ?? routeAccountId;
+      setAccountId(
+        preferred && data.accounts.some((account) => account.id === preferred)
+          ? preferred
+          : data.accounts[0]?.id ?? 'acc_cash',
+      );
       const first = data.categories.find((category) => category.type === defaultType);
       setCategoryId(first?.id ?? '');
     }
     setError('');
-  }, [open, transaction, defaultType, data.categories, data.accounts]);
+  }, [open, transaction, defaultType, defaultAccountId, routeAccountId, data.categories, data.accounts]);
 
   useEffect(() => {
     if (!open) return;

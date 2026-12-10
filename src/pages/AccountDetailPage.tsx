@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowLeftRight, FileDown, Image as ImageIcon, Landmark } from 'lucide-react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useLedger } from '@/state/LedgerContext';
 import { AccountStatement } from '@/components/AccountStatement';
 import { ShareImageDialog } from '@/components/ShareImageDialog';
 import { StatementPdfDialog } from '@/components/StatementPdfDialog';
+import { TransferDialog } from '@/components/TransferDialog';
 import { accountKindIcon } from '@/components/AccountRow';
 import { accountBalance, resolveAccountId } from '@/lib/calc';
 import { buildStatement } from '@/lib/statement';
@@ -25,8 +27,9 @@ export default function AccountDetailPage() {
   const { accountId = '' } = useParams();
   const navigate = useNavigate();
   const compose = useCompose();
-  const { data } = useLedger();
+  const { data, addTransfer } = useLedger();
   const [shareOpen, setShareOpen] = useState(false);
+  const [transferOpen, setTransferOpen] = useState(false);
   const [pdfModel, setPdfModel] = useState<StatementPdfModel | null>(null);
   const currency = data.settings.currency;
 
@@ -133,14 +136,14 @@ export default function AccountDetailPage() {
 
       <div className="flex flex-wrap gap-2">
         <Button
-          onClick={() => compose.openNew('expense')}
+          onClick={() => compose.openNew('expense', account.id)}
           className="h-10 gap-1.5 rounded-xl px-3 text-[12.5px] font-semibold"
         >
           أضف حركة
         </Button>
         <Button
           variant="outline"
-          onClick={() => navigate('/accounts')}
+          onClick={() => setTransferOpen(true)}
           className="h-10 gap-1.5 rounded-xl px-3 text-[12.5px] font-medium"
         >
           <ArrowLeftRight className="h-4 w-4" strokeWidth={1.9} />
@@ -207,6 +210,17 @@ export default function AccountDetailPage() {
       />
 
       {pdfModel ? <StatementPdfDialog model={pdfModel} onClose={() => setPdfModel(null)} /> : null}
+
+      <TransferDialog
+        open={transferOpen}
+        onOpenChange={setTransferOpen}
+        defaultFromAccountId={account.id}
+        onSubmit={(input) => {
+          addTransfer(input);
+          toast.success('تم تسجيل التحويل');
+          setTransferOpen(false);
+        }}
+      />
     </div>
   );
 }

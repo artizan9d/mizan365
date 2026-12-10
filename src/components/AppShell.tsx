@@ -1,5 +1,5 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import { NavLink, matchPath, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeftRight,
   HandCoins,
@@ -23,7 +23,7 @@ import { SiteFooter } from '@/components/SiteFooter';
 import type { Transaction, TxType } from '@/lib/ledger';
 
 interface ComposeApi {
-  openNew: (type?: TxType) => void;
+  openNew: (type?: TxType, accountId?: string | null) => void;
   openEdit: (tx: Transaction) => void;
 }
 
@@ -52,21 +52,31 @@ interface DialogState {
   open: boolean;
   transaction: Transaction | null;
   type: TxType;
+  accountId: string | null;
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { data } = useLedger();
   const navigate = useNavigate();
+  const location = useLocation();
   const [dialog, setDialog] = useState<DialogState>({
     open: false,
     transaction: null,
     type: 'expense',
+    accountId: null,
   });
+
+  // When the user is inside an account's page, new movements default to it.
+  const routeAccountId =
+    matchPath('/accounts/:accountId', location.pathname)?.params.accountId ?? null;
+  const routeAccountRef = useRef(routeAccountId);
+  routeAccountRef.current = routeAccountId;
 
   const compose = useMemo<ComposeApi>(
     () => ({
-      openNew: (type = 'expense') => setDialog({ open: true, transaction: null, type }),
-      openEdit: (tx) => setDialog({ open: true, transaction: tx, type: tx.type }),
+      openNew: (type = 'expense', accountId) =>
+        setDialog({ open: true, transaction: null, type, accountId: accountId ?? routeAccountRef.current }),
+      openEdit: (tx) => setDialog({ open: true, transaction: tx, type: tx.type, accountId: null }),
     }),
     [],
   );
@@ -207,6 +217,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           open={dialog.open}
           transaction={dialog.transaction}
           defaultType={dialog.type}
+          defaultAccountId={dialog.accountId}
           onOpenChange={(open) => setDialog((prev) => ({ ...prev, open }))}
         />
 
