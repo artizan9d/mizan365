@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Copy, Plus, Search, SlidersHorizontal } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ChevronLeft, ChevronRight, Copy, Plus, Repeat, Search, SlidersHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -85,6 +86,16 @@ export default function TransactionsPage() {
           >
             <Copy className="h-4 w-4" strokeWidth={2} />
             نسخ مصروفات الشهر الماضي
+          </Button>
+          <Button
+            asChild
+            variant="secondary"
+            className="h-11 shrink-0 gap-2 rounded-xl bg-secondary text-[13px] font-semibold text-secondary-foreground hover:bg-secondary/80"
+          >
+            <Link to="/recurring">
+              <Repeat className="h-4 w-4" strokeWidth={2} />
+              المصروفات المتكررة
+            </Link>
           </Button>
           <div className="flex items-center gap-1 rounded-xl border border-border bg-card p-1">
             <button
