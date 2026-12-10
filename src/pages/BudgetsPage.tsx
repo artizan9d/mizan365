@@ -18,16 +18,15 @@ import { categoryTotals } from '@/lib/calc';
 import { AmountInput } from '@/components/AmountInput';
 import { AdSlotBanner } from '@/components/AdSlotBanner';
 import { resolveAmount } from '@/lib/mathEval';
+import { useI18n } from '@/i18n';
 import {
   CURRENCIES,
-  formatMoney,
-  formatNumber,
   monthKeyOf,
-  monthLabel,
   percentileTone,
   shiftMonth,
   todayIso,
   type Category,
+  type CurrencyCode,
   type TxType,
 } from '@/lib/ledger';
 
@@ -36,6 +35,7 @@ const CUSTOM_ID = '__custom__';
 
 export default function BudgetsPage() {
   const { data, upsertBudget, addCategory, deleteCategory } = useLedger();
+  const { t, formatNumber, formatCurrency, formatDate } = useI18n();
   const [month, setMonth] = useState(monthKeyOf(todayIso()));
   const [addOpen, setAddOpen] = useState(false);
 
@@ -53,14 +53,20 @@ export default function BudgetsPage() {
   );
   const totalSpent = totals.reduce((sum, item) => sum + item.total, 0);
 
+  // Localized month name from a YYYY-MM key.
+  const monthName = (key: string) => {
+    const [year, monthIndex] = key.split('-').map(Number);
+    return formatDate(new Date(year, monthIndex - 1, 1), { month: 'long', year: 'numeric' });
+  };
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-[22px] font-semibold text-foreground md:text-[26px]">الميزانية</h1>
-          <p className="mt-1 text-[13px] text-muted-foreground">
-            حدّد سقفًا لكل فئة، ونحن ننبّهك قبل التجاوز.
-          </p>
+          <h1 className="text-[22px] font-semibold text-foreground md:text-[26px]">
+            {t('budgets.title')}
+          </h1>
+          <p className="mt-1 text-[13px] text-muted-foreground">{t('budgets.subtitle')}</p>
         </div>
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1 rounded-xl border border-border bg-card p-1">
@@ -68,19 +74,19 @@ export default function BudgetsPage() {
               type="button"
               onClick={() => setMonth((prev) => shiftMonth(prev, -1))}
               className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-              aria-label="الشهر السابق"
+              aria-label={t('budgets.prevMonthAria')}
             >
               <ChevronRight className="h-4 w-4" strokeWidth={2} />
             </button>
             <span className="min-w-[100px] text-center text-[13px] font-semibold">
-              {monthLabel(month)}
+              {monthName(month)}
             </span>
             <button
               type="button"
               onClick={() => setMonth((prev) => shiftMonth(prev, 1))}
               disabled={month >= currentKey}
               className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-ring"
-              aria-label="الشهر التالي"
+              aria-label={t('budgets.nextMonthAria')}
             >
               <ChevronLeft className="h-4 w-4" strokeWidth={2} />
             </button>
@@ -91,14 +97,16 @@ export default function BudgetsPage() {
       <section className="rounded-2xl bg-primary p-5 text-primary-foreground">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-[12px] text-primary-foreground/70">إجمالي الميزانية الشهرية</p>
+            <p className="text-[12px] text-primary-foreground/70">{t('budgets.monthlyTotal')}</p>
             <p className="num mt-1 text-[28px] font-semibold">
-              {formatMoney(totalBudget, currency)}
+              {formatCurrency(totalBudget, currency)}
             </p>
           </div>
           <div className="text-end">
-            <p className="text-[12px] text-primary-foreground/70">المصروف</p>
-            <p className="num mt-1 text-[18px] font-semibold">{formatMoney(totalSpent, currency)}</p>
+            <p className="text-[12px] text-primary-foreground/70">{t('budgets.spent')}</p>
+            <p className="num mt-1 text-[18px] font-semibold">
+              {formatCurrency(totalSpent, currency)}
+            </p>
           </div>
         </div>
         <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-white/15">
@@ -114,23 +122,29 @@ export default function BudgetsPage() {
         </div>
         <p className="mt-2 text-[12px] text-primary-foreground/75">
           {totalBudget === 0
-            ? 'لم تحدد ميزانية بعد — ابدأ بأهم ثلاث فئات.'
+            ? t('budgets.noBudgetYet')
             : totalSpent > totalBudget
-              ? `تجاوزت الميزانية بـ ${formatMoney(totalSpent - totalBudget, currency)}`
-              : `يتبقى ${formatMoney(totalBudget - totalSpent, currency)} حتى نهاية الشهر`}
+              ? t('budgets.overBudget', {
+                  amount: formatCurrency(totalSpent - totalBudget, currency),
+                })
+              : t('budgets.remainingToEnd', {
+                  amount: formatCurrency(totalBudget - totalSpent, currency),
+                })}
         </p>
       </section>
 
       <section className="rounded-2xl border border-border bg-card">
         <div className="flex items-center justify-between border-b border-border p-4">
-          <h2 className="text-[15px] font-semibold text-foreground">فئات المصروف</h2>
+          <h2 className="text-[15px] font-semibold text-foreground">
+            {t('budgets.expenseCategories')}
+          </h2>
           <Button
             variant="outline"
             onClick={() => setAddOpen(true)}
             className="h-9 gap-1.5 rounded-lg px-3 text-[12px] font-medium"
           >
             <Plus className="h-3.5 w-3.5" strokeWidth={2.2} />
-            فئة جديدة
+            {t('budgets.newCategory')}
           </Button>
         </div>
 
@@ -162,8 +176,14 @@ export default function BudgetsPage() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[14px] font-medium text-foreground">{category.name}</p>
                     <p className="num mt-0.5 text-[12px] text-muted-foreground">
-                      {formatMoney(item.total, currency)}
-                      {category.budget ? ` من ${formatMoney(category.budget, currency)}` : ' · بلا سقف'}
+                      {category.budget
+                        ? t('budgets.spentOfBudget', {
+                            spent: formatCurrency(item.total, currency),
+                            budget: formatCurrency(category.budget, currency),
+                          })
+                        : t('budgets.spentNoCap', {
+                            spent: formatCurrency(item.total, currency),
+                          })}
                     </p>
                   </div>
 
@@ -180,10 +200,10 @@ export default function BudgetsPage() {
                     onClick={() => {
                       const ok = deleteCategory(category.id);
                       toast[ok ? 'success' : 'error'](
-                        ok ? 'تم حذف الفئة ونقل حركاتها إلى «أخرى»' : 'لا يمكن حذف آخر فئة في هذا النوع',
+                        ok ? t('budgets.toastCategoryDeleted') : t('budgets.toastLastCategory'),
                       );
                     }}
-                    aria-label={`حذف فئة ${category.name}`}
+                    aria-label={t('budgets.deleteCategoryAria', { name: category.name })}
                     className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <Trash2 className="h-4 w-4" strokeWidth={1.8} />
@@ -209,8 +229,15 @@ export default function BudgetsPage() {
                       )}
                     >
                       {tone === 'over'
-                        ? `تجاوزت السقف بـ ${formatNumber(item.total - (category.budget ?? 0))} ${CURRENCIES[currency].symbol}`
-                        : `استُخدم ${Math.round(ratio * 100)}٪ من السقف`}
+                        ? t('budgets.overCap', {
+                            amount: formatCurrency(item.total - (category.budget ?? 0), currency),
+                          })
+                        : t('budgets.usedPercent', {
+                            percent: formatNumber(ratio, {
+                              style: 'percent',
+                              maximumFractionDigits: 0,
+                            }),
+                          })}
                     </p>
                   </>
                 )}
@@ -223,7 +250,9 @@ export default function BudgetsPage() {
       <section className="rounded-2xl border border-border bg-card p-5">
         <div className="flex items-center gap-2">
           <Wallet className="h-4 w-4 text-primary" strokeWidth={1.8} />
-          <h2 className="text-[15px] font-semibold text-foreground">الدخل هذا الشهر</h2>
+          <h2 className="text-[15px] font-semibold text-foreground">
+            {t('budgets.incomeThisMonth')}
+          </h2>
         </div>
         <div className="mt-3 space-y-2">
           {categoryTotals(data.transactions, data.categories, month, 'income')
@@ -235,7 +264,7 @@ export default function BudgetsPage() {
                   <Icon className="h-4 w-4" strokeWidth={1.8} style={{ color: item.category.color }} />
                   <span className="flex-1 text-[13px] text-foreground">{item.category.name}</span>
                   <span className="num text-[13px] font-semibold text-[hsl(var(--income))]">
-                    {formatMoney(item.total, currency)}
+                    {formatCurrency(item.total, currency)}
                   </span>
                 </div>
               );
@@ -243,9 +272,7 @@ export default function BudgetsPage() {
           {categoryTotals(data.transactions, data.categories, month, 'income').every(
             (item) => item.total === 0,
           ) && (
-            <p className="py-3 text-[13px] text-muted-foreground">
-              لا دخل مسجّل هذا الشهر. أضف دخلك لتحسب نسبة التوفير.
-            </p>
+            <p className="py-3 text-[13px] text-muted-foreground">{t('budgets.noIncome')}</p>
           )}
         </div>
       </section>
@@ -257,7 +284,7 @@ export default function BudgetsPage() {
         onOpenChange={setAddOpen}
         onSubmit={(input) => {
           addCategory(input);
-          toast.success('تمت إضافة الفئة');
+          toast.success(t('budgets.toastCategoryAdded'));
           setAddOpen(false);
         }}
       />
@@ -281,6 +308,7 @@ function AddCategoryDialog({
   }) => void;
 }) {
   const { data } = useLedger();
+  const { t } = useI18n();
   const [name, setName] = useState('');
   const [type, setType] = useState<TxType>('expense');
   const [icon, setIcon] = useState('dots');
@@ -300,11 +328,11 @@ function AddCategoryDialog({
   const submit = () => {
     const trimmed = name.trim();
     if (!trimmed) {
-      setError('اكتب اسمًا للفئة');
+      setError(t('budgets.errorNameRequired'));
       return;
     }
     if (data.categories.some((category) => category.name === trimmed)) {
-      setError('هذه الفئة موجودة بالفعل');
+      setError(t('budgets.errorNameTaken'));
       return;
     }
     onSubmit({
@@ -327,16 +355,14 @@ function AddCategoryDialog({
     >
       <DialogContent className="max-h-[92vh] w-[calc(100vw-24px)] max-w-md overflow-y-auto rounded-2xl">
         <DialogHeader className="text-start">
-          <DialogTitle className="text-lg font-semibold">فئة جديدة</DialogTitle>
-          <DialogDescription className="text-[13px]">
-            أضف فئة تناسب حياتك — مثال: دروس الأطفال.
-          </DialogDescription>
+          <DialogTitle className="text-lg font-semibold">{t('budgets.newCategory')}</DialogTitle>
+          <DialogDescription className="text-[13px]">{t('budgets.dialogDesc')}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 pt-2">
           <div className="space-y-2">
             <Label htmlFor="cat-name" className="text-[13px] text-muted-foreground">
-              الاسم
+              {t('budgets.nameLabel')}
             </Label>
             <Input
               id="cat-name"
@@ -345,7 +371,7 @@ function AddCategoryDialog({
                 setName(event.target.value);
                 setError('');
               }}
-              placeholder="مثال: دروس الأطفال"
+              placeholder={t('budgets.namePlaceholder')}
               className="h-11 rounded-xl"
             />
             {error && <p className="text-[13px] text-destructive">{error}</p>}
@@ -365,13 +391,13 @@ function AddCategoryDialog({
                     : 'text-muted-foreground',
                 )}
               >
-                {value === 'expense' ? 'مصروف' : 'دخل'}
+                {value === 'expense' ? t('budgets.typeExpense') : t('budgets.typeIncome')}
               </button>
             ))}
           </div>
 
           <div className="space-y-2">
-            <span className="block text-[13px] text-muted-foreground">الأيقونة</span>
+            <span className="block text-[13px] text-muted-foreground">{t('budgets.iconLabel')}</span>
             <div className="flex flex-wrap gap-1.5">
               {CATEGORY_ICON_OPTIONS.map((option) => {
                 const Icon = categoryIcon(option.value);
@@ -397,14 +423,14 @@ function AddCategoryDialog({
           </div>
 
           <div className="space-y-2">
-            <span className="block text-[13px] text-muted-foreground">اللون</span>
+            <span className="block text-[13px] text-muted-foreground">{t('budgets.colorLabel')}</span>
             <div className="flex flex-wrap gap-2">
               {PALETTE.map((item) => (
                 <button
                   key={item}
                   type="button"
                   onClick={() => setColor(item)}
-                  aria-label={`لون ${item}`}
+                  aria-label={t('budgets.colorAria', { color: item })}
                   aria-pressed={color === item}
                   className={cn(
                     'h-8 w-8 rounded-full ring-offset-2 ring-offset-card transition-shadow',
@@ -419,7 +445,8 @@ function AddCategoryDialog({
           {type === 'expense' && (
             <div className="space-y-2">
               <Label htmlFor="cat-budget" className="text-[13px] text-muted-foreground">
-                سقف شهري <span className="font-normal">(اختياري)</span>
+                {t('budgets.monthlyCapLabel')}{' '}
+                <span className="font-normal">{t('budgets.optional')}</span>
               </Label>
               <AmountInput
                 id="cat-budget"
@@ -427,21 +454,21 @@ function AddCategoryDialog({
                 onChange={setBudget}
                 placeholder="0.00"
                 suffix={CURRENCIES[data.settings.currency].symbol}
-                aria-label="السقف الشهري"
+                aria-label={t('budgets.monthlyCapAria')}
               />
             </div>
           )}
 
           <div className="flex gap-2 pt-1">
             <Button onClick={submit} className="h-11 flex-1 rounded-xl text-sm font-semibold">
-              إضافة الفئة
+              {t('budgets.addButton')}
             </Button>
             <Button
               variant="ghost"
               onClick={() => onOpenChange(false)}
               className="h-11 rounded-xl px-4 text-muted-foreground"
             >
-              إلغاء
+              {t('budgets.cancel')}
             </Button>
           </div>
         </div>
@@ -456,9 +483,10 @@ function BudgetCell({
   onChange,
 }: {
   category: Category;
-  currency: Parameters<typeof formatMoney>[1];
+  currency: CurrencyCode;
   onChange: (budget: number | null) => void;
 }) {
+  const { t } = useI18n();
   const [draft, setDraft] = useState(category.budget ? String(category.budget) : '');
 
   return (
@@ -466,15 +494,17 @@ function BudgetCell({
       variant="sm"
       value={draft}
       onChange={setDraft}
-      placeholder="بلا سقف"
+      placeholder={t('budgets.noCap')}
       suffix={CURRENCIES[currency].symbol}
-      aria-label={`ميزانية ${category.name}`}
+      aria-label={t('budgets.budgetAria', { name: category.name })}
       onCommit={(committed) => {
         const next = resolveAmount(committed);
         const normalized = next > 0 ? next : null;
         if (normalized !== category.budget) {
           onChange(normalized);
-          toast.success(normalized ? 'تم تحديث الميزانية' : 'تم إلغاء سقف الميزانية');
+          toast.success(
+            normalized ? t('budgets.toastBudgetUpdated') : t('budgets.toastBudgetCleared'),
+          );
         }
       }}
     />
