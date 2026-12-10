@@ -66,10 +66,21 @@ export function AccountStatement({
 }: Props) {
   const { data } = useLedger();
   const currency = data.settings.currency;
-  const range = useMemo(() => defaultStatementRange(), []);
+  // Latest movement date across the ledger, so default ranges cover future-dated entries.
+  const latestMovementDate = useMemo(() => {
+    const dates = [
+      ...data.transactions.map((item) => item.date),
+      ...data.transfers.map((item) => item.date),
+    ];
+    return dates.length ? dates.reduce((max, value) => (value > max ? value : max)) : null;
+  }, [data.transactions, data.transfers]);
+  const range = useMemo(() => defaultStatementRange(latestMovementDate), [latestMovementDate]);
   const [filter, setFilter] = useState<StatementFilter>('all');
   const [from, setFrom] = useState(range.from);
-  const [to, setTo] = useState(range.to);
+  // null = follow the smart default (end of month / latest movement); '' = user cleared it.
+  const [toOverride, setToOverride] = useState<string | null>(null);
+  const to = toOverride ?? range.to;
+  const setTo = (value: string) => setToOverride(value);
   const [scopedAccount, setScopedAccount] = useState(accountId);
   const [shareOpen, setShareOpen] = useState(false);
   const [pdfModel, setPdfModel] = useState<StatementPdfModel | null>(null);

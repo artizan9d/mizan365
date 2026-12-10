@@ -191,14 +191,24 @@ export function groupStatementByDate(
   return Array.from(map.entries()).map(([date, items]) => ({ date, items }));
 }
 
-export function defaultStatementRange(): { from: string; to: string } {
+/**
+ * Default statement window: the last three months up to the end of the current
+ * month, so movements dated later in the month (future-dated) stay visible.
+ * An optional latest transaction date extends the end further when it falls
+ * beyond the current month.
+ */
+export function defaultStatementRange(latestDate?: string | null): { from: string; to: string } {
   const now = new Date();
   const first = new Date(now.getFullYear(), now.getMonth() - 2, 1);
   const iso = (date: Date) =>
     `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
       date.getDate(),
     ).padStart(2, '0')}`;
-  return { from: iso(first), to: todayIso() };
+  // Last calendar day of the current month.
+  const monthEnd = iso(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+  const latest = latestDate && /^\d{4}-\d{2}-\d{2}/.test(latestDate) ? latestDate.slice(0, 10) : '';
+  const to = [todayIso(), monthEnd, latest].reduce((max, value) => (value > max ? value : max));
+  return { from: iso(first), to };
 }
 
 export function accountTransactions(
