@@ -10,6 +10,7 @@ import { TransactionRow } from '@/components/TransactionRow';
 import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
 import { ShareImageDialog } from '@/components/ShareImageDialog';
 import { CopyExpensesDialog } from '@/components/CopyExpensesDialog';
+import { AdSlotBanner } from '@/components/AdSlotBanner';
 import { transactionShareOptions } from '@/lib/shareImage';
 import { groupByDate, monthSummary, transactionsOfMonth } from '@/lib/calc';
 import {
@@ -121,6 +122,8 @@ export default function TransactionsPage() {
           </div>
         </div>
       </div>
+
+      <AdSlotBanner placement="transactions_top" />
 
       <div className="grid gap-3 sm:grid-cols-3">
         <SummaryTile label="دخل الشهر" value={formatMoney(summary.income, currency)} />

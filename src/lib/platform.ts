@@ -34,10 +34,48 @@ export interface AdSlot {
   placement?: string | null;
   content?: string | null;
   html_code?: string | null;
+  image_url?: string | null;
   link_url?: string | null;
   active: boolean;
   sort_order: number;
+  start_date?: string | null;
+  end_date?: string | null;
+  views?: number | null;
+  clicks?: number | null;
 }
+
+/** A registered subscriber of the platform ledger. */
+export interface PlatformSubscriber {
+  id?: number | string;
+  name?: string | null;
+  email?: string | null;
+  created_at?: string | null;
+  last_active?: string | null;
+  accounts_count?: number | null;
+}
+
+export type StaffRole = 'admin' | 'support' | 'marketing' | 'viewer';
+
+export interface StaffMember {
+  id?: number | string;
+  email: string;
+  role: StaffRole;
+  created_at?: string | null;
+}
+
+export const STAFF_ROLE_LABELS: Record<StaffRole, string> = {
+  admin: 'مدير كامل',
+  support: 'دعم فني وتذاكر',
+  marketing: 'إعلانات ونصوص',
+  viewer: 'عرض الإحصاءات فقط',
+};
+
+export const STAFF_ROLE_HINTS: Record<StaffRole, string> = {
+  admin: 'صلاحيات كاملة على كل أقسام لوحة الإدارة',
+  support: 'يدير تذاكر الدعم والردود على المستخدمين فقط',
+  marketing: 'يدير الإعلانات والنصوص القانونية فقط',
+  viewer: 'يطّلع على الإحصائيات دون أي تعديل',
+};
 
 export type TicketStatus = 'open' | 'reviewing' | 'closed';
 
@@ -97,6 +135,14 @@ export const platformApi = {
   legalPage: (slug: string) => invoke<LegalPage>(`/api/v1/mizan/legal/${slug}`),
   saveLegal: (slug: string, payload: { title?: string; body?: string }) =>
     invoke<LegalPage>(`/api/v1/mizan/admin/legal/${slug}`, 'PUT', payload),
+
+  subscribers: () => invoke<PlatformSubscriber[]>('/api/v1/mizan/admin/users'),
+
+  staff: () => invoke<StaffMember[]>('/api/v1/mizan/admin/staff'),
+  saveStaff: (payload: { email: string; role: StaffRole }) =>
+    invoke<StaffMember>('/api/v1/mizan/admin/staff', 'PUT', payload),
+  deleteStaff: (email: string) =>
+    invoke<{ deleted: boolean }>(`/api/v1/mizan/admin/staff/${encodeURIComponent(email)}`, 'DELETE'),
 
   myTickets: () => invoke<SupportTicket[]>('/api/v1/mizan/tickets'),
   createTicket: (payload: { subject: string; category?: string; message: string }) =>

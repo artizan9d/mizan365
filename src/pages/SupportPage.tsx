@@ -300,6 +300,8 @@ export default function SupportPage() {
           لا ترسل أرقام بطاقاتك أو كلمات مرورك داخل التذكرة.
         </p>
       </section>
+
+      <AdSlotBanner placement="support_bottom" />
     </div>
   );
 }

@@ -16,6 +16,7 @@ import { useLedger } from '@/state/LedgerContext';
 import { categoryIcon, CATEGORY_ICON_OPTIONS } from '@/lib/icons';
 import { categoryTotals } from '@/lib/calc';
 import { AmountInput } from '@/components/AmountInput';
+import { AdSlotBanner } from '@/components/AdSlotBanner';
 import { resolveAmount } from '@/lib/mathEval';
 import {
   CURRENCIES,
@@ -248,6 +249,8 @@ export default function BudgetsPage() {
           )}
         </div>
       </section>
+
+      <AdSlotBanner placement="budget_bottom" />
 
       <AddCategoryDialog
         open={addOpen}

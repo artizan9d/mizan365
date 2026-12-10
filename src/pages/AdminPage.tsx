@@ -4,20 +4,26 @@ import {
   AlertTriangle,
   BadgeCheck,
   Ban,
+  CalendarDays,
   CheckCircle2,
   Clock,
   Database,
   ExternalLink,
+  Eye,
   FileText,
   LayoutDashboard,
   Loader2,
   Megaphone,
+  MousePointerClick,
   Plus,
   RefreshCw,
   Save,
+  Search,
   ShieldCheck,
   TicketIcon,
   Trash2,
+  Upload,
+  UserPlus,
   UserRound,
   Users,
 } from 'lucide-react';
@@ -32,21 +38,28 @@ import {
   platformApi,
   errorMessage,
   isPlatformOwnerEmail,
+  STAFF_ROLE_HINTS,
+  STAFF_ROLE_LABELS,
   TICKET_STATUS_LABELS,
   type AdSlot,
   type LegalPage,
   type PlatformStats,
+  type PlatformSubscriber,
+  type StaffMember,
+  type StaffRole,
   type SupportTicket,
   type TicketStatus,
 } from '@/lib/platform';
 
-type Tab = 'overview' | 'ads' | 'tickets' | 'legal';
+type Tab = 'overview' | 'users' | 'ads' | 'tickets' | 'legal' | 'staff';
 
 const TABS: { value: Tab; label: string; icon: typeof LayoutDashboard }[] = [
   { value: 'overview', label: 'نظرة عامة', icon: LayoutDashboard },
+  { value: 'users', label: 'المشتركون', icon: Users },
   { value: 'ads', label: 'الإعلانات', icon: Megaphone },
   { value: 'tickets', label: 'الدعم', icon: TicketIcon },
   { value: 'legal', label: 'النصوص القانونية', icon: FileText },
+  { value: 'staff', label: 'فريق الإدارة', icon: UserPlus },
 ];
 
 const LEGAL_SLUGS = [
@@ -57,8 +70,12 @@ const LEGAL_SLUGS = [
 
 const PLACEMENTS = [
   { value: 'home_summary', label: 'أسفل ملخص الرئيسية' },
+  { value: 'transactions_top', label: 'أعلى صفحة الحركات' },
+  { value: 'budget_bottom', label: 'أسفل صفحة الميزانية' },
   { value: 'reports_top', label: 'أعلى صفحة التقارير' },
-  { value: 'support_footer', label: 'أسفل صفحة الدعم' },
+  { value: 'accounts_bottom', label: 'أسفل قائمة الحسابات' },
+  { value: 'support_bottom', label: 'أسفل صفحة الدعم' },
+  { value: 'support_footer', label: 'أسفل صفحة الدعم (موضع قديم)' },
 ];
 
 interface AdDraft {
@@ -68,9 +85,12 @@ interface AdDraft {
   placement: string;
   content: string;
   html_code: string;
+  image_url: string;
   link_url: string;
   active: boolean;
   sort_order: number;
+  start_date: string;
+  end_date: string;
 }
 
 const EMPTY_DRAFT: AdDraft = {
@@ -79,9 +99,12 @@ const EMPTY_DRAFT: AdDraft = {
   placement: PLACEMENTS[0].value,
   content: '',
   html_code: '',
+  image_url: '',
   link_url: '',
   active: false,
   sort_order: 10,
+  start_date: '',
+  end_date: '',
 };
 
 const STATS_KEYS: (keyof PlatformStats)[] = [
@@ -128,6 +151,10 @@ export default function AdminPage() {
   const [isOwner, setIsOwner] = useState<boolean | null>(null);
   const [checking, setChecking] = useState(true);
   const [stats, setStats] = useState<PlatformStats | null>(null);
+  const [subscribers, setSubscribers] = useState<PlatformSubscriber[]>([]);
+  const [subscribersError, setSubscribersError] = useState('');
+  const [staff, setStaff] = useState<StaffMember[]>([]);
+  const [staffError, setStaffError] = useState('');
   const [ads, setAds] = useState<AdSlot[]>([]);
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [legal, setLegal] = useState<LegalPage[]>([]);
@@ -137,6 +164,8 @@ export default function AdminPage() {
   const loadAll = useCallback(async () => {
     setBusy(true);
     setError('');
+    setSubscribersError('');
+    setStaffError('');
     try {
       // The owner email is a guaranteed fallback, so a failing identity call
       // never locks the real owner out of the panel.
@@ -150,17 +179,40 @@ export default function AdminPage() {
       setIsOwner(owner);
       if (!owner) return;
 
-      const [statsResult, adsResult, ticketsResult, legalResult] = await Promise.allSettled([
+      const [
+        statsResult,
+        adsResult,
+        ticketsResult,
+        legalResult,
+        usersResult,
+        staffResult,
+      ] = await Promise.allSettled([
         platformApi.stats(),
         platformApi.adminAds(),
         platformApi.allTickets(),
         platformApi.legal(),
+        platformApi.subscribers(),
+        platformApi.staff(),
       ]);
 
       setStats(statsResult.status === 'fulfilled' ? toStats(statsResult.value) : null);
       setAds(adsResult.status === 'fulfilled' ? toArray<AdSlot>(adsResult.value) : []);
       setTickets(ticketsResult.status === 'fulfilled' ? toArray<SupportTicket>(ticketsResult.value) : []);
       setLegal(legalResult.status === 'fulfilled' ? toArray<LegalPage>(legalResult.value) : []);
+      setSubscribers(
+        usersResult.status === 'fulfilled' ? toArray<PlatformSubscriber>(usersResult.value) : [],
+      );
+      setStaff(staffResult.status === 'fulfilled' ? toArray<StaffMember>(staffResult.value) : []);
+
+      // Optional endpoints may not exist yet on the server: degrade gently.
+      if (usersResult.status === 'rejected') {
+        setSubscribersError(
+          errorMessage(usersResult.reason, 'تعذّر تحميل قائمة المشتركين'),
+        );
+      }
+      if (staffResult.status === 'rejected') {
+        setStaffError(errorMessage(staffResult.reason, 'تعذّر تحميل فريق الإدارة'));
+      }
 
       const failures = [statsResult, adsResult, ticketsResult, legalResult].filter(
         (result): result is PromiseRejectedResult => result.status === 'rejected',
@@ -275,7 +327,7 @@ export default function AdminPage() {
         </div>
       )}
 
-      <div className="flex gap-1 overflow-x-auto rounded-xl bg-secondary p-1">
+      <div className="flex gap-1 overflow-x-auto no-scrollbar rounded-xl bg-secondary px-1 py-1">
         {TABS.map((item) => (
           <button
             key={item.value}
@@ -296,6 +348,9 @@ export default function AdminPage() {
       </div>
 
       {tab === 'overview' && <OverviewTab stats={stats} />}
+      {tab === 'users' && (
+        <UsersTab subscribers={subscribers} serverError={subscribersError} />
+      )}
       {tab === 'ads' && (
         <AdsTab
           ads={ads}
@@ -317,6 +372,144 @@ export default function AdminPage() {
           const exists = prev.some((item) => item.slug === page.slug);
           return exists ? prev.map((item) => (item.slug === page.slug ? page : item)) : [...prev, page];
         })} onError={setError} />
+      )}
+      {tab === 'staff' && (
+        <StaffTab
+          staff={staff}
+          onChanged={(next) => setStaff(next)}
+          serverError={staffError}
+          onError={setError}
+        />
+      )}
+    </div>
+  );
+}
+
+function UsersTab({
+  subscribers,
+  serverError,
+}: {
+  subscribers: PlatformSubscriber[];
+  serverError: string;
+}) {
+  const [query, setQuery] = useState('');
+
+  const safeList = Array.isArray(subscribers) ? subscribers : [];
+
+  const filtered = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    if (!needle) return safeList;
+    return safeList.filter((item) =>
+      [item.name, item.email].some((value) => (value ?? '').toLowerCase().includes(needle)),
+    );
+  }, [safeList, query]);
+
+  const summary = useMemo(() => {
+    const now = Date.now();
+    const weekAgo = now - 7 * 24 * 60 * 60 * 1000;
+    const monthStart = new Date();
+    monthStart.setDate(1);
+    monthStart.setHours(0, 0, 0, 0);
+
+    let active = 0;
+    let fresh = 0;
+    for (const item of safeList) {
+      const last = item.last_active ? Date.parse(item.last_active) : NaN;
+      if (Number.isFinite(last) && last >= weekAgo) active += 1;
+      const created = item.created_at ? Date.parse(item.created_at) : NaN;
+      if (Number.isFinite(created) && created >= monthStart.getTime()) fresh += 1;
+    }
+    return { total: safeList.length, active, fresh };
+  }, [safeList]);
+
+  const cards = [
+    { label: 'إجمالي المسجلين', value: summary.total, icon: Users },
+    { label: 'نشطون خلال 7 أيام', value: summary.active, icon: Clock },
+    { label: 'الجدد هذا الشهر', value: summary.fresh, icon: UserPlus },
+  ];
+
+  const formatDate = (value?: string | null) => {
+    if (!value) return '—';
+    const parsed = Date.parse(value);
+    return Number.isFinite(parsed) ? new Date(parsed).toLocaleDateString('ar-EG-u-nu-latn') : '—';
+  };
+
+  return (
+    <div className="space-y-4">
+      {serverError && (
+        <p className="flex items-start gap-2 rounded-xl bg-[hsl(var(--warn))]/10 px-3 py-2.5 text-[12px] leading-6 text-[hsl(var(--warn))]">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+          {serverError}
+        </p>
+      )}
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        {cards.map((card) => (
+          <div key={card.label} className="rounded-2xl border border-border bg-card p-4">
+            <p className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
+              <card.icon className="h-3.5 w-3.5 text-primary" strokeWidth={1.9} />
+              {card.label}
+            </p>
+            <p className="num mt-1.5 text-[26px] font-semibold leading-tight text-foreground">
+              {card.value.toLocaleString('en-US')}
+            </p>
+          </div>
+        ))}
+      </div>
+
+      <div className="relative">
+        <Search
+          className="pointer-events-none absolute inset-y-0 start-3 my-auto h-4 w-4 text-muted-foreground"
+          strokeWidth={1.9}
+        />
+        <Input
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="ابحث بالاسم أو البريد الإلكتروني…"
+          className="h-11 rounded-xl ps-9"
+        />
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className="rounded-2xl border border-border bg-card px-5 py-12 text-center">
+          <span className="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-secondary text-muted-foreground">
+            <Users className="h-5 w-5" strokeWidth={1.8} />
+          </span>
+          <p className="mt-2 text-[13.5px] font-medium text-foreground">
+            {safeList.length === 0 ? 'لا مشتركين بعد' : 'لا نتائج مطابقة للبحث'}
+          </p>
+        </div>
+      ) : (
+        <ul className="space-y-2.5">
+          {filtered.map((item, index) => (
+            <li
+              key={item.id ?? item.email ?? index}
+              className="rounded-2xl border border-border bg-card p-4"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[14px] font-semibold text-foreground">
+                    {item.name?.trim() || 'بدون اسم'}
+                  </p>
+                  <p className="mt-0.5 truncate text-[12px] text-muted-foreground" dir="ltr">
+                    {item.email || '—'}
+                  </p>
+                </div>
+                <span className="shrink-0 rounded-full bg-secondary px-2.5 py-1 text-[11px] font-medium text-foreground">
+                  {num(item.accounts_count)} حساب
+                </span>
+              </div>
+              <div className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1 text-[11.5px] text-muted-foreground">
+                <span>
+                  التسجيل: <span className="num">{formatDate(item.created_at)}</span>
+                </span>
+                <span>
+                  آخر نشاط: <span className="num">{formatDate(item.last_active)}</span>
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );
@@ -454,9 +647,12 @@ function AdsTab({
         placement: draft.placement,
         content: draft.content.trim() || null,
         html_code: draft.html_code.trim() || null,
+        image_url: draft.image_url.trim() || null,
         link_url: draft.link_url.trim() || null,
         active: draft.active,
         sort_order: Number(draft.sort_order) || 0,
+        start_date: draft.start_date || null,
+        end_date: draft.end_date || null,
       });
       const exists = ads.some((item) => item.slot_key === saved.slot_key);
       onChanged(exists ? ads.map((item) => (item.slot_key === saved.slot_key ? saved : item)) : [...ads, saved]);
@@ -497,10 +693,27 @@ function AdsTab({
       placement: slot.placement ?? PLACEMENTS[0].value,
       content: slot.content ?? '',
       html_code: slot.html_code ?? '',
+      image_url: slot.image_url ?? '',
       link_url: slot.link_url ?? '',
       active: Boolean(slot.active),
       sort_order: slot.sort_order ?? 0,
+      start_date: (slot.start_date ?? '').slice(0, 10),
+      end_date: (slot.end_date ?? '').slice(0, 10),
     });
+  };
+
+  const pickImage = (file: File | undefined) => {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      onError('الملف المختار ليس صورة');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      if (result) setDraft((prev) => ({ ...prev, image_url: result }));
+    };
+    reader.readAsDataURL(file);
   };
 
   return (
@@ -570,6 +783,68 @@ function AdsTab({
         </div>
 
         <div className="mt-3 space-y-1.5">
+          <Label htmlFor="ad-image" className="text-[12.5px] text-muted-foreground">
+            رابط صورة الإعلان (Banner URL)
+          </Label>
+          <div className="flex flex-wrap gap-2">
+            <Input
+              id="ad-image"
+              dir="ltr"
+              value={draft.image_url.startsWith('data:') ? '' : draft.image_url}
+              onChange={(event) => setDraft((prev) => ({ ...prev, image_url: event.target.value }))}
+              placeholder="https://example.com/banner.jpg"
+              className="h-11 min-w-0 flex-1 rounded-xl text-start"
+            />
+            <label className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-border px-3.5 text-[12.5px] font-medium text-foreground hover:bg-secondary">
+              <Upload className="h-4 w-4" strokeWidth={1.9} />
+              رفع صورة
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(event) => pickImage(event.target.files?.[0])}
+              />
+            </label>
+          </div>
+          {draft.image_url.startsWith('data:') && (
+            <button
+              type="button"
+              onClick={() => setDraft((prev) => ({ ...prev, image_url: '' }))}
+              className="text-[11.5px] font-medium text-destructive"
+            >
+              إزالة الصورة المرفوعة
+            </button>
+          )}
+        </div>
+
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="ad-start" className="text-[12.5px] text-muted-foreground">
+              تاريخ البداية (اختياري)
+            </Label>
+            <Input
+              id="ad-start"
+              type="date"
+              value={draft.start_date}
+              onChange={(event) => setDraft((prev) => ({ ...prev, start_date: event.target.value }))}
+              className="num h-11 rounded-xl"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="ad-end" className="text-[12.5px] text-muted-foreground">
+              تاريخ النهاية (اختياري)
+            </Label>
+            <Input
+              id="ad-end"
+              type="date"
+              value={draft.end_date}
+              onChange={(event) => setDraft((prev) => ({ ...prev, end_date: event.target.value }))}
+              className="num h-11 rounded-xl"
+            />
+          </div>
+        </div>
+
+        <div className="mt-3 space-y-1.5">
           <Label htmlFor="ad-content" className="text-[12.5px] text-muted-foreground">
             النص الإعلاني
           </Label>
@@ -597,6 +872,37 @@ function AdsTab({
             placeholder="<a href='...'>...</a>"
           />
         </div>
+
+        {(draft.image_url.trim() || draft.title.trim() || draft.content.trim()) && (
+          <div className="mt-4 space-y-2">
+            <Label className="text-[12.5px] text-muted-foreground">معاينة مباشرة على الجوال</Label>
+            <div className="mx-auto w-full max-w-[320px] rounded-2xl border border-dashed border-border bg-secondary/40 p-4">
+              <p className="mb-2 text-[10.5px] font-medium uppercase tracking-wider text-muted-foreground">
+                إعلان
+              </p>
+              <div className="space-y-2">
+                {draft.image_url.trim() && (
+                  <img
+                    src={draft.image_url.trim()}
+                    alt={draft.title || 'إعلان'}
+                    className="w-full rounded-xl object-cover"
+                  />
+                )}
+                {draft.title.trim() && (
+                  <p className="text-[14px] font-semibold text-foreground">{draft.title}</p>
+                )}
+                {draft.content.trim() && (
+                  <p className="text-[12.5px] leading-7 text-muted-foreground">{draft.content}</p>
+                )}
+                {draft.link_url.trim() && (
+                  <p className="text-[12.5px] font-medium text-primary underline underline-offset-4">
+                    معرفة المزيد
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <label className="flex cursor-pointer items-center gap-2 text-[12.5px] text-foreground">
@@ -661,6 +967,28 @@ function AdsTab({
                   <p className="mt-0.5 truncate text-[11.5px] text-muted-foreground" dir="ltr">
                     {slot.slot_key} · {slot.placement ?? '—'}
                   </p>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                    <span className="inline-flex items-center gap-1">
+                      <Eye className="h-3 w-3" strokeWidth={1.9} />
+                      <span className="num">{num(slot.views)}</span> مشاهدة
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <MousePointerClick className="h-3 w-3" strokeWidth={1.9} />
+                      <span className="num">{num(slot.clicks)}</span> نقرة
+                    </span>
+                    {slot.start_date && (
+                      <span className="inline-flex items-center gap-1">
+                        <CalendarDays className="h-3 w-3" strokeWidth={1.9} />
+                        <span className="num">{slot.start_date.slice(0, 10)}</span>
+                      </span>
+                    )}
+                    {slot.end_date && (
+                      <span className="inline-flex items-center gap-1">
+                        <CalendarDays className="h-3 w-3" strokeWidth={1.9} />
+                        <span className="num">{slot.end_date.slice(0, 10)}</span>
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <div className="flex items-center gap-1">
                   <button
@@ -939,6 +1267,223 @@ function LegalTab({
             </Link>
           </Button>
         </div>
+      </section>
+    </div>
+  );
+}
+
+const STAFF_ROLES: StaffRole[] = ['admin', 'support', 'marketing', 'viewer'];
+
+function StaffTab({
+  staff,
+  onChanged,
+  serverError,
+  onError,
+}: {
+  staff: StaffMember[];
+  onChanged: (next: StaffMember[]) => void;
+  serverError: string;
+  onError: (message: string) => void;
+}) {
+  const [email, setEmail] = useState('');
+  const [role, setRole] = useState<StaffRole>('support');
+  const [saving, setSaving] = useState(false);
+  const [busyEmail, setBusyEmail] = useState<string | null>(null);
+
+  const safeList = Array.isArray(staff) ? staff : [];
+
+  const upsert = (member: StaffMember) => {
+    const exists = safeList.some(
+      (item) => item.email.trim().toLowerCase() === member.email.trim().toLowerCase(),
+    );
+    onChanged(
+      exists
+        ? safeList.map((item) =>
+            item.email.trim().toLowerCase() === member.email.trim().toLowerCase() ? member : item,
+          )
+        : [...safeList, member],
+    );
+  };
+
+  const add = async () => {
+    const value = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+      onError('اكتب بريدًا إلكترونيًا صحيحًا للموظف');
+      return;
+    }
+    setSaving(true);
+    try {
+      const saved = await platformApi.saveStaff({ email: value, role });
+      upsert(saved?.email ? saved : { email: value, role });
+      setEmail('');
+      setRole('support');
+      toast.success('تمت إضافة الموظف');
+    } catch (caught) {
+      onError(errorMessage(caught, 'تعذّر إضافة الموظف'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const changeRole = async (member: StaffMember, nextRole: StaffRole) => {
+    setBusyEmail(member.email);
+    try {
+      const saved = await platformApi.saveStaff({ email: member.email, role: nextRole });
+      upsert(saved?.email ? saved : { ...member, role: nextRole });
+      toast.success('تم تحديث الصلاحية');
+    } catch (caught) {
+      onError(errorMessage(caught, 'تعذّر تحديث الصلاحية'));
+    } finally {
+      setBusyEmail(null);
+    }
+  };
+
+  const remove = async (member: StaffMember) => {
+    if (isPlatformOwnerEmail(member.email)) {
+      onError('لا يمكن حذف المالك الأساسي للمنصة');
+      toast.error('لا يمكن حذف المالك الأساسي للمنصة');
+      return;
+    }
+    setBusyEmail(member.email);
+    try {
+      await platformApi.deleteStaff(member.email);
+      onChanged(
+        safeList.filter(
+          (item) => item.email.trim().toLowerCase() !== member.email.trim().toLowerCase(),
+        ),
+      );
+      toast.success('تمت إزالة الموظف');
+    } catch (caught) {
+      onError(errorMessage(caught, 'تعذّر إزالة الموظف'));
+    } finally {
+      setBusyEmail(null);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      {serverError && (
+        <p className="flex items-start gap-2 rounded-xl bg-[hsl(var(--warn))]/10 px-3 py-2.5 text-[12px] leading-6 text-[hsl(var(--warn))]">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+          {serverError}
+        </p>
+      )}
+
+      <section className="rounded-2xl border border-border bg-card p-5">
+        <h2 className="flex items-center gap-2 text-[15px] font-semibold text-foreground">
+          <UserPlus className="h-4 w-4 text-primary" strokeWidth={2} />
+          إضافة عضو لفريق الإدارة
+        </h2>
+
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="staff-email" className="text-[12.5px] text-muted-foreground">
+              البريد الإلكتروني للموظف
+            </Label>
+            <Input
+              id="staff-email"
+              dir="ltr"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="staff@example.com"
+              className="h-11 rounded-xl text-start"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="staff-role" className="text-[12.5px] text-muted-foreground">
+              الصلاحية
+            </Label>
+            <select
+              id="staff-role"
+              value={role}
+              onChange={(event) => setRole(event.target.value as StaffRole)}
+              className="h-11 w-full rounded-xl border border-input bg-card px-3 text-[13px]"
+            >
+              {STAFF_ROLES.map((value) => (
+                <option key={value} value={value}>
+                  {STAFF_ROLE_LABELS[value]}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <p className="mt-2 text-[11.5px] leading-6 text-muted-foreground">
+          {STAFF_ROLE_HINTS[role]}
+        </p>
+
+        <Button
+          onClick={add}
+          disabled={saving}
+          className="mt-3 h-10 gap-1.5 rounded-xl px-4 text-[12.5px] font-semibold"
+        >
+          {saving ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <UserPlus className="h-4 w-4" strokeWidth={2} />
+          )}
+          إضافة الموظف
+        </Button>
+      </section>
+
+      <section className="rounded-2xl border border-border bg-card">
+        <div className="border-b border-border px-5 py-3.5">
+          <h2 className="text-[15px] font-semibold text-foreground">أعضاء الفريق الحاليون</h2>
+        </div>
+        {safeList.length === 0 ? (
+          <p className="px-5 py-10 text-center text-[13px] text-muted-foreground">
+            لا موظفين مضافين بعد.
+          </p>
+        ) : (
+          <ul className="divide-y divide-border/70">
+            {safeList.map((member, index) => {
+              const isOwnerRow = isPlatformOwnerEmail(member.email);
+              return (
+                <li
+                  key={member.id ?? member.email ?? index}
+                  className="flex flex-wrap items-center gap-3 px-5 py-3.5"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-1.5 truncate text-[13.5px] font-medium text-foreground" dir="ltr">
+                      {member.email}
+                      {isOwnerRow && (
+                        <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
+                          المالك
+                        </span>
+                      )}
+                    </p>
+                  </div>
+                  <select
+                    value={STAFF_ROLES.includes(member.role) ? member.role : 'viewer'}
+                    onChange={(event) => void changeRole(member, event.target.value as StaffRole)}
+                    disabled={busyEmail === member.email}
+                    className="h-9 rounded-lg border border-input bg-card px-2 text-[12px]"
+                  >
+                    {STAFF_ROLES.map((value) => (
+                      <option key={value} value={value}>
+                        {STAFF_ROLE_LABELS[value]}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => void remove(member)}
+                    disabled={busyEmail === member.email || isOwnerRow}
+                    aria-label="إزالة الموظف"
+                    title={isOwnerRow ? 'لا يمكن حذف المالك الأساسي' : 'إزالة'}
+                    className="grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-muted-foreground"
+                  >
+                    {busyEmail === member.email ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Trash2 className="h-3.5 w-3.5" strokeWidth={1.9} />
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </section>
     </div>
   );

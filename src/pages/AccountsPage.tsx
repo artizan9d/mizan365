@@ -19,6 +19,7 @@ import { TotalBalanceCard, accountKindIcon } from '@/components/AccountRow';
 import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
 import { TransferDialog } from '@/components/TransferDialog';
 import { AmountInput } from '@/components/AmountInput';
+import { AdSlotBanner } from '@/components/AdSlotBanner';
 import { accountsOverview, monthSummary, resolveAccountId, totalBalance } from '@/lib/calc';
 import { resolveAmount } from '@/lib/mathEval';
 import {
@@ -317,6 +318,8 @@ export default function AccountsPage() {
           </ul>
         </div>
       </section>
+
+      <AdSlotBanner placement="accounts_bottom" />
 
       <AddAccountDialog
         open={accountOpen}
