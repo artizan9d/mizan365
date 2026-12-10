@@ -59,12 +59,21 @@ export default function SettingsPage() {
         ) : user ? (
           <>
             <div className="mt-3 flex items-center gap-3 rounded-xl bg-secondary/60 p-3">
-              <span className="grid h-10 w-10 place-items-center rounded-full bg-primary text-[13px] font-semibold text-primary-foreground">
-                {(user.name || user.email || '؟').trim().charAt(0).toUpperCase()}
-              </span>
+              {user.picture ? (
+                <img
+                  src={user.picture}
+                  alt={user.name || user.email}
+                  referrerPolicy="no-referrer"
+                  className="h-10 w-10 shrink-0 rounded-full object-cover"
+                />
+              ) : (
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary text-[13px] font-semibold text-primary-foreground">
+                  {(user.name || user.email).trim().charAt(0).toUpperCase()}
+                </span>
+              )}
               <div className="min-w-0">
                 <p className="truncate text-[13.5px] font-semibold text-foreground">
-                  {user.name || settings.ownerName || 'حسابك'}
+                  {user.name || settings.ownerName || user.email}
                 </p>
                 <p className="truncate text-[11.5px] text-muted-foreground">{user.email}</p>
               </div>

@@ -1,9 +1,10 @@
 import { useEffect } from 'react';
-import { client } from '../lib/api';
 
 export default function AuthCallback() {
   useEffect(() => {
-    client.auth.login();
+    // Google Identity Services completes sign-in in a popup, so there is
+    // nothing to process on a redirect callback — return to the app.
+    window.location.replace('/');
   }, []);
 
   return (

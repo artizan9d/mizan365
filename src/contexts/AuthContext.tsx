@@ -3,14 +3,17 @@ import React, {
   useContext,
   useState,
   useEffect,
+  useCallback,
   ReactNode,
 } from 'react';
+import { toast } from 'sonner';
 import { authApi } from '../lib/auth';
 
 interface User {
   id: string;
   email: string;
   name?: string;
+  picture?: string;
   role: string;
   last_login?: string;
 }
@@ -44,10 +47,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const checkAuthStatus = async () => {
+  const checkAuthStatus = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
+      // Reads the persisted Google session only — no fabricated logins.
       const userData = await authApi.getCurrentUser();
       setUser(userData);
     } catch (err) {
@@ -56,29 +60,35 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const login = async () => {
+  const login = useCallback(async () => {
     try {
       setError(null);
-      await authApi.login();
+      const signedIn = await authApi.login();
+      setUser(signedIn);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Login failed');
+      const message = err instanceof Error ? err.message : 'تعذّر تسجيل الدخول عبر Google';
+      setError(message);
+      toast.error(message);
     }
-  };
+  }, []);
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
     try {
       setError(null);
       await authApi.logout();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Logout failed');
+    } finally {
+      // Clear the UI immediately, regardless of what the provider did.
+      setUser(null);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    checkAuthStatus();
-  }, []);
+    void checkAuthStatus();
+  }, [checkAuthStatus]);
 
   const value: AuthContextType = {
     user,

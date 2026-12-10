@@ -77,7 +77,7 @@ export function AuthMenu({ compact = false }: { compact?: boolean }) {
     );
   }
 
-  const initial = (user.name || user.email || '؟').trim().charAt(0).toUpperCase();
+  const initial = (user.name || user.email).trim().charAt(0).toUpperCase();
 
   return (
     <div className="flex items-center gap-1.5">
@@ -103,13 +103,22 @@ export function AuthMenu({ compact = false }: { compact?: boolean }) {
         <button
           type="button"
           aria-label={`حساب ${user.email}`}
-          className="grid h-10 w-10 place-items-center rounded-full bg-primary text-[13px] font-semibold text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="grid h-10 w-10 place-items-center overflow-hidden rounded-full bg-primary text-[13px] font-semibold text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
-          {initial}
+          {user.picture ? (
+            <img
+              src={user.picture}
+              alt={user.name || user.email}
+              referrerPolicy="no-referrer"
+              className="h-10 w-10 rounded-full object-cover"
+            />
+          ) : (
+            initial
+          )}
         </button>
         <div className="invisible absolute end-0 top-11 z-40 w-60 rounded-xl border border-border bg-card p-3 opacity-0 shadow-[0_18px_40px_-18px_rgba(20,35,31,0.35)] transition-all duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
           <p className="truncate text-[13px] font-semibold text-foreground">
-            {user.name || settings.ownerName || 'حسابك'}
+            {user.name || settings.ownerName || user.email}
           </p>
           <p className="mt-0.5 truncate text-[11.5px] text-muted-foreground">{user.email}</p>
           <p className="mt-2 flex items-center gap-1.5 rounded-lg bg-secondary px-2 py-1.5 text-[11px] text-muted-foreground">

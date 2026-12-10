@@ -1,32 +1,37 @@
-import { client } from './api';
+import { getSessionToken } from './auth';
 import type { RemoteSnapshot } from './storage';
 
-const ENTITY = 'mizan_ledgers';
-const SCHEMA_VERSION = 3;
+const SYNC_API_URL = import.meta.env.VITE_SYNC_API_URL || 'https://api.mizan365.com';
+const SYNC_PATH = '/api/sync';
 
-interface RemoteRow {
-  id: number;
-  payload: string | null;
-  schema_version: number | null;
-}
-
-let remoteRowId: number | null = null;
 let inFlight: Promise<boolean> | null = null;
 
 export class SyncAuthError extends Error {}
 
-function parseRow(row: RemoteRow | undefined): RemoteSnapshot | null {
-  if (!row?.payload) return null;
+function syncEndpoint(): string {
+  return `${SYNC_API_URL.replace(/\/$/, '')}${SYNC_PATH}`;
+}
+
+function authHeaders(): Record<string, string> {
+  const token = getSessionToken();
+  if (!token) throw new SyncAuthError('unauthorized');
+  return { Authorization: `Bearer ${token}` };
+}
+
+/** The Worker returns `{ payload }`, where payload may be an object or a JSON string. */
+function parsePayload(payload: unknown): RemoteSnapshot | null {
+  if (!payload) return null;
   try {
-    const parsed = JSON.parse(row.payload) as RemoteSnapshot;
+    const parsed = typeof payload === 'string' ? JSON.parse(payload) : payload;
     if (!parsed || typeof parsed !== 'object') return null;
-    return parsed;
+    return parsed as RemoteSnapshot;
   } catch {
     return null;
   }
 }
 
 function normalizeError(error: unknown): never {
+  if (error instanceof SyncAuthError) throw error;
   const status =
     (error as { response?: { status?: number }; status?: number; statusCode?: number })?.response
       ?.status ??
@@ -38,45 +43,39 @@ function normalizeError(error: unknown): never {
 
 export async function fetchRemoteLedger(): Promise<RemoteSnapshot | null> {
   try {
-    const response = await client.entities[ENTITY].query({
-      query: {},
-      sort: '-updated_at',
-      limit: 1,
-      fields: ['id', 'payload', 'schema_version'],
+    const response = await fetch(syncEndpoint(), {
+      method: 'GET',
+      headers: authHeaders(),
     });
-    const items = (response?.data?.items ?? []) as RemoteRow[];
-    const row = items[0];
-    if (!row) {
-      remoteRowId = null;
-      return null;
+    if (response.status === 401 || response.status === 403) {
+      throw new SyncAuthError('unauthorized');
     }
-    remoteRowId = row.id;
-    return parseRow(row);
+    if (!response.ok) {
+      throw new Error(`Sync fetch failed with status ${response.status}`);
+    }
+    const data = (await response.json()) as { payload?: unknown } | null;
+    return parsePayload(data?.payload);
   } catch (error) {
     return normalizeError(error);
   }
 }
 
 export async function pushRemoteLedger(snapshot: RemoteSnapshot): Promise<void> {
-  const payload = JSON.stringify(snapshot);
   try {
-    if (remoteRowId === null) {
-      const existing = await fetchRemoteLedger();
-      if (existing === null) {
-        const created = await client.entities[ENTITY].create({
-          data: { payload, schema_version: SCHEMA_VERSION },
-        });
-        const createdRow = created?.data as RemoteRow | undefined;
-        if (createdRow?.id) remoteRowId = createdRow.id;
-        return;
-      }
-    }
-
-    if (remoteRowId === null) return;
-    await client.entities[ENTITY].update({
-      id: String(remoteRowId),
-      data: { payload, schema_version: SCHEMA_VERSION },
+    const response = await fetch(syncEndpoint(), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authHeaders(),
+      },
+      body: JSON.stringify({ payload: snapshot }),
     });
+    if (response.status === 401 || response.status === 403) {
+      throw new SyncAuthError('unauthorized');
+    }
+    if (!response.ok) {
+      throw new Error(`Sync push failed with status ${response.status}`);
+    }
   } catch (error) {
     normalizeError(error);
   }
@@ -95,6 +94,5 @@ export function queuePush(snapshot: RemoteSnapshot): Promise<boolean> {
 }
 
 export function resetRemoteCache(): void {
-  remoteRowId = null;
   inFlight = null;
 }
