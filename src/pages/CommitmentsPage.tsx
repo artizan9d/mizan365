@@ -35,11 +35,10 @@ import {
   sortDebts,
 } from '@/lib/calc';
 import { resolveAmount } from '@/lib/mathEval';
+import { useI18n } from '@/i18n';
 import {
   DEBT_KIND_LABELS,
   CURRENCIES,
-  formatMoney,
-  shortDate,
   todayIso,
   type Debt,
   type DebtDirection,
@@ -60,6 +59,7 @@ interface MovementInput {
 
 export default function CommitmentsPage() {
   const { data, addDebt, addDebtPayment, deleteDebt, deleteDebtPayment } = useLedger();
+  const { t, formatNumber, formatCurrency, formatDate } = useI18n();
   const currency = data.settings.currency;
 
   const [filter, setFilter] = useState<Filter>('all');
@@ -79,17 +79,21 @@ export default function CommitmentsPage() {
 
   const today = todayIso();
 
+  // Localized short date (day + month) for due dates and payments.
+  const dayLabel = (iso: string) =>
+    formatDate(new Date(`${iso}T12:00:00`), { day: 'numeric', month: 'long' });
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-[22px] font-semibold text-foreground md:text-[26px]">الالتزامات</h1>
-          <p className="mt-1 text-[13px] text-muted-foreground">
-            الديون والقروض والسلف — لمن ومتى وكم بقي.
-          </p>
+          <h1 className="text-[22px] font-semibold text-foreground md:text-[26px]">
+            {t('commitments.title')}
+          </h1>
+          <p className="mt-1 text-[13px] text-muted-foreground">{t('commitments.subtitle')}</p>
           <p className="mt-1.5 flex items-center gap-1.5 text-[12px] text-primary">
             <Plus className="h-3.5 w-3.5" strokeWidth={2.2} />
-            أضف من زر «التزام جديد» أعلى الصفحة، وفيه خيار تسجيل المبلغ كمصروف في دفترك.
+            {t('commitments.addHint')}
           </p>
         </div>
         <Button
@@ -97,7 +101,7 @@ export default function CommitmentsPage() {
           className="h-10 gap-1.5 rounded-xl px-3 text-[13px] font-semibold"
         >
           <Plus className="h-4 w-4" strokeWidth={2.2} />
-          التزام جديد
+          {t('commitments.newCommitment')}
         </Button>
       </div>
 
@@ -106,41 +110,41 @@ export default function CommitmentsPage() {
           <div>
             <p className="flex items-center gap-1.5 text-[12px] text-primary-foreground/70">
               <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={2} />
-              عليّ (أدفعه)
+              {t('commitments.owedByMe')}
             </p>
             <p className="num mt-1 text-[22px] font-semibold">
-              {formatMoney(summary.owedByMe, currency)}
+              {formatCurrency(summary.owedByMe, currency)}
             </p>
           </div>
           <div>
             <p className="flex items-center gap-1.5 text-[12px] text-primary-foreground/70">
               <ArrowDownLeft className="h-3.5 w-3.5" strokeWidth={2} />
-              لي (أستلمه)
+              {t('commitments.owedToMe')}
             </p>
             <p className="num mt-1 text-[22px] font-semibold">
-              {formatMoney(summary.owedToMe, currency)}
+              {formatCurrency(summary.owedToMe, currency)}
             </p>
           </div>
           <div>
-            <p className="text-[12px] text-primary-foreground/70">الصافي</p>
+            <p className="text-[12px] text-primary-foreground/70">{t('commitments.net')}</p>
             <p className="num mt-1 text-[22px] font-semibold">
-              {formatMoney(summary.net, currency, { sign: true })}
+              {formatCurrency(summary.net, currency)}
             </p>
           </div>
         </div>
 
         <div className="mt-4 flex flex-wrap gap-2 text-[11.5px]">
           <span className="rounded-full bg-white/10 px-2.5 py-1">
-            {summary.activeCount} التزام قائم
+            {t('commitments.activeCount', { count: formatNumber(summary.activeCount) })}
           </span>
           {summary.overdueCount > 0 && (
             <span className="rounded-full bg-[#E0745A]/25 px-2.5 py-1">
-              {summary.overdueCount} متأخر
+              {t('commitments.overdueCount', { count: formatNumber(summary.overdueCount) })}
             </span>
           )}
           {summary.dueSoonCount > 0 && (
             <span className="rounded-full bg-white/15 px-2.5 py-1">
-              {summary.dueSoonCount} يستحق خلال أسبوعين
+              {t('commitments.dueSoonCount', { count: formatNumber(summary.dueSoonCount) })}
             </span>
           )}
         </div>
@@ -149,9 +153,9 @@ export default function CommitmentsPage() {
       <div className="flex gap-1 rounded-xl bg-secondary p-1 sm:w-fit">
         {(
           [
-            { value: 'all', label: 'الكل' },
-            { value: 'owed_by_me', label: 'عليّ' },
-            { value: 'owed_to_me', label: 'لي' },
+            { value: 'all', label: t('commitments.filterAll') },
+            { value: 'owed_by_me', label: t('commitments.filterOwedByMe') },
+            { value: 'owed_to_me', label: t('commitments.filterOwedToMe') },
           ] as { value: Filter; label: string }[]
         ).map((item) => (
           <button
@@ -176,13 +180,15 @@ export default function CommitmentsPage() {
           <span className="grid h-12 w-12 place-items-center rounded-xl bg-secondary text-primary">
             <HandCoins className="h-5 w-5" strokeWidth={1.8} />
           </span>
-          <p className="text-[14px] font-medium text-foreground">لا يوجد التزامات مسجّلة</p>
+          <p className="text-[14px] font-medium text-foreground">
+            {t('commitments.emptyTitle')}
+          </p>
           <p className="max-w-sm text-[13px] leading-6 text-muted-foreground">
-            سجّل قرضًا أو دينًا أو سلفة، وتابع المتبقي والموعد القادم في مكان واحد.
+            {t('commitments.emptyBody')}
           </p>
           <Button onClick={() => setAddOpen(true)} className="mt-1 h-10 rounded-xl px-4 text-[13px]">
             <Plus className="me-1.5 h-4 w-4" strokeWidth={2.2} />
-            التزام جديد
+            {t('commitments.newCommitment')}
           </Button>
         </section>
       ) : (
@@ -231,15 +237,17 @@ export default function CommitmentsPage() {
                       </span>
                     </div>
                     <p className="mt-0.5 text-[11.5px] text-muted-foreground">
-                      {isMine ? 'مستحق لي' : 'مستحق عليّ'}
-                      {debt.dueDate ? ` · حتى ${shortDate(debt.dueDate)}` : ' · بلا موعد محدد'}
+                      {isMine ? t('commitments.dueToMe') : t('commitments.dueFromMe')}
+                      {debt.dueDate
+                        ? t('commitments.untilDate', { date: dayLabel(debt.dueDate) })
+                        : t('commitments.noDueDate')}
                     </p>
                   </div>
 
                   <button
                     type="button"
                     onClick={() => setPendingDelete(debt)}
-                    aria-label={`حذف التزام ${debt.counterparty}`}
+                    aria-label={t('commitments.deleteAria', { name: debt.counterparty })}
                     className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <Trash2 className="h-3.5 w-3.5" strokeWidth={1.8} />
@@ -249,7 +257,7 @@ export default function CommitmentsPage() {
                 <div className="mt-3 flex items-end justify-between">
                   <div>
                     <p className="text-[11.5px] text-muted-foreground">
-                      {settled ? 'تم السداد بالكامل' : 'المتبقي'}
+                      {settled ? t('commitments.settled') : t('commitments.remaining')}
                     </p>
                     <p
                       className={cn(
@@ -257,11 +265,13 @@ export default function CommitmentsPage() {
                         overdue ? 'text-destructive' : 'text-foreground',
                       )}
                     >
-                      {formatMoney(remaining, currency)}
+                      {formatCurrency(remaining, currency)}
                     </p>
                   </div>
                   <p className="num text-[11.5px] text-muted-foreground">
-                    من {formatMoney(debt.amount, currency)}
+                    {t('commitments.ofAmount', {
+                      amount: formatCurrency(debt.amount, currency),
+                    })}
                   </p>
                 </div>
 
@@ -273,14 +283,25 @@ export default function CommitmentsPage() {
                 </div>
                 <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
                   <span className="num">
-                    سُدّد {Math.round(progress * 100)}٪ · {formatMoney(debtPaid(debt), currency)}
+                    {t('commitments.paidSummary', {
+                      percent: formatNumber(progress, {
+                        style: 'percent',
+                        maximumFractionDigits: 0,
+                      }),
+                      amount: formatCurrency(debtPaid(debt), currency),
+                    })}
                   </span>
                   <span className="rounded-full bg-secondary px-2 py-0.5">
-                    {debtInstallmentsPaid(debt)} من {debtInstallments(debt)} دفعة
+                    {t('commitments.installmentsProgress', {
+                      paid: formatNumber(debtInstallmentsPaid(debt)),
+                      total: formatNumber(debtInstallments(debt)),
+                    })}
                   </span>
                   {debtInstallments(debt) > 1 && !settled && (
                     <span className="num">
-                      كل دفعة {formatMoney(debtInstallmentAmount(debt), currency, { decimals: true })}
+                      {t('commitments.perInstallment', {
+                        amount: formatCurrency(debtInstallmentAmount(debt), currency),
+                      })}
                     </span>
                   )}
                 </div>
@@ -293,12 +314,12 @@ export default function CommitmentsPage() {
                     className="h-9 flex-1 gap-1.5 rounded-lg text-[12.5px] font-medium"
                   >
                     <CalendarClock className="h-3.5 w-3.5" strokeWidth={1.9} />
-                    تسجيل دفعة
+                    {t('commitments.recordPayment')}
                   </Button>
                   {settled && (
                     <span className="flex items-center gap-1 text-[11.5px] text-[hsl(var(--income))]">
                       <CheckCircle2 className="h-3.5 w-3.5" />
-                      مكتمل
+                      {t('commitments.completed')}
                     </span>
                   )}
                 </div>
@@ -307,7 +328,9 @@ export default function CommitmentsPage() {
                   <div className="mt-3 flex items-center gap-2 rounded-lg bg-secondary/70 px-2.5 py-2 text-[11.5px] text-muted-foreground">
                     <Wallet className="h-3.5 w-3.5 shrink-0 text-primary" strokeWidth={1.9} />
                     <span className="min-w-0 flex-1 truncate">
-                      {linkedTransaction.type === 'expense' ? 'مسجّل كمصروف' : 'مسجّل كدخل'}
+                      {linkedTransaction.type === 'expense'
+                        ? t('commitments.recordedAsExpense')
+                        : t('commitments.recordedAsIncome')}
                       {linkedTransaction.note ? ` · ${linkedTransaction.note}` : ''}
                     </span>
                     <span
@@ -319,7 +342,7 @@ export default function CommitmentsPage() {
                       )}
                     >
                       {linkedTransaction.type === 'income' ? '+' : '−'}
-                      {formatMoney(linkedTransaction.amount, currency)}
+                      {formatCurrency(linkedTransaction.amount, currency)}
                     </span>
                   </div>
                 )}
@@ -336,18 +359,18 @@ export default function CommitmentsPage() {
                         >
                           <Wallet className="h-3 w-3 shrink-0" strokeWidth={1.9} />
                           <span className="num">
-                            {formatMoney(payment.amount, currency)} · {shortDate(payment.date)}
+                            {formatCurrency(payment.amount, currency)} · {dayLabel(payment.date)}
                           </span>
                           <button
                             type="button"
                             onClick={() => {
                               deleteDebtPayment(debt.id, payment.id);
-                              toast.success('تم حذف الدفعة');
+                              toast.success(t('commitments.toastPaymentDeleted'));
                             }}
-                            aria-label="حذف الدفعة"
+                            aria-label={t('commitments.deletePaymentAria')}
                             className="ms-auto rounded px-1 text-[11px] text-muted-foreground hover:text-destructive"
                           >
-                            حذف
+                            {t('commitments.deleteAction')}
                           </button>
                         </li>
                       ))}
@@ -364,7 +387,9 @@ export default function CommitmentsPage() {
         onOpenChange={setAddOpen}
         onSubmit={(input, movement) => {
           addDebt(input, movement ?? undefined);
-          toast.success(movement ? 'تم تسجيل الالتزام ومصروفه' : 'تم تسجيل الالتزام');
+          toast.success(
+            movement ? t('commitments.toastAddedWithMovement') : t('commitments.toastAdded'),
+          );
           setAddOpen(false);
         }}
       />
@@ -375,7 +400,7 @@ export default function CommitmentsPage() {
         onSubmit={(amount, date, note) => {
           if (!payFor) return;
           addDebtPayment(payFor.id, { amount, date, note });
-          toast.success('تم تسجيل الدفعة');
+          toast.success(t('commitments.toastPaymentSaved'));
           setPayFor(null);
         }}
       />
@@ -383,16 +408,16 @@ export default function CommitmentsPage() {
       <ConfirmDeleteDialog
         open={Boolean(pendingDelete)}
         onOpenChange={(open) => !open && setPendingDelete(null)}
-        title="حذف الالتزام؟"
+        title={t('commitments.deleteTitle')}
         description={
           pendingDelete
-            ? `سيُحذف التزام «${pendingDelete.counterparty}» مع كل دفعاته المسجلة.`
+            ? t('commitments.deleteDesc', { name: pendingDelete.counterparty })
             : ''
         }
         onConfirm={() => {
           if (pendingDelete) deleteDebt(pendingDelete.id);
           setPendingDelete(null);
-          toast.success('تم حذف الالتزام');
+          toast.success(t('commitments.toastDeleted'));
         }}
       />
     </div>
@@ -409,6 +434,7 @@ function AddDebtDialog({
   onSubmit: (input: Omit<Debt, 'id' | 'payments'>, movement: MovementInput | null) => void;
 }) {
   const { data } = useLedger();
+  const { t, formatNumber, formatCurrency } = useI18n();
   const [counterparty, setCounterparty] = useState('');
   const [direction, setDirection] = useState<DebtDirection>('owed_by_me');
   const [kind, setKind] = useState<DebtKind>('debt');
@@ -456,11 +482,11 @@ function AddDebtDialog({
     const trimmed = counterparty.trim();
     const parsed = resolveAmount(amount);
     if (!trimmed) {
-      setError('اكتب اسم الشخص أو الجهة');
+      setError(t('commitments.errorPartyRequired'));
       return;
     }
     if (parsed <= 0) {
-      setError('أدخل مبلغًا أكبر من صفر');
+      setError(t('commitments.errorAmountRequired'));
       return;
     }
     const date = todayIso();
@@ -501,9 +527,9 @@ function AddDebtDialog({
     >
       <DialogContent className="max-h-[92vh] w-[calc(100vw-24px)] max-w-md overflow-y-auto rounded-2xl">
         <DialogHeader className="text-start">
-          <DialogTitle className="text-lg font-semibold">التزام جديد</DialogTitle>
+          <DialogTitle className="text-lg font-semibold">{t('commitments.newCommitment')}</DialogTitle>
           <DialogDescription className="text-[13px]">
-            دين، قرض، سلفة، اتفاق، أو أي التزام آخر.
+            {t('commitments.dialogDesc')}
           </DialogDescription>
         </DialogHeader>
 
@@ -511,8 +537,8 @@ function AddDebtDialog({
           <div className="grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1">
             {(
               [
-                { value: 'owed_by_me', label: 'عليّ' },
-                { value: 'owed_to_me', label: 'لي' },
+                { value: 'owed_by_me', label: t('commitments.filterOwedByMe') },
+                { value: 'owed_to_me', label: t('commitments.filterOwedToMe') },
               ] as { value: DebtDirection; label: string }[]
             ).map((item) => (
               <button
@@ -543,7 +569,7 @@ function AddDebtDialog({
 
           <div className="space-y-2">
             <Label htmlFor="debt-party" className="text-[13px] text-muted-foreground">
-              الطرف الآخر
+              {t('commitments.partyLabel')}
             </Label>
             <Input
               id="debt-party"
@@ -552,13 +578,15 @@ function AddDebtDialog({
                 setCounterparty(event.target.value);
                 setError('');
               }}
-              placeholder="مثال: البنك الأهلي / محمد"
+              placeholder={t('commitments.partyPlaceholder')}
               className="h-11 rounded-xl"
             />
           </div>
 
           <div className="space-y-2">
-            <span className="block text-[13px] text-muted-foreground">نوع الالتزام</span>
+            <span className="block text-[13px] text-muted-foreground">
+              {t('commitments.kindLabel')}
+            </span>
             <div className="grid grid-cols-3 gap-2">
               {(Object.keys(DEBT_KIND_LABELS) as DebtKind[]).map((value) => (
                 <button
@@ -581,7 +609,7 @@ function AddDebtDialog({
 
           <div className="space-y-2">
             <Label htmlFor="debt-amount" className="text-[13px] text-muted-foreground">
-              المبلغ الإجمالي
+              {t('commitments.amountLabel')}
             </Label>
             <AmountInput
               id="debt-amount"
@@ -593,7 +621,7 @@ function AddDebtDialog({
               placeholder="0.00"
               suffix={CURRENCIES[data.settings.currency].symbol}
               invalid={Boolean(error) && resolveAmount(amount) <= 0}
-              aria-label="المبلغ الإجمالي"
+              aria-label={t('commitments.amountLabel')}
             />
             {error && <p className="text-[13px] text-destructive">{error}</p>}
           </div>
@@ -610,20 +638,20 @@ function AddDebtDialog({
                 <span className="flex items-center gap-1.5 text-[13.5px] font-semibold text-foreground">
                   <Wallet className="h-4 w-4 shrink-0 text-primary" strokeWidth={1.9} />
                   {movementType === 'income'
-                    ? 'أسجّل المبلغ كدخل في دفترك'
-                    : 'أسجّل المبلغ كمصروف في دفترك'}
+                    ? t('commitments.logAsIncome')
+                    : t('commitments.logAsExpense')}
                 </span>
                 <span className="mt-0.5 block text-[11.5px] leading-5 text-muted-foreground">
-                  حركة واحدة على حسابك، ويبقى الالتزام هنا لمتابعة السداد.
+                  {t('commitments.logMovementHint')}
                 </span>
               </span>
             </label>
 
             <p className="mt-2 rounded-lg bg-card px-2.5 py-1.5 text-[11px] leading-5 text-muted-foreground">
-              <span className="font-semibold text-primary">ملاحظة:</span>{' '}
+              <span className="font-semibold text-primary">{t('commitments.notePrefix')}</span>{' '}
               {direction === 'owed_to_me'
-                ? 'اخترت «لي»، لذا يُسجَّل المبلغ كإيراد تلقائيًا.'
-                : 'اخترت «عليّ»، لذا يُسجَّل المبلغ كمصروف تلقائيًا.'}
+                ? t('commitments.logAutoIncome')
+                : t('commitments.logAutoExpense')}
             </p>
 
             {logMovement && (
@@ -631,8 +659,8 @@ function AddDebtDialog({
                 <div className="grid grid-cols-2 gap-1 rounded-lg bg-card p-1">
                   {(
                     [
-                      { value: 'expense', label: 'مصروف' },
-                      { value: 'income', label: 'دخل' },
+                      { value: 'expense', label: t('commitments.typeExpense') },
+                      { value: 'income', label: t('commitments.typeIncome') },
                     ] as { value: TxType; label: string }[]
                   ).map((item) => (
                     <button
@@ -658,7 +686,7 @@ function AddDebtDialog({
                       htmlFor="debt-category"
                       className="block text-[12px] text-muted-foreground"
                     >
-                      الفئة
+                      {t('commitments.categoryLabel')}
                     </label>
                     <select
                       id="debt-category"
@@ -679,7 +707,7 @@ function AddDebtDialog({
                       htmlFor="debt-account"
                       className="block text-[12px] text-muted-foreground"
                     >
-                      من حساب
+                      {t('commitments.accountLabel')}
                     </label>
                     <select
                       id="debt-account"
@@ -702,7 +730,7 @@ function AddDebtDialog({
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="debt-installments" className="text-[13px] text-muted-foreground">
-                عدد الدفعات
+                {t('commitments.installmentsLabel')}
               </Label>
               <Input
                 id="debt-installments"
@@ -718,11 +746,13 @@ function AddDebtDialog({
               />
             </div>
             <div className="space-y-2">
-              <span className="block text-[13px] text-muted-foreground">قيمة الدفعة</span>
+              <span className="block text-[13px] text-muted-foreground">
+                {t('commitments.installmentValue')}
+              </span>
               <div className="num flex h-11 items-center rounded-xl border border-border bg-secondary/60 px-3 text-[14px] font-semibold text-foreground">
                 {perInstallment > 0
-                  ? `${formatMoney(perInstallment, data.settings.currency, { decimals: true })}${
-                      installmentCount > 1 ? ` × ${installmentCount}` : ''
+                  ? `${formatCurrency(perInstallment, data.settings.currency)}${
+                      installmentCount > 1 ? ` × ${formatNumber(installmentCount)}` : ''
                     }`
                   : '—'}
               </div>
@@ -731,13 +761,18 @@ function AddDebtDialog({
 
           <p className="text-[11.5px] leading-6 text-muted-foreground">
             {installmentCount > 1
-              ? `مثال: ${formatMoney(parsedAmount || 0, data.settings.currency)} على ${installmentCount} دفعات — كل دفعة ${formatMoney(perInstallment, data.settings.currency, { decimals: true })} على ${installmentCount} شهرًا.`
-              : 'اتركها 1 إن كان المبلغ يُسدَّد مرة واحدة.'}
+              ? t('commitments.installmentsExample', {
+                  amount: formatCurrency(parsedAmount || 0, data.settings.currency),
+                  count: formatNumber(installmentCount),
+                  per: formatCurrency(perInstallment, data.settings.currency),
+                })
+              : t('commitments.installmentsSingle')}
           </p>
 
           <div className="space-y-2">
             <Label htmlFor="debt-due" className="text-[13px] text-muted-foreground">
-              موعد السداد <span className="font-normal">(اختياري)</span>
+              {t('commitments.dueDateLabel')}{' '}
+              <span className="font-normal">{t('commitments.optional')}</span>
             </Label>
             <Input
               id="debt-due"
@@ -750,27 +785,28 @@ function AddDebtDialog({
 
           <div className="space-y-2">
             <Label htmlFor="debt-note" className="text-[13px] text-muted-foreground">
-              ملاحظة <span className="font-normal">(اختياري)</span>
+              {t('commitments.noteLabel')}{' '}
+              <span className="font-normal">{t('commitments.optional')}</span>
             </Label>
             <Input
               id="debt-note"
               value={note}
               onChange={(event) => setNote(event.target.value)}
-              placeholder="مثال: 6 أقساط شهرية"
+              placeholder={t('commitments.notePlaceholder')}
               className="h-11 rounded-xl"
             />
           </div>
 
           <div className="flex gap-2 pt-1">
             <Button onClick={submit} className="h-11 flex-1 rounded-xl text-sm font-semibold">
-              حفظ الالتزام
+              {t('commitments.save')}
             </Button>
             <Button
               variant="ghost"
               onClick={() => onOpenChange(false)}
               className="h-11 rounded-xl px-4 text-muted-foreground"
             >
-              إلغاء
+              {t('commitments.cancel')}
             </Button>
           </div>
         </div>
@@ -789,6 +825,7 @@ function PaymentDialog({
   onSubmit: (amount: number, date: string, note: string) => void;
 }) {
   const { data } = useLedger();
+  const { t, formatCurrency } = useI18n();
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(todayIso());
   const [error, setError] = useState('');
@@ -808,11 +845,11 @@ function PaymentDialog({
     >
       <DialogContent className="w-[calc(100vw-24px)] max-w-sm rounded-2xl">
         <DialogHeader className="text-start">
-          <DialogTitle className="text-lg font-semibold">تسجيل دفعة</DialogTitle>
+          <DialogTitle className="text-lg font-semibold">{t('commitments.recordPayment')}</DialogTitle>
           <DialogDescription className="text-[13px]">
-            المتبقي على «{debt?.counterparty}»:{' '}
+            {t('commitments.paymentRemaining', { name: debt?.counterparty ?? '' })}{' '}
             <span className="num font-semibold text-foreground">
-              {formatMoney(remaining, data.settings.currency)}
+              {formatCurrency(remaining, data.settings.currency)}
             </span>
           </DialogDescription>
         </DialogHeader>
@@ -820,7 +857,7 @@ function PaymentDialog({
         <div className="space-y-4 pt-2">
           <div className="space-y-2">
             <Label htmlFor="pay-amount" className="text-[13px] text-muted-foreground">
-              مبلغ الدفعة
+              {t('commitments.paymentAmount')}
             </Label>
             <AmountInput
               id="pay-amount"
@@ -831,7 +868,7 @@ function PaymentDialog({
               }}
               placeholder="0.00"
               suffix={CURRENCIES[data.settings.currency].symbol}
-              aria-label="مبلغ الدفعة"
+              aria-label={t('commitments.paymentAmount')}
             />
             {error && <p className="text-[13px] text-destructive">{error}</p>}
             <button
@@ -839,13 +876,13 @@ function PaymentDialog({
               onClick={() => setAmount(String(remaining))}
               className="text-[11.5px] font-medium text-primary hover:underline"
             >
-              سداد المبلغ بالكامل
+              {t('commitments.payFull')}
             </button>
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="pay-date" className="text-[13px] text-muted-foreground">
-              التاريخ
+              {t('commitments.dateLabel')}
             </Label>
             <Input
               id="pay-date"
@@ -862,7 +899,7 @@ function PaymentDialog({
               onClick={() => {
                 const parsed = resolveAmount(amount);
                 if (parsed <= 0) {
-                  setError('أدخل مبلغًا أكبر من صفر');
+                  setError(t('commitments.errorAmountRequired'));
                   return;
                 }
                 onSubmit(parsed, date, '');
@@ -870,14 +907,14 @@ function PaymentDialog({
               }}
               className="h-11 flex-1 rounded-xl text-sm font-semibold"
             >
-              تأكيد الدفعة
+              {t('commitments.confirmPayment')}
             </Button>
             <Button
               variant="ghost"
               onClick={() => onOpenChange(false)}
               className="h-11 rounded-xl px-4 text-muted-foreground"
             >
-              إلغاء
+              {t('commitments.cancel')}
             </Button>
           </div>
         </div>
