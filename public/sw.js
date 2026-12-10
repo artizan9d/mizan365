@@ -1,6 +1,7 @@
 /* ميزان 365 — lightweight service worker to enable "install as an app" (PWA). */
 
-const CACHE = 'mizan365-shell-v2';
+// Bump this version on every release so old caches are purged on activate.
+const CACHE = 'mizan-v3';
 const SHELL = [
   '/',
   '/index.html',
@@ -12,6 +13,7 @@ const SHELL = [
 ];
 
 self.addEventListener('install', (event) => {
+  // Activate the new worker immediately instead of waiting for old tabs to close.
   event.waitUntil(
     caches
       .open(CACHE)
@@ -21,6 +23,7 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
+  // Drop every cache from previous versions, then take control of open pages.
   event.waitUntil(
     caches
       .keys()
@@ -39,10 +42,37 @@ self.addEventListener('fetch', (event) => {
   // Never intercept the cloud-sync API — it must always hit the network.
   if (url.pathname.startsWith('/api/')) return;
 
-  // Network-first with an offline cache fallback for navigation requests.
-  if (request.mode === 'navigate') {
+  // Hashed build assets (/assets/*.css, /assets/*.js): Network-Only.
+  // Let them pass straight through to the network and never answer with a
+  // cached HTML fallback, so a fresh deploy can't serve stale or deleted files.
+  if (url.pathname.startsWith('/assets/')) return;
+
+  // Navigations & HTML documents: Network-First. Always try the network so the
+  // browser never loads an old index.html (which would reference deleted CSS/JS);
+  // only fall back to the cache when the network is truly unreachable (offline).
+  const isNavigate = request.mode === 'navigate';
+  const acceptsHtml = (request.headers.get('accept') || '').includes('text/html');
+
+  if (isNavigate || acceptsHtml) {
     event.respondWith(
-      fetch(request).catch(() => caches.match('/index.html').then((cached) => cached || Response.error())),
+      fetch(request)
+        .then((response) => {
+          // Keep a fresh copy of the shell around for offline use.
+          if (response && response.ok && isNavigate) {
+            const copy = response.clone();
+            caches
+              .open(CACHE)
+              .then((cache) => cache.put('/', copy))
+              .catch(() => undefined);
+          }
+          return response;
+        })
+        .catch(() =>
+          caches
+            .match(request)
+            .then((cached) => cached || caches.match('/index.html'))
+            .then((cached) => cached || Response.error()),
+        ),
     );
   }
 });

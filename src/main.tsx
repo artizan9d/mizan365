@@ -33,9 +33,16 @@ async function initializeApp() {
   // Register the service worker so the app can be installed (PWA).
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js').catch((error) => {
-        console.warn('Service worker registration failed:', error);
-      });
+      navigator.serviceWorker
+        .register('/sw.js')
+        .then((registration) => {
+          // Force an immediate update check so a new deploy is picked up
+          // without waiting for the browser's periodic check.
+          registration.update().catch(() => undefined);
+        })
+        .catch((error) => {
+          console.warn('Service worker registration failed:', error);
+        });
     });
   }
 }
