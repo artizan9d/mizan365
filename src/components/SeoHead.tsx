@@ -16,6 +16,7 @@ const PAGE_KEYS: Record<string, MessageKey> = {
   '/recurring': 'seo.page.recurring',
   '/statement': 'seo.page.statement',
   '/profile': 'seo.page.profile',
+  '/settings': 'settings.title',
   '/support': 'seo.page.support',
   '/terms': 'seo.page.terms',
   '/privacy': 'seo.page.privacy',
@@ -60,6 +61,18 @@ function setLink(rel: string, hreflang: string | null, href: string): void {
   tag.href = href;
 }
 
+/** Write the structured-data payload into the single <script id="mizan-jsonld"> tag. */
+function setJsonLd(data: unknown): void {
+  let tag = document.head.querySelector<HTMLScriptElement>('script#mizan-jsonld');
+  if (!tag) {
+    tag = document.createElement('script');
+    tag.type = 'application/ld+json';
+    tag.id = 'mizan-jsonld';
+    document.head.appendChild(tag);
+  }
+  tag.textContent = JSON.stringify(data);
+}
+
 /** Absolute URL of the current path in the given language (Arabic stays clean). */
 function localizedHref(pathname: string, lang: Lang): string {
   const base = `${SITE}${pathname === '/' ? '/' : pathname}`;
@@ -100,6 +113,44 @@ export function SeoHead() {
     setLink('canonical', null, localizedHref(pathname, lang));
     LANGS.forEach(({ code }) => setLink('alternate', code, localizedHref(pathname, code)));
     setLink('alternate', 'x-default', localizedHref(pathname, 'ar'));
+
+    // Localized JSON-LD: one persistent script tag, rewritten on every language
+    // or route change instead of being appended again.
+    const homeUrl = localizedHref('/', lang);
+    const pageUrl = localizedHref(pathname, lang);
+    const graph: Record<string, unknown>[] = [
+      {
+        '@type': 'WebSite',
+        name: appName,
+        alternateName: 'Mizan365',
+        url: `${SITE}/`,
+        inLanguage: lang,
+      },
+      {
+        '@type': 'WebApplication',
+        applicationCategory: 'FinanceApplication',
+        operatingSystem: 'Web, Android, iOS',
+        name: appName,
+        description,
+        url: pageUrl,
+        inLanguage: lang,
+        availableLanguage: LANGS.map(({ code }) => code),
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      },
+    ];
+
+    // Breadcrumbs on every non-home page that has a translated page name.
+    if (pathname !== '/' && pageKey) {
+      graph.push({
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: t('seo.page.home'), item: homeUrl },
+          { '@type': 'ListItem', position: 2, name: t(pageKey), item: pageUrl },
+        ],
+      });
+    }
+
+    setJsonLd({ '@context': 'https://schema.org', '@graph': graph });
   }, [lang, dir, pathname, t]);
 
   return null;
