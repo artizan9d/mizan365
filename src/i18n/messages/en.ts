@@ -39,6 +39,11 @@ const en: Partial<Record<MessageKey, string>> = {
   'auth.syncPullToast': 'Data updated from the cloud',
   'auth.syncPushToast': 'Your data was uploaded to the cloud',
   'auth.syncErrorToast': 'Could not sync right now, please try again',
+  'auth.syncOffline': 'No internet connection — retrying automatically',
+  'auth.syncSessionExpired': 'Your session expired — sign in with Google again',
+  'auth.syncFailedShort': 'Sync failed',
+  'auth.restoreResult': 'Restored {accounts} accounts and {transactions} movements from the cloud',
+  'auth.restoreEmptyCloud': 'No cloud copy yet — this device will upload on your first movement',
   'auth.freshToast': 'Started with a new ledger on this device',
 
   // Login modal

@@ -48,6 +48,8 @@ interface GoogleIdentityServices {
       initialize: (config: GoogleIdConfiguration) => void;
       renderButton: (parent: HTMLElement, options: GoogleButtonOptions) => void;
       disableAutoSelect: () => void;
+      /** One Tap prompt; used to silently renew an expired credential. */
+      prompt?: (momentListener?: (notification: { getMomentType?: () => string }) => void) => void;
     };
   };
 }
@@ -90,6 +92,86 @@ export function clearSession(): void {
 /** The bearer token used to authenticate cloud-sync requests. */
 export function getSessionToken(): string | null {
   return loadSession()?.token ?? null;
+}
+
+/** Reads the JWT expiry (seconds since epoch) without verifying the token. */
+function tokenExpiry(credential: string): number | null {
+  try {
+    const segment = credential.split('.')[1];
+    if (!segment) return null;
+    const payload = JSON.parse(base64UrlDecode(segment)) as { exp?: number };
+    return typeof payload.exp === 'number' ? payload.exp : null;
+  } catch {
+    return null;
+  }
+}
+
+/** True when the stored Google credential is missing or past its expiry. */
+export function isSessionExpired(session: AuthSession | null = loadSession()): boolean {
+  if (!session) return true;
+  const expiry = tokenExpiry(session.token);
+  // Unknown expiry: keep using the token and let the API decide.
+  if (expiry === null) return false;
+  return expiry * 1000 <= Date.now();
+}
+
+/**
+ * Silently asks Google for a fresh credential (One Tap without user gesture is
+ * not guaranteed, so this resolves to `null` when no credential arrives).
+ */
+function requestSilentCredential(timeoutMs = 6000): Promise<string | null> {
+  return new Promise((resolve) => {
+    if (typeof window === 'undefined' || !import.meta.env.VITE_GOOGLE_CLIENT_ID) {
+      resolve(null);
+      return;
+    }
+    let settled = false;
+    const finish = (credential: string | null) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      resolve(credential);
+    };
+    const timer = window.setTimeout(() => finish(null), timeoutMs);
+
+    void loadGoogleIdentityScript()
+      .then(() => {
+        const id = window.google?.accounts?.id;
+        if (!id) {
+          finish(null);
+          return;
+        }
+        id.initialize({
+          client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID,
+          auto_select: true,
+          cancel_on_tap_outside: true,
+          callback: (response) => finish(response?.credential ?? null),
+        });
+        try {
+          id.prompt?.();
+        } catch {
+          finish(null);
+        }
+      })
+      .catch(() => finish(null));
+  });
+}
+
+/**
+ * Re-validates the signed-in session. Returns the user when the stored
+ * credential is still valid, or when Google silently re-issues a new one.
+ */
+export async function refreshSession(): Promise<AppUser | null> {
+  const existing = loadSession();
+  if (existing && !isSessionExpired(existing)) return existing.user;
+
+  const credential = await requestSilentCredential();
+  if (!credential) return null;
+  try {
+    return handleGoogleCredential(credential);
+  } catch {
+    return null;
+  }
 }
 
 function base64UrlDecode(input: string): string {

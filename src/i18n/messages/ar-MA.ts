@@ -39,6 +39,11 @@ const arMA: Partial<Record<MessageKey, string>> = {
   'auth.syncPullToast': 'تحدّثت المعلومات من السحابة',
   'auth.syncPushToast': 'طلعنا المعلومات ديالك للسحابة',
   'auth.syncErrorToast': 'ما صلاحتش المزامنة دابا، عاود جرّب',
+  'auth.syncOffline': 'ما كاينش اتصال بالإنترنت — غادي نعاودو نحاولو أوتوماتيكيًا',
+  'auth.syncSessionExpired': 'الجلسة سالات — عاود دخول بحساب Google',
+  'auth.syncFailedShort': 'المزامنة ما نجحتش',
+  'auth.restoreResult': 'تعاودو استرجاع {accounts} حساب و{transactions} حركة من السحابة',
+  'auth.restoreEmptyCloud': 'ما كايناش نسخة سحابية دابا — هاد الجهاز غادي يرفع مع أول حركة',
   'auth.freshToast': 'ب دفتر جديد ف هاد الجهاز',
 
   // Login modal

@@ -39,6 +39,11 @@ const es: Partial<Record<MessageKey, string>> = {
   'auth.syncPullToast': 'Datos actualizados desde la nube',
   'auth.syncPushToast': 'Tus datos se han subido a la nube',
   'auth.syncErrorToast': 'No se pudo sincronizar ahora, inténtalo de nuevo',
+  'auth.syncOffline': 'Sin conexión a internet — se reintentará automáticamente',
+  'auth.syncSessionExpired': 'Tu sesión caducó — inicia sesión con Google de nuevo',
+  'auth.syncFailedShort': 'No se pudo sincronizar',
+  'auth.restoreResult': 'Se restauraron {accounts} cuentas y {transactions} movimientos desde la nube',
+  'auth.restoreEmptyCloud': 'Aún no hay copia en la nube — este dispositivo subirá datos con tu primer movimiento',
   'auth.freshToast': 'Empiezas con un libro nuevo en este dispositivo',
 
   // Login modal

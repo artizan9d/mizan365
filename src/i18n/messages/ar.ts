@@ -44,6 +44,11 @@ const ar = {
   'auth.syncPullToast': 'تم تحديث البيانات من السحابة',
   'auth.syncPushToast': 'تم رفع بياناتك إلى السحابة',
   'auth.syncErrorToast': 'تعذّرت المزامنة الآن، حاول مرة أخرى',
+  'auth.syncOffline': 'لا يوجد اتصال بالإنترنت — سيُعاد المحاولة تلقائيًا',
+  'auth.syncSessionExpired': 'انتهت صلاحية الجلسة — سجّل الدخول من جديد بحساب Google',
+  'auth.syncFailedShort': 'تعذّرت المزامنة',
+  'auth.restoreResult': 'تمت استعادة {accounts} حساب و{transactions} حركة من السحابة',
+  'auth.restoreEmptyCloud': 'لا توجد نسخة سحابية بعد — سيُرفع هذا الجهاز عند أول حركة',
   'auth.freshToast': 'بدفتر جديد على هذا الجهاز',
 
   // Login modal

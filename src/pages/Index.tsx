@@ -15,6 +15,9 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useLedger } from '@/state/LedgerContext';
 import { useCompose } from '@/components/AppShell';
+import { useAuth } from '@/contexts/AuthContext';
+import { useCloudSyncState } from '@/components/SyncBridge';
+import { Skeleton } from '@/components/ui/skeleton';
 import { BalancePanel } from '@/components/BalancePanel';
 import { NextMonthPanel } from '@/components/NextMonthPanel';
 import { CategoryBreakdown } from '@/components/CategoryBreakdown';
@@ -54,9 +57,11 @@ import {
 } from '@/lib/ledger';
 
 export default function DashboardPage() {
-  const { data, deleteTransaction } = useLedger();
+  const { data, ready, deleteTransaction } = useLedger();
   const compose = useCompose();
   const navigate = useNavigate();
+  const { loading: authLoading, user } = useAuth();
+  const cloudSync = useCloudSyncState();
   const { t, formatNumber, formatCurrency, formatDate } = useI18n();
   const [month, setMonth] = useState(monthKeyOf(todayIso()));
   const [pendingDelete, setPendingDelete] = useState<Transaction | null>(null);
@@ -148,6 +153,13 @@ export default function DashboardPage() {
 
   const shortDay = (iso: string) =>
     formatDate(new Date(`${iso}T12:00:00`), { day: 'numeric', month: 'long' });
+
+  // Cloud-first gate: never show the "no data" screen while the cloud copy is
+  // still on its way (or auth is still being checked). Errors fall through so
+  // the user is not stuck behind a loader when the network is down.
+  const waitingForCloud =
+    authLoading || (Boolean(user) && !cloudSync.initialPullCompleted && !cloudSync.hasFailed);
+  if (!ready || waitingForCloud) return <DashboardSkeleton />;
 
   return (
     <div className="space-y-5">
@@ -491,6 +503,32 @@ function QuickStat({
         {hint}
       </p>
     </Link>
+  );
+}
+
+/** Placeholder shown while the local ledger or the cloud copy is loading. */
+function DashboardSkeleton() {
+  return (
+    <div className="space-y-5" aria-busy="true">
+      <div className="flex items-center justify-between gap-3">
+        <div className="space-y-2">
+          <Skeleton className="h-6 w-40" />
+          <Skeleton className="h-3.5 w-56" />
+        </div>
+        <Skeleton className="h-11 w-36 rounded-xl" />
+      </div>
+      <Skeleton className="h-48 w-full rounded-3xl" />
+      <div className="grid gap-3 lg:grid-cols-2">
+        <Skeleton className="h-36 w-full rounded-2xl" />
+        <Skeleton className="h-36 w-full rounded-2xl" />
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Skeleton className="h-24 w-full rounded-2xl" />
+        <Skeleton className="h-24 w-full rounded-2xl" />
+        <Skeleton className="h-24 w-full rounded-2xl" />
+      </div>
+      <Skeleton className="h-64 w-full rounded-2xl" />
+    </div>
   );
 }
 

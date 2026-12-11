@@ -1,35 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
 import { CloudCog, LogOut, Loader2, RefreshCw, CloudOff } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLedger } from '@/state/LedgerContext';
-import { toSnapshot } from '@/lib/storage';
-import { fetchRemoteLedger, pushRemoteLedger } from '@/lib/sync';
+import { pullFromCloudNow } from '@/lib/sync';
+import { useCloudSyncState } from '@/components/SyncBridge';
 import { GoogleSignInButton } from '@/components/GoogleSignInButton';
 import { InstallAppButton } from '@/components/InstallAppButton';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { useI18n } from '@/i18n';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
-
-type SyncStatus = 'local' | 'syncing' | 'synced' | 'error';
-
-export function useSyncStatus(): SyncStatus {
-  const { user } = useAuth();
-  const { data, ready } = useLedger();
-  const [status, setStatus] = useState<SyncStatus>('local');
-  const snapshot = data.updatedAt;
-
-  useEffect(() => {
-    if (!user) {
-      setStatus('local');
-      return;
-    }
-    setStatus('synced');
-  }, [user, snapshot]);
-
-  return ready ? status : 'local';
-}
 
 export function AuthMenu({
   compact = false,
@@ -39,33 +19,16 @@ export function AuthMenu({
   placement?: 'desktop' | 'mobile';
 }) {
   const { user, loading, logout } = useAuth();
-  const { data, applyRemote, startFresh } = useLedger();
+  const { data, startFresh } = useLedger();
   const { t } = useI18n();
   const { settings } = data;
   const isMobile = useIsMobile();
-  const [manualSyncing, setManualSyncing] = useState(false);
-  const mounted = useRef(true);
+  const sync = useCloudSyncState();
+  const syncing = sync.phase === 'pulling' || sync.phase === 'pushing';
 
-  useEffect(() => () => {
-    mounted.current = false;
-  }, []);
-
+  // Always a forced pull: ignores the local timestamp and restores the cloud copy.
   const syncNow = async () => {
-    setManualSyncing(true);
-    try {
-      const remote = await fetchRemoteLedger();
-      if (remote) {
-        applyRemote(remote);
-        toast.success(t('auth.syncPullToast'));
-      } else {
-        await pushRemoteLedger(toSnapshot(data));
-        toast.success(t('auth.syncPushToast'));
-      }
-    } catch {
-      toast.error(t('auth.syncErrorToast'));
-    } finally {
-      if (mounted.current) setManualSyncing(false);
-    }
+    await pullFromCloudNow();
   };
 
   if (loading) {
@@ -102,19 +65,27 @@ export function AuthMenu({
       <button
         type="button"
         onClick={syncNow}
-        disabled={manualSyncing}
+        disabled={syncing}
         title={t('auth.syncNow')}
         aria-label={t('auth.syncNow')}
         className={cn(
           'flex h-10 items-center gap-1.5 rounded-xl border border-border bg-card px-2.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60',
         )}
       >
-        {manualSyncing ? (
+        {syncing ? (
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
+        ) : sync.lastFailure ? (
+          <CloudOff className="h-4 w-4 text-destructive" strokeWidth={1.9} />
         ) : (
           <CloudCog className="h-4 w-4 text-[hsl(var(--income))]" strokeWidth={1.9} />
         )}
-        <span className="hidden sm:inline">{t('auth.synced')}</span>
+        <span className="hidden sm:inline">
+          {syncing
+            ? t('settings.syncing')
+            : sync.lastFailure
+              ? t('auth.syncFailedShort')
+              : t('auth.synced')}
+        </span>
       </button>
 
       <div className="group relative">

@@ -39,6 +39,11 @@ const ru: Partial<Record<MessageKey, string>> = {
   'auth.syncPullToast': 'Данные обновлены из облака',
   'auth.syncPushToast': 'Данные загружены в облако',
   'auth.syncErrorToast': 'Не удалось синхронизировать, попробуйте ещё раз',
+  'auth.syncOffline': 'Нет подключения к интернету — повторим автоматически',
+  'auth.syncSessionExpired': 'Сессия истекла — войдите снова через Google',
+  'auth.syncFailedShort': 'Не удалось синхронизировать',
+  'auth.restoreResult': 'Из облака восстановлено: счетов {accounts}, операций {transactions}',
+  'auth.restoreEmptyCloud': 'Облачной копии пока нет — устройство загрузит данные при первой операции',
   'auth.freshToast': 'Начато с нового журнала на этом устройстве',
 
   // Login modal

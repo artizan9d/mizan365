@@ -18,7 +18,13 @@ import { materializeRecurring } from './recurring';
 
 const STORAGE_KEY = 'mizan.ledger.v3';
 
-/** First run: a clean ledger, with a currency guessed from the visitor's locale. */
+/**
+ * First run: a clean ledger, with a currency guessed from the visitor's locale.
+ *
+ * The timestamp stays at the epoch on purpose: a brand-new device must never
+ * look "newer" than a real cloud copy, otherwise it could win a timestamp
+ * comparison and overwrite the user's data.
+ */
 function firstRunLedger(): LedgerData {
   return {
     ...EMPTY_LEDGER,
@@ -28,7 +34,7 @@ function firstRunLedger(): LedgerData {
     transfers: [],
     recurring: [],
     debts: [],
-    updatedAt: new Date().toISOString(),
+    updatedAt: EMPTY_LEDGER.updatedAt,
   };
 }
 
@@ -169,12 +175,17 @@ export interface LedgerLike {
   recurring?: RecurringRule[] | null;
   debts?: Debt[] | null;
   accounts?: Account[] | null;
+  categories?: Category[] | null;
+  settings?: Partial<Settings> | null;
 }
 
+const DEFAULT_ACCOUNT_IDS = new Set(DEFAULT_ACCOUNTS.map((account) => account.id));
+const DEFAULT_CATEGORY_IDS = new Set(EMPTY_LEDGER.categories.map((category) => category.id));
+
 /**
- * True when the ledger carries no real user data: no movements of any kind and
- * every account balance is zero. Used to protect cloud data from being wiped
- * by an empty (freshly installed) local ledger.
+ * True when the ledger carries no real user data: no movements of any kind, no
+ * custom accounts or categories, no budgets and no owner name. Used to protect
+ * cloud data from being wiped by an empty (freshly installed) local ledger.
  */
 export function isEmptyLedger(data: LedgerLike): boolean {
   const noRecords =
@@ -183,7 +194,18 @@ export function isEmptyLedger(data: LedgerLike): boolean {
     (data.recurring?.length ?? 0) === 0 &&
     (data.debts?.length ?? 0) === 0;
   if (!noRecords) return false;
-  return (data.accounts ?? []).every((account) => Number(account.openingBalance || 0) === 0);
+
+  const accounts = data.accounts ?? [];
+  const noBalances = accounts.every((account) => Number(account.openingBalance || 0) === 0);
+  if (!noBalances) return false;
+  // Custom accounts are user data even when they hold no movements.
+  if (accounts.some((account) => !DEFAULT_ACCOUNT_IDS.has(account.id))) return false;
+
+  const categories = data.categories ?? [];
+  if (categories.some((category) => !DEFAULT_CATEGORY_IDS.has(category.id))) return false;
+  if (categories.some((category) => Number(category.budget || 0) > 0)) return false;
+
+  return (data.settings?.ownerName ?? '').trim().length === 0;
 }
 
 export interface LedgerBackupFile {

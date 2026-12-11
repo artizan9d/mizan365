@@ -39,6 +39,11 @@ const arEG: Partial<Record<MessageKey, string>> = {
   'auth.syncPullToast': 'جبنالك أحدث بيانات من السحابة',
   'auth.syncPushToast': 'رفعنا بياناتك على السحابة',
   'auth.syncErrorToast': 'المزامنة مش شغالة دلوقتي، جرّب تاني',
+  'auth.syncOffline': 'مفيش اتصال بالإنترنت — هنحاول تاني أوتوماتيك',
+  'auth.syncSessionExpired': 'الجلسة انتهت — سجّل دخول تاني بحساب Google',
+  'auth.syncFailedShort': 'المزامنة مش شغالة',
+  'auth.restoreResult': 'تم استرجاع {accounts} حساب و{transactions} حركة من السحابة',
+  'auth.restoreEmptyCloud': 'مفيش نسخة سحابية لسه — الجهاز ده هيرفع مع أول حركة',
   'auth.freshToast': 'دفتر جديد على الجهاز ده',
 
   // Login modal

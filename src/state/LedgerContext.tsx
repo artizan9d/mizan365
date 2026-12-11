@@ -31,6 +31,7 @@ import {
   type RemoteSnapshot,
 } from '@/lib/storage';
 import { materializeRecurring } from '@/lib/recurring';
+import { markExplicitCloudClear } from '@/lib/sync';
 
 interface LedgerContextValue {
   data: LedgerData;
@@ -407,10 +408,14 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
   }, [mutate]);
 
   const resetAll = useCallback(() => {
+    // Explicit user action: this is the only path allowed to clear the cloud.
+    markExplicitCloudClear();
     setData(freshLedger());
   }, []);
 
   const startFresh = useCallback(() => {
+    // Explicit user action: start with an empty ledger on every device.
+    markExplicitCloudClear();
     setData(freshLedger());
   }, []);
 

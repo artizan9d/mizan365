@@ -25,8 +25,9 @@ import {
   type CurrencyCode,
   type TxType,
 } from '@/lib/ledger';
-import { buildBackupFile, parseBackupFile, toSnapshot } from '@/lib/storage';
-import { fetchRemoteLedger, pushRemoteLedger } from '@/lib/sync';
+import { buildBackupFile, parseBackupFile } from '@/lib/storage';
+import { pullFromCloudNow } from '@/lib/sync';
+import { useCloudSyncState } from '@/components/SyncBridge';
 import { isPlatformOwnerEmail, platformApi } from '@/lib/platform';
 
 const DEFAULT_CATEGORY_IDS = new Set(DEFAULT_CATEGORIES.map((category) => category.id));
@@ -40,7 +41,9 @@ export default function SettingsPage() {
   const [name, setName] = useState(settings.ownerName);
   const [appName, setAppName] = useState(settings.appName);
   const [confirmReset, setConfirmReset] = useState(false);
+  const sync = useCloudSyncState();
   const [syncing, setSyncing] = useState(false);
+  const busy = syncing || sync.phase === 'pulling' || sync.phase === 'pushing';
   const [categoryTab, setCategoryTab] = useState<TxType>('expense');
   const [categoryAddOpen, setCategoryAddOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
@@ -70,19 +73,11 @@ export default function SettingsPage() {
     };
   }, [user]);
 
+  // Forced restore: always pulls the cloud copy, ignoring local timestamps.
   const syncNow = async () => {
     setSyncing(true);
     try {
-      const remote = await fetchRemoteLedger();
-      if (remote) {
-        applyRemote(remote);
-        toast.success(t('auth.syncPullToast'));
-      } else {
-        await pushRemoteLedger(toSnapshot(data));
-        toast.success(t('auth.syncPushToast'));
-      }
-    } catch {
-      toast.error(t('auth.syncErrorToast'));
+      await pullFromCloudNow();
     } finally {
       setSyncing(false);
     }
@@ -175,19 +170,26 @@ export default function SettingsPage() {
                 </p>
                 <p className="truncate text-[11.5px] text-muted-foreground">{user.email}</p>
               </div>
-              <span className="ms-auto shrink-0 rounded-full bg-[hsl(var(--income))]/10 px-2.5 py-1 text-[11px] font-medium text-[hsl(var(--income))]">
-                {t('settings.syncedBadge')}
+              <span
+                className={cn(
+                  'ms-auto shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium',
+                  sync.lastFailure
+                    ? 'bg-destructive/10 text-destructive'
+                    : 'bg-[hsl(var(--income))]/10 text-[hsl(var(--income))]',
+                )}
+              >
+                {sync.lastFailure ? t('auth.syncFailedShort') : t('settings.syncedBadge')}
               </span>
             </div>
             <div className="mt-3 flex flex-col gap-2 sm:flex-row">
               <Button
                 variant="outline"
                 onClick={syncNow}
-                disabled={syncing}
+                disabled={busy}
                 className="h-11 gap-2 rounded-xl text-[13px] font-medium"
               >
-                <RefreshCw className={cn('h-4 w-4', syncing && 'animate-spin')} strokeWidth={1.8} />
-                {syncing ? t('settings.syncing') : t('settings.syncNow')}
+                <RefreshCw className={cn('h-4 w-4', busy && 'animate-spin')} strokeWidth={1.8} />
+                {busy ? t('settings.syncing') : t('settings.syncNow')}
               </Button>
               <Button
                 variant="outline"
@@ -198,7 +200,11 @@ export default function SettingsPage() {
               </Button>
             </div>
             <p className="mt-3 text-[11.5px] leading-6 text-muted-foreground">
-              {t('settings.syncHint')}
+              {sync.lastFailure === 'offline'
+                ? t('auth.syncOffline')
+                : sync.lastFailure === 'session'
+                  ? t('auth.syncSessionExpired')
+                  : t('settings.syncHint')}
             </p>
           </>
         ) : (

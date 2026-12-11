@@ -39,6 +39,11 @@ const arSD: Partial<Record<MessageKey, string>> = {
   'auth.syncPullToast': 'نزلت آخر بياناتك من السحابة',
   'auth.syncPushToast': 'رفعنا بياناتك للسحابة',
   'auth.syncErrorToast': 'المزامنة ما مشت هسع، جرب تاني',
+  'auth.syncOffline': 'ما في اتصال بالإنترنت — حنحاول تاني أوتوماتيكي',
+  'auth.syncSessionExpired': 'الجلسة انتهت — سجل دخول تاني بحساب Google',
+  'auth.syncFailedShort': 'المزامنة ما مشت',
+  'auth.restoreResult': 'استرجعنا {accounts} حساب و{transactions} حركة من السحابة',
+  'auth.restoreEmptyCloud': 'ما في نسخة سحابية هسع — الجهاز دا حيرفع مع أول حركة',
   'auth.freshToast': 'بدأت بدفتر جديد على الجهاز دا',
 
   // Login modal

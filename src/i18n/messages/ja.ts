@@ -39,6 +39,11 @@ const ja: Partial<Record<MessageKey, string>> = {
   'auth.syncPullToast': 'クラウドからデータを更新しました',
   'auth.syncPushToast': 'データをクラウドにアップロードしました',
   'auth.syncErrorToast': '現在同期できません。もう一度お試しください',
+  'auth.syncOffline': 'インターネット接続がありません — 自動的に再試行します',
+  'auth.syncSessionExpired': 'セッションの有効期限が切れました — Google で再度ログインしてください',
+  'auth.syncFailedShort': '同期に失敗しました',
+  'auth.restoreResult': 'クラウドから {accounts} 件の口座と {transactions} 件の記録を復元しました',
+  'auth.restoreEmptyCloud': 'クラウドにまだコピーがありません — 最初の記録でこの端末が同期します',
   'auth.freshToast': 'この端末で新しい帳簿を開始しました',
 
   // Login modal

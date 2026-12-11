@@ -39,6 +39,11 @@ const fil: Partial<Record<MessageKey, string>> = {
   'auth.syncPullToast': 'Na-update ang data mula sa cloud',
   'auth.syncPushToast': 'Na-upload ang data mo sa cloud',
   'auth.syncErrorToast': 'Hindi ma-sync ngayon, subukan ulit',
+  'auth.syncOffline': 'Walang koneksyon sa internet — awtomatikong susubukan muli',
+  'auth.syncSessionExpired': 'Nag-expire ang session — mag-sign in ulit gamit ang Google',
+  'auth.syncFailedShort': 'Hindi na-sync',
+  'auth.restoreResult': 'Naibalik ang {accounts} account at {transactions} movement mula sa cloud',
+  'auth.restoreEmptyCloud': 'Wala pang cloud copy — mag-a-upload ang device na ito sa unang movement',
   'auth.freshToast': 'Bagong talaan sa device na ito',
 
   // Login modal

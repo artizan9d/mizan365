@@ -39,6 +39,11 @@ const zh: Partial<Record<MessageKey, string>> = {
   'auth.syncPullToast': '已从云端更新数据',
   'auth.syncPushToast': '你的数据已上传到云端',
   'auth.syncErrorToast': '暂时无法同步，请重试',
+  'auth.syncOffline': '没有网络连接 — 将自动重试',
+  'auth.syncSessionExpired': '登录已过期 — 请重新使用 Google 登录',
+  'auth.syncFailedShort': '同步失败',
+  'auth.restoreResult': '已从云端恢复 {accounts} 个账户和 {transactions} 笔记录',
+  'auth.restoreEmptyCloud': '云端暂无副本 — 首次记录后此设备将上传数据',
   'auth.freshToast': '已在此设备上创建新账本',
 
   // Login modal

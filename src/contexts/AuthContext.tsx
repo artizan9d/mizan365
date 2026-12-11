@@ -7,7 +7,7 @@ import React, {
   ReactNode,
 } from 'react';
 import { toast } from 'sonner';
-import { authApi, handleGoogleCredential } from '../lib/auth';
+import { authApi, handleGoogleCredential, refreshSession as refreshGoogleSession } from '../lib/auth';
 import { isPlatformOwnerEmail } from '../lib/platform';
 import { useI18n } from '../i18n';
 
@@ -28,6 +28,8 @@ interface AuthContextType {
   completeGoogleLogin: (credential: string) => void;
   logout: () => Promise<void>;
   refetch: () => Promise<void>;
+  /** Re-validates (or silently renews) the Google session; false when it cannot. */
+  refreshSession: () => Promise<boolean>;
   isAdmin: boolean;
 }
 
@@ -91,6 +93,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   }, []);
 
+  const refreshSession = useCallback(async () => {
+    const refreshed = await refreshGoogleSession();
+    if (!refreshed) return false;
+    setUser(refreshed);
+    setError(null);
+    return true;
+  }, []);
+
   useEffect(() => {
     void checkAuthStatus();
   }, [checkAuthStatus]);
@@ -102,6 +112,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     completeGoogleLogin,
     logout,
     refetch: checkAuthStatus,
+    refreshSession,
     isAdmin: user?.role === 'admin' || isPlatformOwnerEmail(user?.email),
   };
 

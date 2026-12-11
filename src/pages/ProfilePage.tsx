@@ -25,8 +25,7 @@ import { useLocalAccount } from '@/state/LocalAccountContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLedger } from '@/state/LedgerContext';
 import { useI18n } from '@/i18n';
-import { toSnapshot } from '@/lib/storage';
-import { fetchRemoteLedger, pushRemoteLedger } from '@/lib/sync';
+import { pullFromCloudNow } from '@/lib/sync';
 import { cn } from '@/lib/utils';
 
 /**
@@ -38,7 +37,7 @@ export default function ProfilePage() {
   const { t, formatDate } = useI18n();
   const { account, signedIn, signOut } = useLocalAccount();
   const { user, logout } = useAuth();
-  const { data, applyRemote } = useLedger();
+  const { data } = useLedger();
 
   const [revealed, setRevealed] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -54,16 +53,7 @@ export default function ProfilePage() {
   const syncNow = async () => {
     setSyncing(true);
     try {
-      const remote = await fetchRemoteLedger();
-      if (remote) {
-        applyRemote(remote);
-        toast.success(t('account.toastSynced'));
-      } else {
-        await pushRemoteLedger(toSnapshot(data));
-        toast.success(t('account.toastUploaded'));
-      }
-    } catch {
-      toast.error(t('account.syncError'));
+      await pullFromCloudNow();
     } finally {
       setSyncing(false);
     }
