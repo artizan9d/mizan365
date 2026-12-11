@@ -136,7 +136,13 @@ export function AmountInput({
           )}
         />
         {suffix && (
-          <span className="shrink-0 text-sm font-medium text-muted-foreground">{suffix}</span>
+          <span
+            dir="ltr"
+            style={{ unicodeBidi: 'isolate' }}
+            className="shrink-0 text-sm font-medium text-muted-foreground"
+          >
+            {suffix}
+          </span>
         )}
       </div>
 

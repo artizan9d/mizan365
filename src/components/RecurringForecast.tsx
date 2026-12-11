@@ -126,7 +126,11 @@ export function RecurringForecast({ months, currency, categoryById }: Props) {
                     <span className="num text-[11px] text-muted-foreground">
                       {formatDate(new Date(`${date}T12:00:00`), { day: 'numeric', month: 'short' })}
                     </span>
-                    <span className={cn('num text-[12.5px] font-semibold', TONE[rule.type])}>
+                    <span
+                      dir="ltr"
+                      style={{ unicodeBidi: 'isolate' }}
+                      className={cn('num text-[12.5px] font-semibold', TONE[rule.type])}
+                    >
                       {rule.type === 'income' ? '+' : '−'}
                       {formatCurrency(rule.amount, currency)}
                     </span>

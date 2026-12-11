@@ -8,7 +8,7 @@ import {
   type CurrencyCode,
   type Transaction,
 } from './ledger';
-import { formatCurrencyText, getActiveLang, translate } from '@/i18n';
+import { formatCurrencyText, getActiveLang, isolateLtr, translate } from '@/i18n';
 import { dirFor } from '@/i18n/locales';
 
 const SIZE = 1080;
@@ -527,10 +527,12 @@ export function moneyText(
 ): string {
   const absolute = Math.abs(amount);
   const hasFraction = absolute % 1 !== 0;
+  // formatCurrencyText already isolates the amount; strip those markers and
+  // isolate the sign together with the number so canvas text keeps "−R$ 9,543".
   const text = formatCurrencyText(absolute, currency, {
     minimumFractionDigits: hasFraction ? 2 : 0,
     maximumFractionDigits: hasFraction ? 2 : 0,
-  });
+  }).replace(/[\u2066\u2069]/g, '');
   const marker = options?.sign ? (amount < 0 ? '−' : '+') : amount < 0 ? '−' : '';
-  return `${marker}${text}`;
+  return isolateLtr(`${marker}${text}`);
 }

@@ -45,11 +45,13 @@ export function BalancePanel({
             {t('common.balanceOfMonth', { month: monthName })}
           </p>
           <p className="num mt-1 text-[38px] font-semibold leading-tight md:text-[44px]">
-            {isPositive ? '' : '−'}
-            {formatNumber(summary.balance)}
-            <span className="ms-2 text-[18px] font-medium text-primary-foreground/70 md:text-xl">
-              {symbol}
-            </span>
+            <bdi dir="ltr" style={{ unicodeBidi: 'isolate' }}>
+              {isPositive ? '' : '−'}
+              {formatNumber(summary.balance)}
+              <span className="ms-2 text-[18px] font-medium text-primary-foreground/70 md:text-xl">
+                {symbol}
+              </span>
+            </bdi>
           </p>
         </div>
         <div className="flex flex-col items-end gap-2">
@@ -141,8 +143,10 @@ function Metric({
         {label}
       </div>
       <p className="num mt-1 text-[17px] font-semibold">
-        {value}
-        <span className="ms-1 text-[12px] font-normal text-primary-foreground/60">{symbol}</span>
+        <bdi dir="ltr" style={{ unicodeBidi: 'isolate' }}>
+          {value}
+          <span className="ms-1 text-[12px] font-normal text-primary-foreground/60">{symbol}</span>
+        </bdi>
       </p>
     </div>
   );

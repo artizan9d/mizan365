@@ -284,7 +284,11 @@ export default function AccountsPage() {
                       {transfer.note ? ` · ${transfer.note}` : ''}
                     </p>
                   </div>
-                  <span className="num text-[13px] font-semibold text-foreground">
+                  <span
+                    dir="ltr"
+                    style={{ unicodeBidi: 'isolate' }}
+                    className="num text-[13px] font-semibold text-foreground"
+                  >
                     {formatCurrency(transfer.amount, currency)}
                   </span>
                   <button
@@ -318,7 +322,11 @@ export default function AccountsPage() {
                       ({formatNumber(list.length)})
                     </span>
                   </span>
-                  <span className="num text-[13px] font-semibold text-foreground">
+                  <span
+                    dir="ltr"
+                    style={{ unicodeBidi: 'isolate' }}
+                    className="num text-[13px] font-semibold text-foreground"
+                  >
                     {formatCurrency(subtotal, currency)}
                   </span>
                 </li>

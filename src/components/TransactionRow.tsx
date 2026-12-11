@@ -75,6 +75,8 @@ export function TransactionRow({
       </div>
 
       <p
+        dir="ltr"
+        style={{ unicodeBidi: 'isolate' }}
         className={cn(
           'num shrink-0 text-[15px] font-semibold',
           isIncome ? 'text-[hsl(var(--income))]' : 'text-foreground',

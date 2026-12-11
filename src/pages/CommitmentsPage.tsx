@@ -336,6 +336,8 @@ export default function CommitmentsPage() {
                       {linkedTransaction.note ? ` · ${linkedTransaction.note}` : ''}
                     </span>
                     <span
+                      dir="ltr"
+                      style={{ unicodeBidi: 'isolate' }}
                       className={cn(
                         'num shrink-0 font-semibold',
                         linkedTransaction.type === 'income'

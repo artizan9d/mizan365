@@ -114,10 +114,12 @@ export function DailyAverage({
       <div className="rounded-2xl border border-border bg-card p-4">
         <p className="text-[12px] text-muted-foreground">{t('common.dailyAvgExpense')}</p>
         <p className="num mt-1.5 text-[19px] font-semibold text-foreground">
-          {formatNumber(average)}
-          <span className="ms-1 text-[11px] font-normal text-muted-foreground">
-            {CURRENCIES[currency].symbol}
-          </span>
+          <bdi dir="ltr" style={{ unicodeBidi: 'isolate' }}>
+            {formatNumber(average)}
+            <span className="ms-1 text-[11px] font-normal text-muted-foreground">
+              {CURRENCIES[currency].symbol}
+            </span>
+          </bdi>
         </p>
       </div>
       <div className="rounded-2xl border border-border bg-card p-4">

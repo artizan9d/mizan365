@@ -8,7 +8,7 @@ import {
   YAxis,
 } from 'recharts';
 import { CURRENCIES, type CurrencyCode } from '@/lib/ledger';
-import { useI18n } from '@/i18n';
+import { isolateLtr, useI18n } from '@/i18n';
 import type { MonthPoint } from '@/lib/calc';
 
 interface Props {
@@ -71,7 +71,7 @@ export function MonthlyChart({ series, currency }: Props) {
                   fontFamily: 'IBM Plex Sans Arabic, sans-serif',
                 }}
                 formatter={(value: number, name: string) => [
-                  `${formatNumber(value)} ${symbol}`,
+                  isolateLtr(`${formatNumber(value)} ${symbol}`),
                   name === 'income' ? t('common.income') : t('common.expense'),
                 ]}
                 cursor={{ fill: 'hsl(var(--secondary))', opacity: 0.6 }}

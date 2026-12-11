@@ -1,4 +1,4 @@
-import { getActiveLang, translate, type MessageKey } from '@/i18n';
+import { getActiveLang, isolateLtr, translate, type MessageKey } from '@/i18n';
 
 export type TxType = 'income' | 'expense';
 export type PaymentMethod = 'cash' | 'card' | 'wallet';
@@ -395,7 +395,7 @@ export function formatMoney(
   const { sign = false, decimals = false } = options;
   const body = formatNumber(value, decimals);
   const marker = sign ? (value < 0 ? '−' : '+') : value < 0 ? '−' : '';
-  return `${marker}${body} ${CURRENCIES[currency].symbol}`;
+  return isolateLtr(`${marker}${body} ${CURRENCIES[currency].symbol}`);
 }
 
 export function createId(prefix: string): string {

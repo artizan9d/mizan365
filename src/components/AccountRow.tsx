@@ -144,8 +144,10 @@ export function TotalBalanceCard({
             {t('common.totalInAllAccounts')}
           </p>
           <p className="num mt-1 text-[34px] font-semibold leading-tight md:text-[38px]">
-            {total < 0 ? '−' : ''}
-            {formatCurrency(Math.abs(total), currency)}
+            <bdi dir="ltr" style={{ unicodeBidi: 'isolate' }}>
+              {total < 0 ? '−' : ''}
+              {formatCurrency(Math.abs(total), currency)}
+            </bdi>
           </p>
         </div>
         <div className="text-end">
@@ -203,7 +205,11 @@ export function AccountPill({
     <div className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2">
       <Icon className="h-4 w-4" strokeWidth={1.8} style={{ color: account.color }} />
       <span className="flex-1 truncate text-[12.5px] text-foreground">{getAccountDisplayName(account)}</span>
-      <span className="num text-[12px] font-semibold text-muted-foreground">
+      <span
+        dir="ltr"
+        style={{ unicodeBidi: 'isolate' }}
+        className="num text-[12px] font-semibold text-muted-foreground"
+      >
         {formatCurrency(balance, currency)}
       </span>
       <span className="sr-only">{CURRENCIES[currency].label}</span>

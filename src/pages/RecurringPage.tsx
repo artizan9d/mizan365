@@ -240,6 +240,8 @@ export default function RecurringPage() {
 
                   <div className="flex shrink-0 flex-col items-end gap-1">
                     <span
+                      dir="ltr"
+                      style={{ unicodeBidi: 'isolate' }}
                       className={cn(
                         'num text-[14px] font-semibold',
                         rule.type === 'income' ? 'text-[hsl(var(--income))]' : 'text-foreground',

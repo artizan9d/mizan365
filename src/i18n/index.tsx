@@ -48,6 +48,19 @@ const MESSAGES: Record<Lang, Dict> = {
 
 export type TranslateParams = Record<string, string | number>;
 
+/** Unicode LEFT-TO-RIGHT ISOLATE and POP DIRECTIONAL ISOLATE. */
+const LRI = '\u2066';
+const PDI = '\u2069';
+
+/**
+ * Wraps LTR-formatted text (amounts and currency symbols) in Unicode isolates,
+ * so bidi reordering inside RTL paragraphs never flips "R$" into "$R" or
+ * splits the symbol away from its number.
+ */
+export function isolateLtr(text: string): string {
+  return `${LRI}${text}${PDI}`;
+}
+
 interface I18nValue {
   lang: Lang;
   dir: Dir;
@@ -139,12 +152,16 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const formatCurrency = useCallback(
     (value: number, currency = 'SAR') => {
       try {
-        return new Intl.NumberFormat(lang, { style: 'currency', currency }).format(value);
+        return isolateLtr(
+          new Intl.NumberFormat(lang, { style: 'currency', currency }).format(value),
+        );
       } catch {
         try {
-          return new Intl.NumberFormat(lang, { maximumFractionDigits: 2 }).format(value);
+          return isolateLtr(
+            new Intl.NumberFormat(lang, { maximumFractionDigits: 2 }).format(value),
+          );
         } catch {
-          return String(value);
+          return isolateLtr(String(value));
         }
       }
     },
@@ -207,16 +224,20 @@ export function formatCurrencyText(
   options?: Intl.NumberFormatOptions,
 ): string {
   try {
-    return new Intl.NumberFormat(activeLang, {
-      style: 'currency',
-      currency,
-      ...options,
-    }).format(value);
+    return isolateLtr(
+      new Intl.NumberFormat(activeLang, {
+        style: 'currency',
+        currency,
+        ...options,
+      }).format(value),
+    );
   } catch {
     try {
-      return new Intl.NumberFormat(activeLang, { maximumFractionDigits: 2 }).format(value);
+      return isolateLtr(
+        new Intl.NumberFormat(activeLang, { maximumFractionDigits: 2 }).format(value),
+      );
     } catch {
-      return String(value);
+      return isolateLtr(String(value));
     }
   }
 }

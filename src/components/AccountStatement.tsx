@@ -375,6 +375,8 @@ export function AccountStatement({
                         </p>
                       </div>
                       <span
+                        dir="ltr"
+                        style={{ unicodeBidi: 'isolate' }}
                         className={cn(
                           'num shrink-0 text-[13px] font-semibold',
                           entry.amount > 0 ? 'text-[hsl(var(--income))]' : 'text-foreground',

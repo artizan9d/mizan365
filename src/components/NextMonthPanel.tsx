@@ -87,6 +87,8 @@ export function NextMonthPanel({
                   {formatDate(new Date(`${date}T12:00:00`), { day: 'numeric', month: 'short' })}
                 </span>
                 <span
+                  dir="ltr"
+                  style={{ unicodeBidi: 'isolate' }}
                   className={cn(
                     'num text-[12.5px] font-semibold',
                     rule.type === 'income' ? 'text-[hsl(var(--income))]' : 'text-foreground',
