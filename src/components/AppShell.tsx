@@ -104,23 +104,23 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <ComposeContext.Provider value={compose}>
       <SyncBridge />
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen w-full max-w-full overflow-x-clip bg-background">
         <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur-[2px]">
-          <div className="mx-auto flex h-16 max-w-[1180px] items-center gap-3 px-5 md:px-8">
+          <div className="mx-auto flex h-16 w-full min-w-0 max-w-[1180px] items-center gap-3 px-5 md:px-8">
             <button
               type="button"
               onClick={() => navigate('/')}
-              className="flex shrink-0 items-center gap-2.5 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              className="flex min-w-0 shrink items-center gap-2.5 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               aria-label={t('header.homeAria', { app: data.settings.appName })}
             >
-              <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary text-primary-foreground">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground">
                 <Scale className="h-5 w-5" strokeWidth={1.8} />
               </span>
-              <span className="text-start leading-tight">
-                <span className="block text-[17px] font-semibold text-foreground">
+              <span className="min-w-0 text-start leading-tight">
+                <span className="block truncate text-[17px] font-semibold text-foreground">
                   {data.settings.appName}
                 </span>
-                <span className="hidden text-[11px] text-muted-foreground sm:block">
+                <span className="hidden truncate text-[11px] text-muted-foreground sm:block">
                   {t('header.tagline')}
                 </span>
               </span>
@@ -147,7 +147,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               ))}
             </nav>
 
-            <div className="mr-auto flex items-center gap-2 lg:mr-0">
+            <div className="mr-auto flex min-w-0 items-center gap-2 lg:mr-0">
               <LanguageSwitcher compact className="hidden w-[132px] md:flex" />
               <NavLink
                 to="/settings"
@@ -166,7 +166,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </div>
               <Button
                 onClick={() => compose.openNew('expense')}
-                className="h-10 gap-1.5 rounded-xl px-3 text-[13px] font-semibold"
+                className="h-10 shrink-0 gap-1.5 rounded-xl px-3 text-[13px] font-semibold whitespace-nowrap"
               >
                 <Plus className="h-4 w-4" strokeWidth={2.2} />
                 <span className="hidden sm:inline">{t('header.addMovement')}</span>
@@ -180,7 +180,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main className="mx-auto max-w-[1180px] px-5 pb-32 pt-6 md:px-8 md:pb-14">
+        <main className="mx-auto w-full min-w-0 max-w-[1180px] px-5 pb-32 pt-6 md:px-8 md:pb-14">
           {children}
           <SiteFooter />
         </main>

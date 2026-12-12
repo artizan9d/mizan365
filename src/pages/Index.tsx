@@ -195,9 +195,9 @@ export default function DashboardPage() {
   if (!ready || waitingForCloud) return <DashboardSkeleton />;
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+    <div className="w-full min-w-0 max-w-full space-y-5">
+      <div className="flex w-full min-w-0 max-w-full flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
           <h1 className="text-[22px] font-semibold leading-tight text-foreground md:text-[26px]">
             {ownerName ? t('dashboard.greeting', { name: ownerName }) : t('dashboard.title')}
           </h1>
@@ -206,22 +206,22 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-1 rounded-xl border border-border bg-card p-1">
+        <div className="flex max-w-full shrink-0 items-center gap-1 rounded-xl border border-border bg-card p-1">
           <button
             type="button"
             onClick={() => setMonth((prev) => shiftMonth(prev, -1))}
-            className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             aria-label={t('dashboard.prevMonthAria')}
           >
             <ChevronRight className="h-4 w-4" strokeWidth={2} />
           </button>
-          <span className="min-w-[104px] text-center text-[13px] font-semibold text-foreground">
+          <span className="min-w-[104px] max-w-full truncate text-center text-[13px] font-semibold text-foreground">
             {monthName(month)}
           </span>
           <button
             type="button"
             onClick={() => setMonth((prev) => shiftMonth(prev, 1))}
-            className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             aria-label={t('dashboard.nextMonthAria')}
           >
             <ChevronLeft className="h-4 w-4" strokeWidth={2} />
@@ -244,7 +244,7 @@ export default function DashboardPage() {
 
           <AdSlotBanner placement="home_summary" />
 
-          <div className="grid gap-3 lg:grid-cols-2">
+          <div className="grid w-full min-w-0 max-w-full gap-3 lg:grid-cols-2">
             <NextMonthPanel
               title={
                 isCurrentMonth
@@ -272,7 +272,7 @@ export default function DashboardPage() {
             />
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid w-full min-w-0 max-w-full gap-3 sm:grid-cols-3">
             <QuickStat
               to="/accounts"
               icon={<Landmark className="h-4 w-4" strokeWidth={1.9} />}
