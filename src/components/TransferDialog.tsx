@@ -156,7 +156,6 @@ export function TransferDialog({ open, onOpenChange, onSubmit, defaultFromAccoun
                 id="trf-date"
                 type="date"
                 value={date}
-                max={todayIso()}
                 onChange={(event) => setDate(event.target.value || todayIso())}
                 className="num h-11 rounded-xl"
               />

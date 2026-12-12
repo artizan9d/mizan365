@@ -203,7 +203,6 @@ export function isEmptyLedger(data: LedgerLike): boolean {
 
   const categories = data.categories ?? [];
   if (categories.some((category) => !DEFAULT_CATEGORY_IDS.has(category.id))) return false;
-  if (categories.some((category) => Number(category.budget || 0) > 0)) return false;
 
   return (data.settings?.ownerName ?? '').trim().length === 0;
 }

@@ -33,8 +33,27 @@ export function sumByType(transactions: Transaction[], type: Transaction['type']
   return transactions.reduce((total, tx) => (tx.type === type ? total + tx.amount : total), 0);
 }
 
-export function monthSummary(transactions: Transaction[], key: string): MonthSummary {
-  const rows = transactionsOfMonth(transactions, key);
+/** Ids of accounts the user excluded from totals (hidden accounts). */
+export function excludedAccountIds(accounts: Account[]): Set<string> {
+  return new Set(
+    accounts.filter((account) => account.includeInTotal === false).map((account) => account.id),
+  );
+}
+
+/**
+ * Monthly totals. When `accounts` is given, movements booked on accounts
+ * excluded from the total are left out of income/expense/balance — they stay
+ * visible in the account page and statement, but never inflate the month panel.
+ */
+export function monthSummary(
+  transactions: Transaction[],
+  key: string,
+  accounts?: Account[],
+): MonthSummary {
+  const excluded = accounts ? excludedAccountIds(accounts) : null;
+  const rows = transactionsOfMonth(transactions, key).filter(
+    (tx) => !excluded?.has(resolveAccountId(tx.accountId, accounts ?? [])),
+  );
   const income = sumByType(rows, 'income');
   const expense = sumByType(rows, 'expense');
   return {
@@ -60,9 +79,13 @@ export interface MonthPoint extends MonthSummary {
   label: string;
 }
 
-export function monthlySeries(transactions: Transaction[], keys: string[]): MonthPoint[] {
+export function monthlySeries(
+  transactions: Transaction[],
+  keys: string[],
+  accounts?: Account[],
+): MonthPoint[] {
   return keys.map((key) => {
-    const summary = monthSummary(transactions, key);
+    const summary = monthSummary(transactions, key, accounts);
     const [, month] = key.split('-').map(Number);
     return { ...summary, label: `${month}` };
   });

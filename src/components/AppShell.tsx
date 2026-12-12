@@ -25,8 +25,10 @@ import { SiteFooter } from '@/components/SiteFooter';
 import type { Transaction, TxType } from '@/lib/ledger';
 
 interface ComposeApi {
-  openNew: (type?: TxType, accountId?: string | null) => void;
+  openNew: (type?: TxType, accountId?: string | null, date?: string | null) => void;
   openEdit: (tx: Transaction) => void;
+  /** Defaults the next new movement to a given month (dashboard month bar). */
+  setDefaultDate: (date: string | null) => void;
 }
 
 const ComposeContext = createContext<ComposeApi | null>(null);
@@ -55,6 +57,7 @@ interface DialogState {
   transaction: Transaction | null;
   type: TxType;
   accountId: string | null;
+  date: string | null;
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -67,6 +70,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     transaction: null,
     type: 'expense',
     accountId: null,
+    date: null,
   });
 
   // When the user is inside an account's page, new movements default to it.
@@ -75,11 +79,24 @@ export function AppShell({ children }: { children: ReactNode }) {
   const routeAccountRef = useRef(routeAccountId);
   routeAccountRef.current = routeAccountId;
 
+  // Month currently being viewed on the dashboard, used as the default date.
+  const defaultDateRef = useRef<string | null>(null);
+
   const compose = useMemo<ComposeApi>(
     () => ({
-      openNew: (type = 'expense', accountId) =>
-        setDialog({ open: true, transaction: null, type, accountId: accountId ?? routeAccountRef.current }),
-      openEdit: (tx) => setDialog({ open: true, transaction: tx, type: tx.type, accountId: null }),
+      openNew: (type = 'expense', accountId, date) =>
+        setDialog({
+          open: true,
+          transaction: null,
+          type,
+          accountId: accountId ?? routeAccountRef.current,
+          date: date !== undefined ? date : defaultDateRef.current,
+        }),
+      openEdit: (tx) =>
+        setDialog({ open: true, transaction: tx, type: tx.type, accountId: null, date: null }),
+      setDefaultDate: (date) => {
+        defaultDateRef.current = date;
+      },
     }),
     [],
   );
@@ -222,6 +239,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           transaction={dialog.transaction}
           defaultType={dialog.type}
           defaultAccountId={dialog.accountId}
+          defaultDate={dialog.date}
           onOpenChange={(open) => setDialog((prev) => ({ ...prev, open }))}
         />
 

@@ -37,7 +37,6 @@ export default function TransactionsPage() {
   const [pendingShare, setPendingShare] = useState<Transaction | null>(null);
   const [copyOpen, setCopyOpen] = useState(false);
 
-  const currentKey = monthKeyOf(todayIso());
   const currency = data.settings.currency;
   const categoryById = useMemo(
     () => new Map(data.categories.map((category) => [category.id, category])),
@@ -134,8 +133,7 @@ export default function TransactionsPage() {
             <button
               type="button"
               onClick={() => setMonth((prev) => shiftMonth(prev, 1))}
-              disabled={month >= currentKey}
-              className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-ring"
+              className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
               aria-label={t('transactions.nextMonthAria')}
             >
               <ChevronLeft className="h-4 w-4" strokeWidth={2} />

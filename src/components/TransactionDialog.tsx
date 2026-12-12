@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { matchPath, useLocation } from 'react-router-dom';
-import { format } from 'date-fns';
 import { CalendarDays, Check, Info, Landmark, Plus, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -38,6 +37,8 @@ interface Props {
   defaultType: TxType;
   /** Account preselected for a new movement (ignored when editing). */
   defaultAccountId?: string | null;
+  /** Date preselected for a new movement (e.g. the month being viewed). */
+  defaultDate?: string | null;
   onOpenChange: (open: boolean) => void;
 }
 
@@ -46,6 +47,7 @@ export function TransactionDialog({
   transaction,
   defaultType,
   defaultAccountId,
+  defaultDate,
   onOpenChange,
 }: Props) {
   const { t, formatCurrency } = useI18n();
@@ -84,7 +86,7 @@ export function TransactionDialog({
       setType(defaultType);
       setAmount('');
       setNote('');
-      setDate(todayIso());
+      setDate(defaultDate || todayIso());
       // Prefer the account opened on screen, then any explicit default, then the first.
       const preferred = defaultAccountId ?? routeAccountId;
       setAccountId(
@@ -96,7 +98,7 @@ export function TransactionDialog({
       setCategoryId(first?.id ?? '');
     }
     setError('');
-  }, [open, transaction, defaultType, defaultAccountId, routeAccountId, data.categories, data.accounts]);
+  }, [open, transaction, defaultType, defaultAccountId, defaultDate, routeAccountId, data.categories, data.accounts]);
 
   useEffect(() => {
     if (!open) return;
@@ -308,7 +310,6 @@ export function TransactionDialog({
                 id="tx-date"
                 type="date"
                 value={date}
-                max={format(new Date(), 'yyyy-MM-dd')}
                 onChange={(event) => setDate(event.target.value || todayIso())}
                 className="num h-11 rounded-xl bg-card pe-10"
               />

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ChevronLeft,
@@ -69,18 +69,28 @@ export default function DashboardPage() {
 
   const currency = data.settings.currency;
   const currentKey = monthKeyOf(todayIso());
-  const summary = useMemo(() => monthSummary(data.transactions, month), [data.transactions, month]);
+
+  // Movements added while browsing another month default to that month's date,
+  // so future (or past) invoices are recorded where the user is looking.
+  useEffect(() => {
+    compose.setDefaultDate(month === currentKey ? null : `${month}-01`);
+  }, [compose, month, currentKey]);
+  useEffect(() => () => compose.setDefaultDate(null), [compose]);
+  const summary = useMemo(
+    () => monthSummary(data.transactions, month, data.accounts),
+    [data.accounts, data.transactions, month],
+  );
   const previous = useMemo(
-    () => monthSummary(data.transactions, shiftMonth(month, -1)),
-    [data.transactions, month],
+    () => monthSummary(data.transactions, shiftMonth(month, -1), data.accounts),
+    [data.accounts, data.transactions, month],
   );
   const expenseByCategory = useMemo(
     () => categoryTotals(data.transactions, data.categories, month, 'expense'),
     [data.categories, data.transactions, month],
   );
   const series = useMemo(
-    () => monthlySeries(data.transactions, lastMonthKeys(6, month)),
-    [data.transactions, month],
+    () => monthlySeries(data.transactions, lastMonthKeys(6, month), data.accounts),
+    [data.accounts, data.transactions, month],
   );
   const insight = useMemo(
     () =>
@@ -188,8 +198,7 @@ export default function DashboardPage() {
           <button
             type="button"
             onClick={() => setMonth((prev) => shiftMonth(prev, 1))}
-            disabled={month >= shiftMonth(currentKey, 6)}
-            className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-ring"
+            className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             aria-label={t('dashboard.nextMonthAria')}
           >
             <ChevronLeft className="h-4 w-4" strokeWidth={2} />
