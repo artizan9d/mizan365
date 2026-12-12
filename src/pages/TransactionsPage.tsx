@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Copy, Plus, Repeat, Search, SlidersHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -12,7 +12,7 @@ import { ShareImageDialog } from '@/components/ShareImageDialog';
 import { CopyExpensesDialog } from '@/components/CopyExpensesDialog';
 import { AdSlotBanner } from '@/components/AdSlotBanner';
 import { transactionShareOptions } from '@/lib/shareImage';
-import { groupByDate, monthSummary, transactionsOfMonth } from '@/lib/calc';
+import { excludedAccountIds, groupByDate, monthSummary, resolveAccountId, transactionsOfMonth } from '@/lib/calc';
 import { useI18n } from '@/i18n';
 import {
   getCategoryDisplayName,
@@ -47,7 +47,16 @@ export default function TransactionsPage() {
     [data.accounts],
   );
 
-  const summary = useMemo(() => monthSummary(data.transactions, month), [data.transactions, month]);
+  // Same totals as the month panel: hidden accounts are excluded.
+  const summary = useMemo(
+    () => monthSummary(data.transactions, month, data.accounts),
+    [data.accounts, data.transactions, month],
+  );
+  const excludedIds = useMemo(() => excludedAccountIds(data.accounts), [data.accounts]);
+  const isHiddenAccountTx = useCallback(
+    (tx: Transaction) => excludedIds.has(resolveAccountId(tx.accountId, data.accounts)),
+    [data.accounts, excludedIds],
+  );
 
   const rows = useMemo(() => {
     const term = query.trim();
@@ -65,10 +74,14 @@ export default function TransactionsPage() {
   const groups = useMemo(() => groupByDate(rows), [rows]);
   const filteredTotals = useMemo(
     () => ({
-      income: rows.filter((tx) => tx.type === 'income').reduce((sum, tx) => sum + tx.amount, 0),
-      expense: rows.filter((tx) => tx.type === 'expense').reduce((sum, tx) => sum + tx.amount, 0),
+      income: rows
+        .filter((tx) => tx.type === 'income' && !isHiddenAccountTx(tx))
+        .reduce((sum, tx) => sum + tx.amount, 0),
+      expense: rows
+        .filter((tx) => tx.type === 'expense' && !isHiddenAccountTx(tx))
+        .reduce((sum, tx) => sum + tx.amount, 0),
     }),
-    [rows],
+    [isHiddenAccountTx, rows],
   );
 
   // Localized month name from a YYYY-MM key.
@@ -228,7 +241,10 @@ export default function TransactionsPage() {
                   <p className="num text-[11px] text-muted-foreground">
                     {formatCurrency(
                       group.items.reduce(
-                        (sum, tx) => sum + (tx.type === 'income' ? tx.amount : -tx.amount),
+                        (sum, tx) =>
+                          isHiddenAccountTx(tx)
+                            ? sum
+                            : sum + (tx.type === 'income' ? tx.amount : -tx.amount),
                         0,
                       ),
                       currency,
@@ -335,18 +351,34 @@ function SummaryTile({
     <div
       className={cn(
         'rounded-2xl border p-4',
-        highlight ? 'border-transparent bg-primary text-primary-foreground' : 'border-border bg-card',
+        highlight
+          ? 'relative overflow-hidden border-emerald-300/25 bg-[linear-gradient(135deg,#07261d_0%,#0f3d2f_52%,#051c15_100%)] text-primary-foreground shadow-[0_20px_50px_-12px_rgba(4,28,21,0.65)]'
+          : 'border-border bg-card',
       )}
     >
-      <p
-        className={cn(
-          'text-[12px]',
-          highlight ? 'text-primary-foreground/70' : 'text-muted-foreground',
-        )}
-      >
-        {label}
-      </p>
-      <p className="num mt-1.5 text-[19px] font-semibold">{value}</p>
+      {highlight && (
+        <>
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(110%_80%_at_12%_-10%,rgba(255,255,255,0.2),transparent_58%),linear-gradient(115deg,rgba(255,255,255,0.14)_0%,rgba(255,255,255,0.03)_30%,transparent_48%)]"
+          />
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-white/50 to-transparent"
+          />
+        </>
+      )}
+      <div className="relative">
+        <p
+          className={cn(
+            'text-[12px]',
+            highlight ? 'text-primary-foreground/75' : 'text-muted-foreground',
+          )}
+        >
+          {label}
+        </p>
+        <p className="num mt-1.5 text-[19px] font-semibold">{value}</p>
+      </div>
     </div>
   );
 }

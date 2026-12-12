@@ -44,8 +44,12 @@ export default function BudgetsPage() {
   const currentKey = monthKeyOf(todayIso());
 
   const totals = useMemo(
-    () => categoryTotals(data.transactions, data.categories, month, 'expense'),
-    [data.categories, data.transactions, month],
+    () => categoryTotals(data.transactions, data.categories, month, 'expense', data.accounts),
+    [data.accounts, data.categories, data.transactions, month],
+  );
+  const incomeTotals = useMemo(
+    () => categoryTotals(data.transactions, data.categories, month, 'income', data.accounts),
+    [data.accounts, data.categories, data.transactions, month],
   );
 
   const totalBudget = useMemo(
@@ -256,7 +260,7 @@ export default function BudgetsPage() {
           </h2>
         </div>
         <div className="mt-3 space-y-2">
-          {categoryTotals(data.transactions, data.categories, month, 'income')
+          {incomeTotals
             .filter((item) => item.total > 0)
             .map((item) => {
               const Icon = categoryIcon(item.category.icon);
@@ -270,9 +274,7 @@ export default function BudgetsPage() {
                 </div>
               );
             })}
-          {categoryTotals(data.transactions, data.categories, month, 'income').every(
-            (item) => item.total === 0,
-          ) && (
+          {incomeTotals.every((item) => item.total === 0) && (
             <p className="py-3 text-[13px] text-muted-foreground">{t('budgets.noIncome')}</p>
           )}
         </div>

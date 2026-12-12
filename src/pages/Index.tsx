@@ -85,8 +85,8 @@ export default function DashboardPage() {
     [data.accounts, data.transactions, month],
   );
   const expenseByCategory = useMemo(
-    () => categoryTotals(data.transactions, data.categories, month, 'expense'),
-    [data.categories, data.transactions, month],
+    () => categoryTotals(data.transactions, data.categories, month, 'expense', data.accounts),
+    [data.accounts, data.categories, data.transactions, month],
   );
   const series = useMemo(
     () => monthlySeries(data.transactions, lastMonthKeys(6, month), data.accounts),
@@ -350,8 +350,8 @@ export default function DashboardPage() {
             <div className="space-y-4">
               <CategoryBreakdown items={expenseByCategory} currency={currency} limit={5} />
               <DailyAverage
-                average={averageDailyExpense(data.transactions, month)}
-                noSpend={noSpendDays(data.transactions, month)}
+                average={averageDailyExpense(data.transactions, month, data.accounts)}
+                noSpend={noSpendDays(data.transactions, month, data.accounts)}
                 currency={currency}
               />
             </div>

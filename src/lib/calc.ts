@@ -104,8 +104,12 @@ export function categoryTotals(
   categories: Category[],
   key: string,
   type: 'expense' | 'income' = 'expense',
+  accounts?: Account[],
 ): CategoryTotal[] {
-  const rows = transactionsOfMonth(transactions, key).filter((tx) => tx.type === type);
+  const excluded = accounts ? excludedAccountIds(accounts) : null;
+  const rows = transactionsOfMonth(transactions, key)
+    .filter((tx) => tx.type === type)
+    .filter((tx) => !excluded?.has(resolveAccountId(tx.accountId, accounts ?? [])));
   const total = sumByType(rows, type);
   const map = new Map<string, { total: number; count: number }>();
   rows.forEach((tx) => {
@@ -134,9 +138,12 @@ export function spentByCategory(
   transactions: Transaction[],
   categoryId: string,
   key: string,
+  accounts?: Account[],
 ): number {
+  const excluded = accounts ? excludedAccountIds(accounts) : null;
   return transactionsOfMonth(transactions, key)
     .filter((tx) => tx.type === 'expense' && tx.categoryId === categoryId)
+    .filter((tx) => !excluded?.has(resolveAccountId(tx.accountId, accounts ?? [])))
     .reduce((total, tx) => total + tx.amount, 0);
 }
 
@@ -177,15 +184,26 @@ export function buildInsight(
   return { tone: 'neutral', key: 'ledger.insight.withinBudget' };
 }
 
-export function averageDailyExpense(transactions: Transaction[], key: string): number {
-  const expense = monthSummary(transactions, key).expense;
+export function averageDailyExpense(
+  transactions: Transaction[],
+  key: string,
+  accounts?: Account[],
+): number {
+  const expense = monthSummary(transactions, key, accounts).expense;
   const today = todayIso();
   const dayCount = monthKeyOf(today) === key ? Number(today.slice(8, 10)) : daysInMonth(key);
   return dayCount > 0 ? expense / dayCount : 0;
 }
 
-export function noSpendDays(transactions: Transaction[], key: string): number {
-  const rows = transactionsOfMonth(transactions, key).filter((tx) => tx.type === 'expense');
+export function noSpendDays(
+  transactions: Transaction[],
+  key: string,
+  accounts?: Account[],
+): number {
+  const excluded = accounts ? excludedAccountIds(accounts) : null;
+  const rows = transactionsOfMonth(transactions, key)
+    .filter((tx) => tx.type === 'expense')
+    .filter((tx) => !excluded?.has(resolveAccountId(tx.accountId, accounts ?? [])));
   const days = new Set(rows.map((tx) => tx.date));
   const today = todayIso();
   const total = monthKeyOf(today) === key ? Number(today.slice(8, 10)) : daysInMonth(key);

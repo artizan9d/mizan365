@@ -115,6 +115,7 @@ export function TransactionDialog({
       data.transactions.filter((tx) => tx.id !== transaction?.id),
       categoryId,
       key,
+      data.accounts,
     );
     const nextTotal = already + resolveAmount(amount);
     const remaining = category.budget - nextTotal;
@@ -134,7 +135,7 @@ export function TransactionDialog({
         category: getCategoryDisplayName(category),
       }),
     };
-  }, [amount, categoryId, currency, data.categories, data.transactions, date, transaction, type, t, formatCurrency]);
+  }, [amount, categoryId, currency, data.accounts, data.categories, data.transactions, date, transaction, type, t, formatCurrency]);
 
   const submit = () => {
     const parsed = resolveAmount(amount);

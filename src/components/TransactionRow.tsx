@@ -63,6 +63,11 @@ export function TransactionRow({
             <>
               <span aria-hidden>·</span>
               <span className="truncate">{getAccountDisplayName(account)}</span>
+              {account.includeInTotal === false && (
+                <span className="shrink-0 rounded-full bg-secondary px-1.5 py-px text-[10px] font-medium text-muted-foreground">
+                  {t('accounts.excludedBadge')}
+                </span>
+              )}
             </>
           )}
           {showDate && (

@@ -66,7 +66,10 @@ export default function AccountsPage() {
   }, [searchParams]);
 
   const rows = useMemo(() => accountsOverview(data, month), [data, month]);
-  const summary = useMemo(() => monthSummary(data.transactions, month), [data.transactions, month]);
+  const summary = useMemo(
+    () => monthSummary(data.transactions, month, data.accounts),
+    [data.accounts, data.transactions, month],
+  );
   const total = useMemo(() => totalBalance(data), [data]);
   const excludedCount = useMemo(
     () => data.accounts.filter((account) => account.includeInTotal === false).length,
