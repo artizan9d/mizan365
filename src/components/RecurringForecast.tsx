@@ -100,17 +100,17 @@ export function RecurringForecast({ months, currency, categoryById }: Props) {
             />
           </div>
 
-          {active.hits.length === 0 ? (
+          {active.items.length === 0 ? (
             <p className="mt-3 rounded-xl bg-secondary px-3 py-3 text-[12px] leading-6 text-muted-foreground">
               {t('common.noDuesThisMonth')}
             </p>
           ) : (
             <ul className="mt-3 space-y-2">
-              {active.hits.map(({ rule, date }) => {
-                const category = categoryById.get(rule.categoryId);
+              {active.items.map((item) => {
+                const category = item.categoryId ? categoryById.get(item.categoryId) : undefined;
                 const Icon = categoryIcon(category?.icon ?? 'dots');
                 return (
-                  <li key={`${rule.id}_${date}`} className="flex items-center gap-2.5">
+                  <li key={item.id} className="flex items-center gap-2.5">
                     <span
                       className="grid h-8 w-8 shrink-0 place-items-center rounded-lg"
                       style={{
@@ -121,18 +121,18 @@ export function RecurringForecast({ months, currency, categoryById }: Props) {
                       <Icon className="h-4 w-4" strokeWidth={1.8} />
                     </span>
                     <span className="min-w-0 flex-1 truncate text-[12.5px] text-foreground">
-                      {rule.note || getCategoryDisplayName(category, 'common.recurringExpense')}
+                      {item.title || getCategoryDisplayName(category, 'common.recurringExpense')}
                     </span>
                     <span className="num text-[11px] text-muted-foreground">
-                      {formatDate(new Date(`${date}T12:00:00`), { day: 'numeric', month: 'short' })}
+                      {formatDate(new Date(`${item.date}T12:00:00`), { day: 'numeric', month: 'short' })}
                     </span>
                     <span
                       dir="ltr"
                       style={{ unicodeBidi: 'isolate' }}
-                      className={cn('num text-[12.5px] font-semibold', TONE[rule.type])}
+                      className={cn('num text-[12.5px] font-semibold', TONE[item.type])}
                     >
-                      {rule.type === 'income' ? '+' : '−'}
-                      {formatCurrency(rule.amount, currency)}
+                      {item.type === 'income' ? '+' : '−'}
+                      {formatCurrency(item.amount, currency)}
                     </span>
                   </li>
                 );

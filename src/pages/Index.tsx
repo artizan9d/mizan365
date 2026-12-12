@@ -37,9 +37,9 @@ import {
   debtSummary,
   lastMonthKeys,
   monthSummary,
+  monthlyDuesForecast,
   monthlySeries,
   noSpendDays,
-  recurringForecast,
   recurringMonthlyCommitment,
   totalBalance,
   transactionsOfMonth,
@@ -130,11 +130,34 @@ export default function DashboardPage() {
   const debts = useMemo(() => debtSummary(data.debts), [data.debts]);
   const recurring = useMemo(() => upcomingRecurring(data.recurring, 14), [data.recurring]);
   const commitment = useMemo(() => recurringMonthlyCommitment(data.recurring), [data.recurring]);
-  const currentForecast = useMemo(() => recurringForecast(data.recurring, 1, month)[0], [data.recurring, month]);
+  const currentForecast = useMemo(
+    () =>
+      monthlyDuesForecast(
+        {
+          recurring: data.recurring,
+          transactions: data.transactions,
+          debts: data.debts,
+          accounts: data.accounts,
+        },
+        1,
+        month,
+      )[0],
+    [data.accounts, data.debts, data.recurring, data.transactions, month],
+  );
   const nextMonthKey = shiftMonth(month, 1);
   const nextForecast = useMemo(
-    () => recurringForecast(data.recurring, 1, nextMonthKey)[0],
-    [data.recurring, nextMonthKey],
+    () =>
+      monthlyDuesForecast(
+        {
+          recurring: data.recurring,
+          transactions: data.transactions,
+          debts: data.debts,
+          accounts: data.accounts,
+        },
+        1,
+        nextMonthKey,
+      )[0],
+    [data.accounts, data.debts, data.recurring, data.transactions, nextMonthKey],
   );
   const isCurrentMonth = month === currentKey;
 

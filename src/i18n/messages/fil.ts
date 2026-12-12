@@ -169,11 +169,11 @@ const fil: Partial<Record<MessageKey, string>> = {
   'dashboard.commitmentsCurrentTitle': 'Mga obligasyon ngayong buwan',
   'dashboard.commitmentsMonthTitle': 'Mga obligasyon sa {month}',
   'dashboard.commitmentsCurrentSubtitle':
-    'Mga takdang petsa mula sa iyong mga paulit-ulit na patakaran sa buwang ipinapakita.',
+    'Lahat ng babayaran sa buwang ipinapakita: paulit-ulit na rule, naka-iskedyul na movement at commitment.',
   'dashboard.viewMonthTransactions': 'Tingnan ang mga transaksyon ng buwan',
   'dashboard.commitmentsNextTitle': 'Mga obligasyon sa susunod na buwan',
   'dashboard.commitmentsNextSubtitle':
-    'Awtomatikong hula mula sa iyong mga paulit-ulit na patakaran bago ito maitala.',
+    'Awtomatikong forecast mula sa paulit-ulit na rule, naka-iskedyul na movement at commitment bago maitala.',
   'dashboard.viewNextMonth': 'Tingnan ang susunod na buwan',
   'dashboard.totalAccounts': 'Kabuuang mga account',
   'dashboard.accountsHint': '{count} account',
@@ -753,7 +753,7 @@ Para sa anumang kahilingang may kinalaman sa privacy, magbukas ng ticket mula sa
   'common.expense': 'Gastos',
   'common.savingsLeft': 'Natitira para iponin',
   'common.expectedExpenseMonth': 'Inaasahang gastos · {month}',
-  'common.noRecurringHits': 'Walang paulit-ulit na due sa {month}. Magdagdag ng paulit-ulit na rule para automatiko itong lumitaw rito.',
+  'common.noRecurringHits': 'Walang due sa {month}. Magdagdag ng paulit-ulit na rule, naka-iskedyul na movement o commitment para lumitaw rito.',
   'common.recurringExpense': 'Paulit-ulit na gastos',
   'common.dueCount': '{count} due',
   'common.expectedIncome': 'Inaasahang kita {amount}',

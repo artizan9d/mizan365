@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarClock, Repeat } from 'lucide-react';
+import { ArrowLeft, CalendarClock, HandCoins, Receipt, Repeat } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { getCategoryDisplayName, type Category, type CurrencyCode } from '@/lib/ledger';
@@ -30,9 +30,19 @@ export function NextMonthPanel({
   emphasis = false,
 }: Props) {
   const { t, formatCurrency, formatDate } = useI18n();
-  const hits = forecast?.hits ?? [];
+  const items = forecast?.items ?? [];
   const expense = forecast?.expense ?? 0;
   const income = forecast?.income ?? 0;
+
+  const labelFor = (item: (typeof items)[number]) => {
+    if (item.source === 'commitment') return t('nav.commitments');
+    const category = item.categoryId ? categoryById.get(item.categoryId) : undefined;
+    return category
+      ? getCategoryDisplayName(category)
+      : item.source === 'scheduled'
+        ? t('transactions.transactionFallback')
+        : t('common.recurringExpense');
+  };
 
   return (
     <section
@@ -59,43 +69,54 @@ export function NextMonthPanel({
         </div>
       </div>
 
-      {hits.length === 0 ? (
+      {items.length === 0 ? (
         <p className="mt-3 flex items-start gap-2 rounded-xl bg-secondary/70 px-3 py-2.5 text-[12px] leading-6 text-muted-foreground">
           <Repeat className="mt-1 h-3.5 w-3.5 shrink-0 text-primary" strokeWidth={1.9} />
           {t('common.noRecurringHits', { month: monthName })}
         </p>
       ) : (
         <ul className="mt-3 space-y-2">
-          {hits.slice(0, 4).map(({ rule, date }) => {
-            const category = categoryById.get(rule.categoryId);
-            const Icon = categoryIcon(category?.icon ?? 'dots');
+          {items.slice(0, 4).map((item) => {
+            const category = item.categoryId ? categoryById.get(item.categoryId) : undefined;
+            const Icon =
+              item.source === 'commitment'
+                ? HandCoins
+                : item.source === 'scheduled'
+                  ? Receipt
+                  : categoryIcon(category?.icon ?? 'dots');
+            const color = category?.color ?? '#6B7A75';
             return (
-              <li key={`${rule.id}_${date}`} className="flex items-center gap-2.5">
+              <li key={item.id} className="flex items-center gap-2.5">
                 <span
                   className="grid h-8 w-8 shrink-0 place-items-center rounded-lg"
-                  style={{
-                    backgroundColor: `${category?.color ?? '#6B7A75'}14`,
-                    color: category?.color ?? '#6B7A75',
-                  }}
+                  style={{ backgroundColor: `${color}14`, color }}
                 >
                   <Icon className="h-4 w-4" strokeWidth={1.8} />
                 </span>
-                <span className="min-w-0 flex-1 truncate text-[12.5px] text-foreground">
-                  {rule.note || getCategoryDisplayName(category, 'common.recurringExpense')}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[12.5px] text-foreground">
+                    {item.title || labelFor(item)}
+                  </span>
+                  <span className="block truncate text-[10.5px] text-muted-foreground">
+                    {labelFor(item)}
+                  </span>
                 </span>
                 <span className="num text-[11px] text-muted-foreground">
-                  {formatDate(new Date(`${date}T12:00:00`), { day: 'numeric', month: 'short' })}
+                  {formatDate(new Date(`${item.date}T12:00:00`), {
+                    day: 'numeric',
+                    month: 'short',
+                  })}
                 </span>
                 <span
                   dir="ltr"
                   style={{ unicodeBidi: 'isolate' }}
                   className={cn(
                     'num text-[12.5px] font-semibold',
-                    rule.type === 'income' ? 'text-[hsl(var(--income))]' : 'text-foreground',
+                    item.type === 'income' ? 'text-[hsl(var(--income))]' : 'text-foreground',
                   )}
                 >
-                  {rule.type === 'income' ? '+' : '−'}
-                  {formatCurrency(rule.amount, currency)}
+                  {item.type === 'income' ? '+' : '−'}
+                  {formatCurrency(item.amount, currency)}
                 </span>
               </li>
             );
@@ -105,7 +126,7 @@ export function NextMonthPanel({
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
         <p className="num text-[11.5px] text-muted-foreground">
-          {t('common.dueCount', { count: hits.length })}
+          {t('common.dueCount', { count: items.length })}
           {income > 0 ? ` · ${t('common.expectedIncome', { amount: formatCurrency(income, currency) })}` : ''}
         </p>
         <Button

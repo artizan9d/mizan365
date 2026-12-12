@@ -13,6 +13,7 @@ import {
   type RecurringRule,
   type Transaction,
   type Transfer,
+  type TxType,
 } from './ledger';
 import { dueDatesFor } from './recurring';
 import type { MessageKey } from '@/i18n';
@@ -463,9 +464,18 @@ export function ruleMonthsPassed(rule: RecurringRule): number {
   return Math.max(monthDiff(rule.startMonth, monthKeyOf(todayIso())), 0);
 }
 
-export interface ForecastHit {
-  rule: RecurringRule;
+/** Where a forecast item comes from: a recurring rule, a scheduled movement or a commitment. */
+export type ForecastSource = 'recurring' | 'scheduled' | 'commitment';
+
+export interface ForecastItem {
+  /** Stable key for lists. */
+  id: string;
+  source: ForecastSource;
+  title: string;
+  categoryId: string | null;
   date: string;
+  amount: number;
+  type: TxType;
 }
 
 export interface ForecastMonth {
@@ -474,7 +484,23 @@ export interface ForecastMonth {
   expense: number;
   income: number;
   net: number;
-  hits: ForecastHit[];
+  items: ForecastItem[];
+}
+
+function buildForecastMonth(key: string, items: ForecastItem[]): ForecastMonth {
+  const expense = items.reduce(
+    (sum, item) => (item.type === 'expense' ? sum + item.amount : sum),
+    0,
+  );
+  const income = items.reduce((sum, item) => (item.type === 'income' ? sum + item.amount : sum), 0);
+  return {
+    key,
+    label: monthLabel(key),
+    expense,
+    income,
+    net: income - expense,
+    items: [...items].sort((a, b) => a.date.localeCompare(b.date)),
+  };
 }
 
 /** Projects the recurring rules onto the coming months, honouring interval and occurrence limits. */
@@ -487,30 +513,114 @@ export function recurringForecast(
 
   return Array.from({ length: months }, (_, index) => {
     const key = shiftMonth(from, index);
-    const hits: ForecastHit[] = [];
+    const items: ForecastItem[] = [];
 
     active.forEach((rule) => {
       dueDatesFor(rule, key)
         .filter((date) => monthKeyOf(date) === key)
-        .forEach((date) => hits.push({ rule, date }));
+        .forEach((date) =>
+          items.push({
+            id: `rec_${rule.id}_${date}`,
+            source: 'recurring',
+            title: rule.note,
+            categoryId: rule.categoryId,
+            date,
+            amount: rule.amount,
+            type: rule.type,
+          }),
+        );
     });
 
-    const expense = hits.reduce(
-      (sum, hit) => (hit.rule.type === 'expense' ? sum + hit.rule.amount : sum),
-      0,
-    );
-    const income = hits.reduce(
-      (sum, hit) => (hit.rule.type === 'income' ? sum + hit.rule.amount : sum),
-      0,
-    );
+    return buildForecastMonth(key, items);
+  });
+}
 
-    return {
-      key,
-      label: monthLabel(key),
-      expense,
-      income,
-      net: income - expense,
-      hits: hits.sort((a, b) => a.date.localeCompare(b.date)),
-    };
+export interface DuesForecastInput {
+  recurring: RecurringRule[];
+  transactions: Transaction[];
+  debts: Debt[];
+  accounts: Account[];
+}
+
+/**
+ * Everything the user owes in a month, merged from three sources without
+ * duplication: active recurring rules, scheduled future expenses and payables
+ * (debts owed by the user) whose due date falls in that month.
+ * Movements of accounts hidden from totals are ignored.
+ */
+export function monthlyDuesForecast(
+  data: DuesForecastInput,
+  months = 6,
+  from: string = monthKeyOf(todayIso()),
+): ForecastMonth[] {
+  const excluded = excludedAccountIds(data.accounts);
+  const isHidden = (accountId: string | undefined) =>
+    excluded.has(resolveAccountId(accountId, data.accounts));
+  const today = todayIso();
+  const debtMovementIds = new Set(
+    data.debts.map((debt) => debt.movementId).filter((id): id is string => Boolean(id)),
+  );
+
+  const activeRules = data.recurring.filter((rule) => rule.active && !isHidden(rule.accountId));
+  // Movements generated from recurring rules are already counted through the rule.
+  const scheduled = data.transactions.filter(
+    (tx) =>
+      tx.type === 'expense' &&
+      !tx.id.startsWith('rec_') &&
+      !debtMovementIds.has(tx.id) &&
+      !isHidden(tx.accountId),
+  );
+  const payables = data.debts.filter(
+    (debt) => debt.direction === 'owed_by_me' && debtRemaining(debt) > 0 && Boolean(debt.dueDate),
+  );
+
+  return Array.from({ length: months }, (_, index) => {
+    const key = shiftMonth(from, index);
+    const items: ForecastItem[] = [];
+
+    activeRules.forEach((rule) => {
+      dueDatesFor(rule, key)
+        .filter((date) => monthKeyOf(date) === key)
+        .forEach((date) =>
+          items.push({
+            id: `rec_${rule.id}_${date}`,
+            source: 'recurring',
+            title: rule.note,
+            categoryId: rule.categoryId,
+            date,
+            amount: rule.amount,
+            type: rule.type,
+          }),
+        );
+    });
+
+    scheduled.forEach((tx) => {
+      if (monthKeyOf(tx.date) !== key || tx.date < today) return;
+      items.push({
+        id: `tx_${tx.id}`,
+        source: 'scheduled',
+        title: tx.note,
+        categoryId: tx.categoryId,
+        date: tx.date,
+        amount: tx.amount,
+        type: 'expense',
+      });
+    });
+
+    payables.forEach((debt) => {
+      const due = debt.dueDate as string;
+      if (monthKeyOf(due) !== key) return;
+      items.push({
+        id: `debt_${debt.id}`,
+        source: 'commitment',
+        title: debt.counterparty || debt.note,
+        categoryId: null,
+        date: due,
+        amount: debtRemaining(debt),
+        type: 'expense',
+      });
+    });
+
+    return buildForecastMonth(key, items);
   });
 }
