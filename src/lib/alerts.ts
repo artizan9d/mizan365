@@ -402,6 +402,14 @@ export interface BrevoEnv {
 export interface BrevoSendResult {
   ok: boolean;
   error?: string;
+  /** HTTP status returned by Brevo (when the request reached it). */
+  status?: number;
+  /** Brevo error code, e.g. `unauthorized`. */
+  code?: string;
+  /** Human-readable message from Brevo (or the local error). */
+  message?: string;
+  /** Brevo messageId on success. */
+  messageId?: string;
 }
 
 /** Sends a transactional email through the Brevo v3 SMTP API. */
@@ -410,10 +418,10 @@ export async function sendBrevoEmail(
   message: { to: string; subject: string; htmlContent: string },
 ): Promise<BrevoSendResult> {
   if (!env.EMAIL_API_KEY) {
-    return { ok: false, error: 'EMAIL_API_KEY is not configured' };
+    return { ok: false, error: 'EMAIL_API_KEY is not configured', message: 'EMAIL_API_KEY is not configured' };
   }
   if (!isValidEmail(message.to)) {
-    return { ok: false, error: 'invalid_email' };
+    return { ok: false, error: 'invalid_email', message: 'invalid_email' };
   }
   try {
     const response = await fetch('https://api.brevo.com/v3/smtp/email', {
@@ -432,13 +440,33 @@ export async function sendBrevoEmail(
     });
     if (!response.ok) {
       const detail = await response.text().catch(() => '');
+      let brevoMessage = detail.slice(0, 500);
+      let brevoCode: string | undefined;
+      try {
+        const parsed = JSON.parse(detail) as { code?: string; message?: string };
+        if (parsed?.message) brevoMessage = parsed.message;
+        if (parsed?.code) brevoCode = parsed.code;
+      } catch {
+        /* non-JSON error body: keep the raw snippet */
+      }
       return {
         ok: false,
-        error: `Brevo ${response.status}${detail ? `: ${detail.slice(0, 240)}` : ''}`,
+        status: response.status,
+        code: brevoCode,
+        message: brevoMessage || `Brevo responded with status ${response.status}`,
+        error: `Brevo ${response.status}${brevoMessage ? `: ${brevoMessage}` : ''}`,
       };
     }
-    return { ok: true };
+    let messageId: string | undefined;
+    try {
+      const parsed = (await response.json()) as { messageId?: string };
+      messageId = parsed?.messageId;
+    } catch {
+      /* empty or non-JSON success body */
+    }
+    return { ok: true, status: response.status, messageId };
   } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : 'network_error' };
+    const text = error instanceof Error ? error.message : 'network_error';
+    return { ok: false, error: text, message: text };
   }
 }

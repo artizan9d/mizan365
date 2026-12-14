@@ -51,9 +51,9 @@ interface ExecutionContextLike {
 
 const pad2 = (value: number) => String(value).padStart(2, '0');
 
-function corsHeaders(request: Request): Record<string, string> {
+function corsHeaders(): Record<string, string> {
   return {
-    'Access-Control-Allow-Origin': request.headers.get('Origin') || '*',
+    'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Access-Control-Max-Age': '86400',
@@ -63,7 +63,7 @@ function corsHeaders(request: Request): Record<string, string> {
 function jsonResponse(data: unknown, status: number, request: Request): Response {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8', ...corsHeaders(request) },
+    headers: { 'Content-Type': 'application/json; charset=utf-8', ...corsHeaders() },
   });
 }
 
@@ -98,7 +98,7 @@ function toLang(raw: unknown): Lang {
 
 async function handleTest(request: Request, env: Env): Promise<Response> {
   if (request.method === 'OPTIONS') {
-    return new Response(null, { status: 204, headers: corsHeaders(request) });
+    return new Response(null, { status: 204, headers: corsHeaders() });
   }
   if (request.method !== 'POST') {
     return jsonResponse({ ok: false, error: 'method_not_allowed' }, 405, request);
@@ -143,9 +143,32 @@ async function handleTest(request: Request, env: Env): Promise<Response> {
     htmlContent: rendered.html,
   });
   if (!result.ok) {
-    return jsonResponse({ ok: false, error: result.error || 'send_failed' }, 502, request);
+    const reachedBrevo = typeof result.status === 'number';
+    return jsonResponse(
+      {
+        ok: false,
+        error: result.error || 'send_failed',
+        brevo: {
+          reached: reachedBrevo,
+          status: result.status ?? null,
+          code: result.code ?? null,
+          message: result.message ?? result.error ?? null,
+        },
+      },
+      reachedBrevo ? 502 : 500,
+      request,
+    );
   }
-  return jsonResponse({ ok: true, sent: items.length, to: email }, 200, request);
+  return jsonResponse(
+    {
+      ok: true,
+      sent: items.length,
+      to: email,
+      brevo: { reached: true, status: result.status ?? 201, messageId: result.messageId ?? null },
+    },
+    200,
+    request,
+  );
 }
 
 /** The cloud sync snapshot may be stored raw, or wrapped as `{ payload }`. */
