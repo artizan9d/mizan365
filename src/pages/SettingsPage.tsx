@@ -15,7 +15,6 @@ import { useI18n } from '@/i18n';
 import { usePWAInstall } from '@/hooks/use-pwa-install';
 import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
 import { AlertSettingsCard } from '@/components/AlertSettingsCard';
-import { AnnouncementAdminCard } from '@/components/AnnouncementAdminCard';
 import { CardMigrationDialog } from '@/components/CardMigrationDialog';
 import { CategoryFormDialog } from '@/components/CategoryFormDialog';
 import { categoryIcon } from '@/lib/icons';
@@ -240,8 +239,6 @@ export default function SettingsPage() {
       </section>
 
       <CardMigrationDialog open={migrationOpen} onOpenChange={setMigrationOpen} />
-
-      {isPlatformOwnerEmail(user?.email) && <AnnouncementAdminCard />}
 
       {isOwner && (
         <section className="rounded-2xl border border-border bg-card p-5">

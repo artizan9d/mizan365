@@ -9,6 +9,7 @@ import {
   Repeat,
   Scale,
   Settings as SettingsIcon,
+  Settings2,
   Target,
   UserRound,
 } from 'lucide-react';
@@ -16,6 +17,8 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useI18n, type MessageKey } from '@/i18n';
 import { useLedger } from '@/state/LedgerContext';
+import { useAuth } from '@/contexts/AuthContext';
+import { isPlatformOwnerEmail } from '@/lib/platform';
 import { TransactionDialog } from '@/components/TransactionDialog';
 import { AuthMenu } from '@/components/AuthMenu';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
@@ -63,6 +66,8 @@ interface DialogState {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { data } = useLedger();
+  const { user } = useAuth();
+  const platformAdmin = isPlatformOwnerEmail(user?.email);
   const { t } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
@@ -146,6 +151,22 @@ export function AppShell({ children }: { children: ReactNode }) {
                   {t(item.labelKey)}
                 </NavLink>
               ))}
+              {platformAdmin && (
+                <NavLink
+                  to="/platform-settings"
+                  className={({ isActive }) =>
+                    cn(
+                      'flex h-10 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium transition-colors duration-150',
+                      isActive
+                        ? 'bg-secondary text-foreground'
+                        : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground',
+                    )
+                  }
+                >
+                  <Settings2 className="h-[17px] w-[17px]" strokeWidth={1.8} />
+                  {t('nav.platformSettings')}
+                </NavLink>
+              )}
             </nav>
 
             <div className="mr-auto flex min-w-0 items-center gap-2 lg:mr-0">
@@ -176,8 +197,19 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </div>
 
-          <div className="border-t border-border/70 px-5 py-2 md:hidden">
-            <AuthMenu compact placement="mobile" />
+          <div className="flex items-center justify-between gap-2 border-t border-border/70 px-5 py-2 md:hidden">
+            <div className="min-w-0 flex-1">
+              <AuthMenu compact placement="mobile" />
+            </div>
+            {platformAdmin && (
+              <NavLink
+                to="/platform-settings"
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-border px-3 text-[12px] font-medium text-foreground transition-colors hover:bg-secondary"
+              >
+                <Settings2 className="h-3.5 w-3.5" strokeWidth={1.9} />
+                {t('nav.platformSettings')}
+              </NavLink>
+            )}
           </div>
         </header>
 

@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Loader2, Megaphone, Send } from 'lucide-react';
+import { Check, Loader2, Megaphone, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Checkbox } from '@/components/ui/checkbox';
+import { cn } from '@/lib/utils';
 import { useI18n } from '@/i18n';
 import { fetchAnnouncement, publishAnnouncement } from '@/lib/announcementApi';
 
@@ -78,20 +78,46 @@ export function AnnouncementAdminCard() {
         {t('announcement.settingsDesc')}
       </p>
 
-      <label
-        htmlFor="ann-enabled"
-        className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border border-border p-3"
+      <button
+        type="button"
+        id="ann-enabled"
+        role="switch"
+        aria-checked={enabled}
+        onClick={() => setEnabled((prev) => !prev)}
+        className={cn(
+          'mt-4 flex w-full items-center justify-between gap-3 rounded-xl border p-3 text-start transition-colors',
+          enabled ? 'border-primary/50 bg-primary/5' : 'border-border hover:bg-secondary/50',
+        )}
       >
-        <Checkbox
-          id="ann-enabled"
-          checked={enabled}
-          onCheckedChange={(value) => setEnabled(value === true)}
-          className="mt-0.5"
-        />
-        <span className="min-w-0 text-[13px] font-medium text-foreground">
-          {t('announcement.enabledLabel')}
+        <span className="flex min-w-0 items-center gap-2.5 text-[13px] font-medium text-foreground">
+          <span
+            aria-hidden
+            className={cn(
+              'grid h-5 w-5 shrink-0 place-items-center rounded-full border transition-colors',
+              enabled
+                ? 'border-primary bg-primary text-primary-foreground'
+                : 'border-border bg-background text-transparent',
+            )}
+          >
+            <Check className="h-3 w-3" strokeWidth={3} />
+          </span>
+          <span className="min-w-0">{t('announcement.enabledLabel')}</span>
         </span>
-      </label>
+        <span
+          aria-hidden
+          className={cn(
+            'relative inline-block h-6 w-11 shrink-0 rounded-full transition-colors',
+            enabled ? 'bg-primary' : 'bg-muted',
+          )}
+        >
+          <span
+            className={cn(
+              'absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all duration-200',
+              enabled ? 'end-0.5' : 'start-0.5',
+            )}
+          />
+        </span>
+      </button>
 
       <div className="mt-4 space-y-4">
         <div className="space-y-2">

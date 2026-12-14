@@ -23,6 +23,7 @@ import ProfilePage from './pages/ProfilePage';
 import SupportPage from './pages/SupportPage';
 import LegalPage from './pages/LegalPage';
 import AdminPage from './pages/AdminPage';
+import PlatformSettingsPage from './pages/PlatformSettingsPage';
 import AuthCallback from './pages/AuthCallback';
 import AuthError from './pages/AuthError';
 
@@ -41,6 +42,7 @@ const AppRoutes = () => (
     <Route path="/recurring" element={wrap(<RecurringPage />)} />
     <Route path="/budgets" element={wrap(<BudgetsPage />)} />
     <Route path="/settings" element={wrap(<SettingsPage />)} />
+    <Route path="/platform-settings" element={wrap(<PlatformSettingsPage />)} />
     <Route path="/profile" element={wrap(<ProfilePage />)} />
     <Route path="/support" element={wrap(<SupportPage />)} />
     <Route path="/terms" element={wrap(<LegalPage />)} />
