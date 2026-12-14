@@ -32,6 +32,11 @@ import {
 } from '@/lib/storage';
 import { materializeRecurring } from '@/lib/recurring';
 import { markExplicitCloudClear } from '@/lib/sync';
+import {
+  applyCardCategoryMigration,
+  type CardCategoryMigrationItem,
+  type CardCategoryMigrationResult,
+} from '@/lib/cardMigration';
 
 interface LedgerContextValue {
   data: LedgerData;
@@ -58,6 +63,7 @@ interface LedgerContextValue {
   addCategory: (input: Omit<Category, 'id'>) => Category;
   updateCategory: (id: string, patch: Partial<Omit<Category, 'id'>>) => void;
   deleteCategory: (id: string) => boolean;
+  migrateCardCategories: (items: CardCategoryMigrationItem[]) => CardCategoryMigrationResult;
   loadDemo: () => void;
   resetAll: () => void;
   startFresh: () => void;
@@ -397,6 +403,23 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     return removed;
   }, []);
 
+  const migrateCardCategories = useCallback(
+    (items: CardCategoryMigrationItem[]): CardCategoryMigrationResult => {
+      const empty: CardCategoryMigrationResult = {
+        accountsCreated: 0,
+        movedTransactions: 0,
+        deletedCategories: 0,
+        accountIds: [],
+      };
+      if (items.length === 0) return empty;
+      const { data: next, result } = applyCardCategoryMigration(data, items);
+      if (result.accountsCreated === 0) return result;
+      setData(touch(next));
+      return result;
+    },
+    [data],
+  );
+
   const loadDemo = useCallback(() => {
     const demo = demoLedgerPayload();
     mutate((prev) => ({
@@ -449,6 +472,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       addCategory,
       updateCategory,
       deleteCategory,
+      migrateCardCategories,
       loadDemo,
       resetAll,
       startFresh,
@@ -479,6 +503,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       addCategory,
       updateCategory,
       deleteCategory,
+      migrateCardCategories,
       loadDemo,
       resetAll,
       startFresh,

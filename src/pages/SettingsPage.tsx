@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Check, CloudCog, Database, Download, Info, Languages, Pencil, Plus, RefreshCw, ShieldCheck, Smartphone, Tags, Trash2, Upload, UserRound } from 'lucide-react';
+import { ArrowLeft, ArrowRightLeft, Check, CloudCog, CreditCard, Database, Download, Info, Languages, Pencil, Plus, RefreshCw, ShieldCheck, Smartphone, Tags, Trash2, Upload, UserRound } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,6 +15,8 @@ import { useI18n } from '@/i18n';
 import { usePWAInstall } from '@/hooks/use-pwa-install';
 import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
 import { AlertSettingsCard } from '@/components/AlertSettingsCard';
+import { AnnouncementAdminCard } from '@/components/AnnouncementAdminCard';
+import { CardMigrationDialog } from '@/components/CardMigrationDialog';
 import { CategoryFormDialog } from '@/components/CategoryFormDialog';
 import { categoryIcon } from '@/lib/icons';
 import {
@@ -50,6 +52,7 @@ export default function SettingsPage() {
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [pendingDeleteCategory, setPendingDeleteCategory] = useState<Category | null>(null);
   const [isOwner, setIsOwner] = useState(false);
+  const [migrationOpen, setMigrationOpen] = useState(false);
 
   const tabCategories = data.categories.filter((category) => category.type === categoryTab);
 
@@ -219,6 +222,26 @@ export default function SettingsPage() {
       </section>
 
       <AlertSettingsCard />
+
+      <section className="rounded-2xl border border-border bg-card p-5">
+        <div className="flex items-center gap-2">
+          <CreditCard className="h-4 w-4 text-primary" strokeWidth={1.9} />
+          <h2 className="text-[15px] font-semibold text-foreground">{t('migration.title')}</h2>
+        </div>
+        <p className="mt-1 text-[13px] leading-6 text-muted-foreground">{t('migration.desc')}</p>
+        <Button
+          variant="outline"
+          onClick={() => setMigrationOpen(true)}
+          className="mt-4 h-11 gap-2 rounded-xl text-[13px] font-medium"
+        >
+          <ArrowRightLeft className="h-4 w-4" strokeWidth={1.8} />
+          {t('migration.button')}
+        </Button>
+      </section>
+
+      <CardMigrationDialog open={migrationOpen} onOpenChange={setMigrationOpen} />
+
+      {isPlatformOwnerEmail(user?.email) && <AnnouncementAdminCard />}
 
       {isOwner && (
         <section className="rounded-2xl border border-border bg-card p-5">

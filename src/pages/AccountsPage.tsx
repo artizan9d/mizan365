@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeftRight, Eye, EyeOff, Landmark, Plus, ScrollText, Trash2 } from 'lucide-react';
+import { ArrowLeftRight, CreditCard, Eye, EyeOff, Landmark, Plus, ScrollText, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,6 +18,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { TotalBalanceCard, accountKindIcon } from '@/components/AccountRow';
 import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
 import { TransferDialog } from '@/components/TransferDialog';
+import { CardMigrationDialog } from '@/components/CardMigrationDialog';
 import { AmountInput } from '@/components/AmountInput';
 import { AdSlotBanner } from '@/components/AdSlotBanner';
 import { accountsOverview, monthSummary, resolveAccountId, totalBalance } from '@/lib/calc';
@@ -44,6 +45,7 @@ export default function AccountsPage() {
 
   const [accountOpen, setAccountOpen] = useState(false);
   const [transferOpen, setTransferOpen] = useState(false);
+  const [migrationOpen, setMigrationOpen] = useState(false);
   const [transferFrom, setTransferFrom] = useState<string | null>(null);
   const [pendingAccount, setPendingAccount] = useState<string | null>(null);
   const [pendingTransfer, setPendingTransfer] = useState<Transfer | null>(null);
@@ -115,6 +117,14 @@ export default function AccountsPage() {
           >
             <ArrowLeftRight className="h-4 w-4" strokeWidth={1.9} />
             {t('accounts.transfer')}
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => setMigrationOpen(true)}
+            className="h-10 gap-1.5 rounded-xl border border-border bg-card px-3 text-[13px] font-medium text-foreground hover:bg-muted hover:text-foreground"
+          >
+            <CreditCard className="h-4 w-4" strokeWidth={1.9} />
+            {t('migration.button')}
           </Button>
           <Button
             onClick={() => setAccountOpen(true)}
@@ -361,6 +371,8 @@ export default function AccountsPage() {
           setTransferOpen(false);
         }}
       />
+
+      <CardMigrationDialog open={migrationOpen} onOpenChange={setMigrationOpen} />
 
       <ConfirmDeleteDialog
         open={Boolean(pendingAccount)}

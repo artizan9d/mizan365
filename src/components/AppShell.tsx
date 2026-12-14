@@ -21,6 +21,7 @@ import { AuthMenu } from '@/components/AuthMenu';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { SyncBridge } from '@/components/SyncBridge';
 import { InstallPromptBanner } from '@/components/InstallPromptBanner';
+import { AnnouncementPopup } from '@/components/AnnouncementPopup';
 import { SiteFooter } from '@/components/SiteFooter';
 import type { Transaction, TxType } from '@/lib/ledger';
 
@@ -244,6 +245,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         />
 
         <InstallPromptBanner />
+        <AnnouncementPopup />
       </div>
     </ComposeContext.Provider>
   );

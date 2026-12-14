@@ -253,10 +253,112 @@ export async function runScheduled(
   return { users, emails };
 }
 
+/* ---------- pop-up announcement (owner only) ---------- */
+
+const ADMIN_EMAIL = 'voice22225@gmail.com';
+const ANNOUNCEMENT_KEY = 'site:announcement';
+
+interface AnnouncementPayload {
+  id: string;
+  enabled: boolean;
+  title: string;
+  body: string;
+  imageUrl: string;
+  ctaText: string;
+  ctaUrl: string;
+  updatedAt: string;
+}
+
+async function handleAnnouncementGet(request: Request, env: Env): Promise<Response> {
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: corsHeaders() });
+  }
+  if (request.method !== 'GET') {
+    return jsonResponse({ ok: false, error: 'method_not_allowed' }, 405, request);
+  }
+  if (!env.LEDGERS) return jsonResponse({ ok: true, announcement: null }, 200, request);
+  let announcement: AnnouncementPayload | null = null;
+  const raw = await env.LEDGERS.get(ANNOUNCEMENT_KEY);
+  if (raw) {
+    try {
+      announcement = JSON.parse(raw) as AnnouncementPayload;
+    } catch {
+      announcement = null;
+    }
+  }
+  return jsonResponse({ ok: true, announcement }, 200, request);
+}
+
+/** Validates the Google id_token via tokeninfo and checks the owner email. */
+async function isOwnerRequest(request: Request): Promise<boolean> {
+  const header = request.headers.get('Authorization') || '';
+  const token = header.toLowerCase().startsWith('bearer ') ? header.slice(7).trim() : '';
+  if (!token) return false;
+  try {
+    const response = await fetch(
+      `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(token)}`,
+    );
+    if (!response.ok) return false;
+    const info = (await response.json()) as {
+      email?: string;
+      email_verified?: string | boolean;
+    };
+    const verified = info.email_verified === true || info.email_verified === 'true';
+    return verified && (info.email || '').trim().toLowerCase() === ADMIN_EMAIL;
+  } catch {
+    return false;
+  }
+}
+
+async function handleAnnouncementPost(request: Request, env: Env): Promise<Response> {
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: corsHeaders() });
+  }
+  if (request.method !== 'POST') {
+    return jsonResponse({ ok: false, error: 'method_not_allowed' }, 405, request);
+  }
+  if (!(await isOwnerRequest(request))) {
+    return jsonResponse({ ok: false, error: 'forbidden' }, 403, request);
+  }
+  if (!env.LEDGERS) {
+    return jsonResponse({ ok: false, error: 'storage_unavailable' }, 500, request);
+  }
+  let body: Record<string, unknown>;
+  try {
+    body = (await request.json()) as Record<string, unknown>;
+  } catch {
+    return jsonResponse({ ok: false, error: 'invalid_json' }, 400, request);
+  }
+  const text = (value: unknown, max: number) =>
+    typeof value === 'string' ? value.trim().slice(0, max) : '';
+  const enabled = body.enabled === true;
+  const title = text(body.title, 200);
+  if (enabled && !title) {
+    return jsonResponse({ ok: false, error: 'title_required' }, 400, request);
+  }
+  const announcement: AnnouncementPayload = {
+    id: text(body.id, 80) || `ann_${Date.now().toString(36)}`,
+    enabled,
+    title,
+    body: text(body.body, 4000),
+    imageUrl: text(body.imageUrl, 1000),
+    ctaText: text(body.ctaText, 120),
+    ctaUrl: text(body.ctaUrl, 1000),
+    updatedAt: new Date().toISOString(),
+  };
+  await env.LEDGERS.put(ANNOUNCEMENT_KEY, JSON.stringify(announcement));
+  return jsonResponse({ ok: true, announcement }, 200, request);
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === '/api/alerts/test') return handleTest(request, env);
+    if (url.pathname === '/api/announcement') {
+      return request.method === 'POST'
+        ? handleAnnouncementPost(request, env)
+        : handleAnnouncementGet(request, env);
+    }
     return jsonResponse({ ok: false, error: 'not_found' }, 404, request);
   },
 
