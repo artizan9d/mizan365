@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Loader2, Mail, Send } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Check, Loader2, Mail, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,6 +17,7 @@ import {
   type AlertCategory,
 } from '@/lib/alerts';
 import { sendTestAlertEmail } from '@/lib/alertsApi';
+import { pushToCloudNow } from '@/lib/sync';
 import type { AlertSettings } from '@/lib/ledger';
 
 const LEAD_OPTIONS: { days: number; key: MessageKey }[] = [
@@ -44,6 +45,17 @@ export function AlertSettingsCard() {
   });
   const [testing, setTesting] = useState(false);
 
+  // The ledger is hydrated (and later refreshed from the cloud) after the first
+  // render, so the draft must follow the stored settings whenever they change;
+  // otherwise the checkbox would stay stuck on the initial defaults.
+  useEffect(() => {
+    const stored = normalizeAlertSettings(data.settings.alerts);
+    setDraft((prev) => ({
+      ...stored,
+      email: stored.email || googleEmail || prev.email,
+    }));
+  }, [data.settings.alerts, googleEmail]);
+
   const patch = (partial: Partial<AlertSettings>) => setDraft((prev) => ({ ...prev, ...partial }));
 
   const toggleDay = (days: number) => {
@@ -65,6 +77,11 @@ export function AlertSettingsCard() {
 
   const persist = (next: AlertSettings) => {
     updateSettings({ alerts: next });
+    // Flush to the cloud right after React commits the new ledger state so a
+    // quick page reload cannot race the debounced upload.
+    window.setTimeout(() => {
+      void pushToCloudNow();
+    }, 60);
   };
 
   const onSave = () => {
@@ -110,20 +127,48 @@ export function AlertSettingsCard() {
       </div>
       <p className="mt-1 text-[13px] leading-6 text-muted-foreground">{t('settings.alertsDesc')}</p>
 
-      <label
-        htmlFor="alerts-enabled"
-        className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border border-border p-3"
+      <button
+        type="button"
+        id="alerts-enabled"
+        role="switch"
+        aria-checked={draft.enabled}
+        onClick={() => patch({ enabled: !draft.enabled })}
+        className={cn(
+          'mt-4 flex w-full items-center justify-between gap-3 rounded-xl border p-3 text-start transition-colors',
+          draft.enabled
+            ? 'border-primary/50 bg-primary/5'
+            : 'border-border hover:bg-secondary/50',
+        )}
       >
-        <Checkbox
-          id="alerts-enabled"
-          checked={draft.enabled}
-          onCheckedChange={(value) => patch({ enabled: value === true })}
-          className="mt-0.5"
-        />
-        <span className="min-w-0 text-[13px] font-medium text-foreground">
-          {t('settings.alertsEnabledLabel')}
+        <span className="flex min-w-0 items-center gap-2.5 text-[13px] font-medium text-foreground">
+          <span
+            aria-hidden
+            className={cn(
+              'grid h-5 w-5 shrink-0 place-items-center rounded-full border transition-colors',
+              draft.enabled
+                ? 'border-primary bg-primary text-primary-foreground'
+                : 'border-border bg-background text-transparent',
+            )}
+          >
+            <Check className="h-3 w-3" strokeWidth={3} />
+          </span>
+          <span className="min-w-0">{t('settings.alertsEnabledLabel')}</span>
         </span>
-      </label>
+        <span
+          aria-hidden
+          className={cn(
+            'relative inline-block h-6 w-11 shrink-0 rounded-full transition-colors',
+            draft.enabled ? 'bg-primary' : 'bg-muted',
+          )}
+        >
+          <span
+            className={cn(
+              'absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all duration-200',
+              draft.enabled ? 'end-0.5' : 'start-0.5',
+            )}
+          />
+        </span>
+      </button>
 
       <div className="mt-4 space-y-2">
         <Label htmlFor="alerts-email" className="text-[13px] text-muted-foreground">

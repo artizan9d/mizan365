@@ -272,9 +272,13 @@ export function toSnapshot(data: LedgerData): RemoteSnapshot {
 }
 
 export function fromSnapshot(snapshot: Partial<RemoteSnapshot>, base: LedgerData): LedgerData {
+  // Older cloud copies have no `alerts` block: never let a missing field reset
+  // the user's saved email-alert settings to the disabled defaults.
+  const snapshotSettings = snapshot.settings ?? {};
+  const alerts = snapshotSettings.alerts ?? base.settings.alerts;
   const merged = normalize({
     version: 3,
-    settings: { ...base.settings, ...snapshot.settings, onboarded: true },
+    settings: { ...base.settings, ...snapshotSettings, alerts, onboarded: true },
     categories: snapshot.categories ?? base.categories,
     accounts: snapshot.accounts ?? base.accounts,
     transactions: snapshot.transactions ?? base.transactions,

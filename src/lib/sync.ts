@@ -179,6 +179,28 @@ export async function pullFromCloudNow(): Promise<CloudPullResult> {
   return cloudPullHandler();
 }
 
+type CloudPushHandler = () => Promise<boolean>;
+let cloudPushHandler: CloudPushHandler | null = null;
+
+/** SyncBridge registers the real (ledger-aware) immediate push implementation. */
+export function registerCloudPushHandler(handler: CloudPushHandler | null): void {
+  cloudPushHandler = handler;
+}
+
+/**
+ * Flushes the current ledger to the cloud without waiting for the debounce.
+ * Returns false when signed out or when the initial cloud pull is not done yet
+ * (the regular upload effect will push once hydration completes).
+ */
+export async function pushToCloudNow(): Promise<boolean> {
+  if (!cloudPushHandler) return false;
+  try {
+    return await cloudPushHandler();
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Set when the user explicitly asked to clear the ledger, so the one automatic
  * guard that blocks empty uploads can let that single intentional clear pass.

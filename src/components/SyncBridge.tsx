@@ -11,6 +11,7 @@ import {
   isExplicitCloudClearRequested,
   pushRemoteLedger,
   registerCloudPullHandler,
+  registerCloudPushHandler,
   resetCloudSyncState,
   resetRemoteCache,
   setCloudSyncState,
@@ -51,6 +52,8 @@ export function SyncBridge() {
   tRef.current = t;
   const userIdRef = useRef<string | null>(user?.id ?? null);
   userIdRef.current = user?.id ?? null;
+  const readyRef = useRef(ready);
+  readyRef.current = ready;
 
   /** The gate: no push may happen until the first cloud pull finished. */
   const initialPullCompleted = useRef(false);
@@ -236,6 +239,40 @@ export function SyncBridge() {
     return () => registerCloudPullHandler(null);
   }, [runPull]);
 
+  // Immediate (non-debounced) push, e.g. right after saving settings so a quick
+  // reload can never race the upload and restore an older cloud copy.
+  const pushNow = useCallback(async (): Promise<boolean> => {
+    if (!readyRef.current || !userIdRef.current) return false;
+    if (!initialPullCompleted.current || !remoteKnown.current) return false;
+    const snapshot = dataRef.current;
+    if (pushedAt.current === snapshot.updatedAt) return true;
+    const empty = isEmptyLedger(snapshot);
+    const explicitClear = isExplicitCloudClearRequested();
+    if (empty && !explicitClear) return false;
+    if (remoteHasData.current && empty && !explicitClear) return false;
+    try {
+      await pushRemoteLedger(toSnapshot(snapshot));
+      pushedAt.current = snapshot.updatedAt;
+      if (empty) {
+        remoteHasData.current = false;
+        if (explicitClear) clearExplicitCloudClear();
+      } else {
+        remoteHasData.current = true;
+      }
+      setCloudSyncState({ phase: 'synced', lastFailure: null, lastSyncedAt: new Date().toISOString() });
+      return true;
+    } catch (error) {
+      setCloudSyncState({ phase: 'error', lastFailure: syncFailureFrom(error) });
+      toast.error(tRef.current('common.syncUploadFailed'));
+      return false;
+    }
+  }, []);
+
+  useEffect(() => {
+    registerCloudPushHandler(pushNow);
+    return () => registerCloudPushHandler(null);
+  }, [pushNow]);
+
   // Upload local edits only after the first pull, and never send an empty
   // ledger over real cloud data unless the user explicitly cleared it.
   useEffect(() => {
@@ -250,6 +287,7 @@ export function SyncBridge() {
 
     setCloudSyncState({ phase: 'pushing' });
     const timer = window.setTimeout(async () => {
+      if (pushedAt.current === dataRef.current.updatedAt) return;
       try {
         await pushRemoteLedger(toSnapshot(dataRef.current));
         pushedAt.current = dataRef.current.updatedAt;

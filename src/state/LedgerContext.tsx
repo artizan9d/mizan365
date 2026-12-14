@@ -72,7 +72,18 @@ interface LedgerContextValue {
 
 const LedgerContext = createContext<LedgerContextValue | null>(null);
 
-const touch = (data: LedgerData): LedgerData => ({ ...data, updatedAt: new Date().toISOString() });
+/**
+ * Stamps a strictly increasing modification time so two quick edits (e.g. the
+ * alerts toggle right before saving) can never share the same timestamp and
+ * be ignored by the upload effect or a timestamp-based cloud merge.
+ */
+const touch = (data: LedgerData): LedgerData => {
+  let stamp = new Date().toISOString();
+  if (data.updatedAt && stamp <= data.updatedAt) {
+    stamp = new Date(new Date(data.updatedAt).getTime() + 1).toISOString();
+  }
+  return { ...data, updatedAt: stamp };
+};
 
 export function LedgerProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<LedgerData>(EMPTY_LEDGER);
