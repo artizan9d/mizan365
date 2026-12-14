@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { CalendarClock, TrendingDown, TrendingUp } from 'lucide-react';
+import { CalendarClock, CreditCard, TrendingDown, TrendingUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getCategoryDisplayName, type Category, type CurrencyCode } from '@/lib/ledger';
 import { useI18n } from '@/i18n';
@@ -108,7 +108,8 @@ export function RecurringForecast({ months, currency, categoryById }: Props) {
             <ul className="mt-3 w-full min-w-0 max-w-full space-y-2">
               {active.items.map((item) => {
                 const category = item.categoryId ? categoryById.get(item.categoryId) : undefined;
-                const Icon = categoryIcon(category?.icon ?? 'dots');
+                const Icon =
+                  item.source === 'credit' ? CreditCard : categoryIcon(category?.icon ?? 'dots');
                 return (
                   <li key={item.id} className="flex w-full min-w-0 max-w-full items-center gap-2.5">
                     <span

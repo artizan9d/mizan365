@@ -3,6 +3,7 @@ import {
   ArrowUpRight,
   Banknote,
   Building2,
+  CreditCard,
   PiggyBank,
   Smartphone,
   Wallet,
@@ -25,6 +26,7 @@ const KIND_ICON: Record<AccountKind, LucideIcon> = {
   cash: Banknote,
   wallet: Smartphone,
   savings: PiggyBank,
+  credit: CreditCard,
 };
 
 export function AccountRow({

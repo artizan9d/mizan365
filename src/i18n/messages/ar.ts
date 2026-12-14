@@ -289,6 +289,12 @@ const ar = {
   'accounts.kindLabel': 'النوع',
   'accounts.openingBalanceLabel': 'الرصيد الافتتاحي',
   'accounts.openingBalanceHint': 'المبلغ الموجود في الحساب الآن قبل أي حركة تسجّلها.',
+  'accounts.billingCycleTitle': 'دورة فوترة البطاقة',
+  'accounts.statementClosingDayLabel': 'يوم إغلاق الكشف',
+  'accounts.statementDueDayLabel': 'يوم الاستحقاق',
+  'accounts.billingCycleHint':
+    'يوم من 1 إلى 31. تُحتسب مستحقات البطاقة تلقائيًا في تاريخ الاستحقاق وتظهر ضمن الالتزامات.',
+  'accounts.errorBillingDay': 'أدخل يومًا صحيحًا بين 1 و31 ليوم الإغلاق والاستحقاق.',
   'accounts.includeInTotalLabel': 'إظهار واحتساب ضمن إجمالي الرصيد',
   'accounts.includeInTotalHint':
     'عند إيقافها، يُعرض الحساب في القائمة دون جمع رصيده مع إجمالي حساباتك.',
@@ -661,6 +667,8 @@ const ar = {
   'ledger.accountKind.cash': 'نقدي',
   'ledger.accountKind.wallet': 'محفظة إلكترونية',
   'ledger.accountKind.savings': 'مدخرات',
+  'ledger.accountKind.credit': 'بطاقة ائتمان',
+  'ledger.creditCardDue': 'مستحقات {name}',
   'ledger.debtKind.debt': 'دين',
   'ledger.debtKind.loan': 'قرض',
   'ledger.debtKind.advance': 'سلفة',

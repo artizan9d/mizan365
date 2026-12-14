@@ -286,6 +286,12 @@ const ru: Partial<Record<MessageKey, string>> = {
   'accounts.openingBalanceLabel': 'Начальный баланс',
   'accounts.openingBalanceHint':
     'Сумма, которая сейчас на счёте, до любой записанной операции.',
+  'accounts.billingCycleTitle': 'Расчётный цикл карты',
+  'accounts.statementClosingDayLabel': 'День закрытия выписки',
+  'accounts.statementDueDayLabel': 'День платежа',
+  'accounts.billingCycleHint':
+    'День месяца (1–31). Расходы по карте переносятся на дату платежа и попадают в обязательства.',
+  'accounts.errorBillingDay': 'Укажите корректный день от 1 до 31 для закрытия и платежа.',
   'accounts.includeInTotalLabel': 'Показывать и учитывать в общем балансе',
   'accounts.includeInTotalHint':
     'Если выключено, счёт отображается в списке, но его баланс не прибавляется к итогу.',
@@ -665,6 +671,8 @@ Mizan — это личное приложение для управления �
   'ledger.accountKind.cash': 'Наличные',
   'ledger.accountKind.wallet': 'Электронный кошелёк',
   'ledger.accountKind.savings': 'Сбережения',
+  'ledger.accountKind.credit': 'Кредитная карта',
+  'ledger.creditCardDue': 'Платёж по {name}',
   'ledger.debtKind.debt': 'Долг',
   'ledger.debtKind.loan': 'Кредит',
   'ledger.debtKind.advance': 'Аванс',

@@ -287,6 +287,12 @@ const es: Partial<Record<MessageKey, string>> = {
   'accounts.openingBalanceLabel': 'Saldo inicial',
   'accounts.openingBalanceHint':
     'El importe que hay ahora en la cuenta antes de cualquier movimiento que registres.',
+  'accounts.billingCycleTitle': 'Ciclo de facturación de la tarjeta',
+  'accounts.statementClosingDayLabel': 'Día de cierre del estado',
+  'accounts.statementDueDayLabel': 'Día de vencimiento',
+  'accounts.billingCycleHint':
+    'Día del mes (1-31). Los cargos de la tarjeta se trasladan a la fecha de vencimiento y aparecen en los compromisos.',
+  'accounts.errorBillingDay': 'Introduce un día válido entre 1 y 31 para el cierre y el vencimiento.',
   'accounts.includeInTotalLabel': 'Mostrar y contar en el saldo total',
   'accounts.includeInTotalHint':
     'Si lo desactivas, la cuenta aparece en la lista pero su saldo no se suma al total.',
@@ -667,6 +673,8 @@ Para cualquier solicitud relacionada con tu privacidad, abre un ticket desde la 
   'ledger.accountKind.cash': 'Efectivo',
   'ledger.accountKind.wallet': 'Monedero electrónico',
   'ledger.accountKind.savings': 'Ahorros',
+  'ledger.accountKind.credit': 'Tarjeta de crédito',
+  'ledger.creditCardDue': 'Adeudo de {name}',
   'ledger.debtKind.debt': 'Deuda',
   'ledger.debtKind.loan': 'Préstamo',
   'ledger.debtKind.advance': 'Anticipo',

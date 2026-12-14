@@ -284,6 +284,12 @@ const arSD: Partial<Record<MessageKey, string>> = {
   'accounts.kindLabel': 'النوع',
   'accounts.openingBalanceLabel': 'الرصيد الافتتاحي',
   'accounts.openingBalanceHint': 'المبلغ الموجود في الحساب الآن قبل أي حركة تسجلها.',
+  'accounts.billingCycleTitle': 'دورة فوترة البطاقة',
+  'accounts.statementClosingDayLabel': 'يوم إغلاق الكشف',
+  'accounts.statementDueDayLabel': 'يوم الاستحقاق',
+  'accounts.billingCycleHint':
+    'يوم من 1 إلى 31. مستحقات البطاقة تنحسب تلقائيًا في تاريخ الاستحقاق وتظهر في الالتزامات.',
+  'accounts.errorBillingDay': 'أدخل يومًا صحيحًا بين 1 و31 للإغلاق والاستحقاق.',
   'accounts.includeInTotalLabel': 'أظهر واحسب ضمن إجمالي الرصيد',
   'accounts.includeInTotalHint':
     'لما تقفلها، الحساب يظهر في القائمة بدون ما يتجمع رصيده مع إجمالي حساباتك.',
@@ -654,6 +660,8 @@ const arSD: Partial<Record<MessageKey, string>> = {
   'ledger.accountKind.cash': 'كاش',
   'ledger.accountKind.wallet': 'محفظة إلكترونية',
   'ledger.accountKind.savings': 'مدخرات',
+  'ledger.accountKind.credit': 'بطاقة ائتمان',
+  'ledger.creditCardDue': 'مستحقات {name}',
   'ledger.debtKind.debt': 'دين',
   'ledger.debtKind.loan': 'قرض',
   'ledger.debtKind.advance': 'سلفة',

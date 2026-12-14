@@ -138,11 +138,12 @@ export default function DashboardPage() {
           transactions: data.transactions,
           debts: data.debts,
           accounts: data.accounts,
+          transfers: data.transfers,
         },
         1,
         month,
       )[0],
-    [data.accounts, data.debts, data.recurring, data.transactions, month],
+    [data.accounts, data.debts, data.recurring, data.transactions, data.transfers, month],
   );
   const nextMonthKey = shiftMonth(month, 1);
   const nextForecast = useMemo(
@@ -153,11 +154,12 @@ export default function DashboardPage() {
           transactions: data.transactions,
           debts: data.debts,
           accounts: data.accounts,
+          transfers: data.transfers,
         },
         1,
         nextMonthKey,
       )[0],
-    [data.accounts, data.debts, data.recurring, data.transactions, nextMonthKey],
+    [data.accounts, data.debts, data.recurring, data.transactions, data.transfers, nextMonthKey],
   );
   const isCurrentMonth = month === currentKey;
 

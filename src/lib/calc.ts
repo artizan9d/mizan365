@@ -1,5 +1,6 @@
 import {
   daysInMonth,
+  getAccountDisplayName,
   getCategoryDisplayName,
   monthDiff,
   monthKeyOf,
@@ -16,7 +17,7 @@ import {
   type TxType,
 } from './ledger';
 import { dueDatesFor } from './recurring';
-import type { MessageKey } from '@/i18n';
+import { translate, type MessageKey } from '@/i18n';
 
 export interface MonthSummary {
   key: string;
@@ -464,8 +465,8 @@ export function ruleMonthsPassed(rule: RecurringRule): number {
   return Math.max(monthDiff(rule.startMonth, monthKeyOf(todayIso())), 0);
 }
 
-/** Where a forecast item comes from: a recurring rule, a scheduled movement or a commitment. */
-export type ForecastSource = 'recurring' | 'scheduled' | 'commitment';
+/** Where a forecast item comes from: recurring rule, scheduled movement, commitment or credit card statement. */
+export type ForecastSource = 'recurring' | 'scheduled' | 'commitment' | 'credit';
 
 export interface ForecastItem {
   /** Stable key for lists. */
@@ -540,12 +541,56 @@ export interface DuesForecastInput {
   transactions: Transaction[];
   debts: Debt[];
   accounts: Account[];
+  transfers?: Transfer[];
+}
+
+const pad2 = (value: number) => String(value).padStart(2, '0');
+
+const lastDayOfMonth = (year: number, month: number) => new Date(year, month, 0).getDate();
+
+function isValidBillingDay(value: number | undefined): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 31;
+}
+
+/** ISO date of the statement closing that a movement dated `iso` belongs to. */
+function statementClosingDate(iso: string, closingDay: number): string {
+  const [year, month, day] = iso.split('-').map(Number);
+  const closingThisMonth = Math.min(closingDay, lastDayOfMonth(year, month));
+  if (day <= closingThisMonth) return `${year}-${pad2(month)}-${pad2(closingThisMonth)}`;
+  const nextYear = month === 12 ? year + 1 : year;
+  const nextMonth = month === 12 ? 1 : month + 1;
+  const nextClosing = Math.min(closingDay, lastDayOfMonth(nextYear, nextMonth));
+  return `${nextYear}-${pad2(nextMonth)}-${pad2(nextClosing)}`;
+}
+
+/** First due date strictly after the given statement closing date. */
+function statementDueDate(closingIso: string, dueDay: number): string {
+  const [year, month, day] = closingIso.split('-').map(Number);
+  const sameMonthDue = Math.min(dueDay, lastDayOfMonth(year, month));
+  if (sameMonthDue > day) return `${year}-${pad2(month)}-${pad2(sameMonthDue)}`;
+  const nextYear = month === 12 ? year + 1 : year;
+  const nextMonth = month === 12 ? 1 : month + 1;
+  return `${nextYear}-${pad2(nextMonth)}-${pad2(Math.min(dueDay, lastDayOfMonth(nextYear, nextMonth)))}`;
+}
+
+interface CreditCardAccount extends Account {
+  statementClosingDay: number;
+  statementDueDay: number;
+}
+
+function isBillingCard(account: Account): account is CreditCardAccount {
+  return (
+    account.kind === 'credit' &&
+    isValidBillingDay(account.statementClosingDay) &&
+    isValidBillingDay(account.statementDueDay)
+  );
 }
 
 /**
- * Everything the user owes in a month, merged from three sources without
- * duplication: active recurring rules, scheduled future expenses and payables
- * (debts owed by the user) whose due date falls in that month.
+ * Everything the user owes in a month, merged without duplication: active
+ * recurring rules, scheduled future expenses (strictly after today), payables
+ * (debts owed by the user) due in that month and the net credit-card
+ * statements falling due in that month.
  * Movements of accounts hidden from totals are ignored.
  */
 export function monthlyDuesForecast(
@@ -560,19 +605,72 @@ export function monthlyDuesForecast(
   const debtMovementIds = new Set(
     data.debts.map((debt) => debt.movementId).filter((id): id is string => Boolean(id)),
   );
+  const transfers = data.transfers ?? [];
 
   const activeRules = data.recurring.filter((rule) => rule.active && !isHidden(rule.accountId));
-  // Movements generated from recurring rules are already counted through the rule.
+  const billingCards = data.accounts.filter(
+    (account) => isBillingCard(account) && !isHidden(account.id),
+  );
+  const billingCardIds = new Set(billingCards.map((account) => account.id));
+
+  // Movements generated from recurring rules are already counted through the
+  // rule, and card charges are rolled over into their statement due date.
   const scheduled = data.transactions.filter(
     (tx) =>
       tx.type === 'expense' &&
       !tx.id.startsWith('rec_') &&
       !debtMovementIds.has(tx.id) &&
-      !isHidden(tx.accountId),
+      !isHidden(tx.accountId) &&
+      !billingCardIds.has(resolveAccountId(tx.accountId, data.accounts)),
   );
   const payables = data.debts.filter(
     (debt) => debt.direction === 'owed_by_me' && debtRemaining(debt) > 0 && Boolean(debt.dueDate),
   );
+
+  const cardDues = new Map<string, ForecastItem[]>();
+  billingCards.forEach((account) => {
+    const closingDay = account.statementClosingDay;
+    const dueDay = account.statementDueDay;
+    const cycles = new Map<string, { expense: number; paid: number }>();
+    const cycleOf = (iso: string) => statementClosingDate(iso, closingDay);
+
+    data.transactions.forEach((tx) => {
+      if (tx.type !== 'expense') return;
+      if (resolveAccountId(tx.accountId, data.accounts) !== account.id) return;
+      const closing = cycleOf(tx.date);
+      const entry = cycles.get(closing) ?? { expense: 0, paid: 0 };
+      entry.expense += tx.amount;
+      cycles.set(closing, entry);
+    });
+
+    transfers.forEach((transfer) => {
+      // Only repayments into the card (incoming transfers) settle a statement.
+      if (transfer.toAccountId !== account.id || transfer.fromAccountId === account.id) return;
+      const closing = cycleOf(transfer.date);
+      const entry = cycles.get(closing) ?? { expense: 0, paid: 0 };
+      entry.paid += transfer.amount;
+      cycles.set(closing, entry);
+    });
+
+    const cardName = getAccountDisplayName(account);
+    cycles.forEach((entry, closing) => {
+      const net = Math.round((entry.expense - entry.paid) * 100) / 100;
+      if (net <= 0) return;
+      const due = statementDueDate(closing, dueDay);
+      const key = monthKeyOf(due);
+      const list = cardDues.get(key) ?? [];
+      list.push({
+        id: `card_${account.id}_${closing}`,
+        source: 'credit',
+        title: translate('ledger.creditCardDue', { name: cardName }),
+        categoryId: null,
+        date: due,
+        amount: net,
+        type: 'expense',
+      });
+      cardDues.set(key, list);
+    });
+  });
 
   return Array.from({ length: months }, (_, index) => {
     const key = shiftMonth(from, index);
@@ -595,7 +693,8 @@ export function monthlyDuesForecast(
     });
 
     scheduled.forEach((tx) => {
-      if (monthKeyOf(tx.date) !== key || tx.date < today) return;
+      // Same-day movements are already logged, so only future dates are dues.
+      if (monthKeyOf(tx.date) !== key || tx.date <= today) return;
       items.push({
         id: `tx_${tx.id}`,
         source: 'scheduled',
@@ -620,6 +719,8 @@ export function monthlyDuesForecast(
         type: 'expense',
       });
     });
+
+    (cardDues.get(key) ?? []).forEach((item) => items.push(item));
 
     return buildForecastMonth(key, items);
   });

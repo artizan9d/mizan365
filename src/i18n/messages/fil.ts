@@ -289,6 +289,12 @@ const fil: Partial<Record<MessageKey, string>> = {
   'accounts.openingBalanceLabel': 'Panimulang balanse',
   'accounts.openingBalanceHint':
     'Ang halagang nasa account ngayon bago ang anumang transaksyong itatala.',
+  'accounts.billingCycleTitle': 'Billing cycle ng card',
+  'accounts.statementClosingDayLabel': 'Araw ng closing ng statement',
+  'accounts.statementDueDayLabel': 'Araw ng bayaran',
+  'accounts.billingCycleHint':
+    'Araw ng buwan (1-31). Awtomatikong dinadala ang mga gastos sa card sa araw ng bayaran at lumalabas sa mga bayarin.',
+  'accounts.errorBillingDay': 'Maglagay ng wastong araw mula 1 hanggang 31 para sa closing at bayaran.',
   'accounts.includeInTotalLabel': 'Ipakita at isama sa kabuuang balanse',
   'accounts.includeInTotalHint':
     'Kapag naka-off, nakalista pa rin ang account ngunit hindi idinadagdag ang balanse nito sa kabuuan.',
@@ -668,6 +674,8 @@ Para sa anumang kahilingang may kinalaman sa privacy, magbukas ng ticket mula sa
   'ledger.accountKind.cash': 'Cash',
   'ledger.accountKind.wallet': 'E-wallet',
   'ledger.accountKind.savings': 'Savings',
+  'ledger.accountKind.credit': 'Credit card',
+  'ledger.creditCardDue': 'Bayarin sa {name}',
   'ledger.debtKind.debt': 'Utang',
   'ledger.debtKind.loan': 'Pautang',
   'ledger.debtKind.advance': 'Advance',

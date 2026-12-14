@@ -287,6 +287,12 @@ const en: Partial<Record<MessageKey, string>> = {
   'accounts.openingBalanceLabel': 'Opening balance',
   'accounts.openingBalanceHint':
     'The amount currently in the account before any transaction you record.',
+  'accounts.billingCycleTitle': 'Card billing cycle',
+  'accounts.statementClosingDayLabel': 'Statement closing day',
+  'accounts.statementDueDayLabel': 'Payment due day',
+  'accounts.billingCycleHint':
+    'Day of the month (1-31). Card charges roll over to the due date and appear in dues automatically.',
+  'accounts.errorBillingDay': 'Enter a valid day between 1 and 31 for both closing and due days.',
   'accounts.includeInTotalLabel': 'Show and count in the total balance',
   'accounts.includeInTotalHint':
     'When off, the account is listed but its balance is not added to your total accounts.',
@@ -667,6 +673,8 @@ For any privacy-related request, open a ticket from the support page.`,
   'ledger.accountKind.cash': 'Cash',
   'ledger.accountKind.wallet': 'E-wallet',
   'ledger.accountKind.savings': 'Savings',
+  'ledger.accountKind.credit': 'Credit card',
+  'ledger.creditCardDue': '{name} dues',
   'ledger.debtKind.debt': 'Debt',
   'ledger.debtKind.loan': 'Loan',
   'ledger.debtKind.advance': 'Advance',

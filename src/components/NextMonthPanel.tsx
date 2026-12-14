@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarClock, HandCoins, Receipt, Repeat } from 'lucide-react';
+import { ArrowLeft, CalendarClock, CreditCard, HandCoins, Receipt, Repeat } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { getCategoryDisplayName, type Category, type CurrencyCode } from '@/lib/ledger';
@@ -35,6 +35,7 @@ export function NextMonthPanel({
   const income = forecast?.income ?? 0;
 
   const labelFor = (item: (typeof items)[number]) => {
+    if (item.source === 'credit') return t('ledger.accountKind.credit');
     if (item.source === 'commitment') return t('nav.commitments');
     const category = item.categoryId ? categoryById.get(item.categoryId) : undefined;
     return category
@@ -79,11 +80,13 @@ export function NextMonthPanel({
           {items.slice(0, 4).map((item) => {
             const category = item.categoryId ? categoryById.get(item.categoryId) : undefined;
             const Icon =
-              item.source === 'commitment'
-                ? HandCoins
-                : item.source === 'scheduled'
-                  ? Receipt
-                  : categoryIcon(category?.icon ?? 'dots');
+              item.source === 'credit'
+                ? CreditCard
+                : item.source === 'commitment'
+                  ? HandCoins
+                  : item.source === 'scheduled'
+                    ? Receipt
+                    : categoryIcon(category?.icon ?? 'dots');
             const color = category?.color ?? '#6B7A75';
             return (
               <li key={item.id} className="flex w-full min-w-0 max-w-full items-center gap-2.5">

@@ -406,12 +406,16 @@ function AddAccountDialog({
     color: string;
     note: string;
     includeInTotal: boolean;
+    statementClosingDay?: number;
+    statementDueDay?: number;
   }) => void;
 }) {
   const { data } = useLedger();
   const { t } = useI18n();
   const [name, setName] = useState('');
   const [kind, setKind] = useState<AccountKind>('bank');
+  const [closingDay, setClosingDay] = useState('');
+  const [dueDay, setDueDay] = useState('');
   const [opening, setOpening] = useState('');
   const [color, setColor] = useState(PALETTE[1]);
   const [includeInTotal, setIncludeInTotal] = useState(true);
@@ -420,6 +424,8 @@ function AddAccountDialog({
   const reset = () => {
     setName('');
     setKind('bank');
+    setClosingDay('');
+    setDueDay('');
     setOpening('');
     setColor(PALETTE[1]);
     setIncludeInTotal(true);
@@ -436,6 +442,19 @@ function AddAccountDialog({
       setError(t('accounts.errorNameTaken'));
       return;
     }
+    let statementClosingDay: number | undefined;
+    let statementDueDay: number | undefined;
+    if (kind === 'credit') {
+      const parsedClosing = Number.parseInt(closingDay, 10);
+      const parsedDue = Number.parseInt(dueDay, 10);
+      const validDay = (value: number) => Number.isInteger(value) && value >= 1 && value <= 31;
+      if (!validDay(parsedClosing) || !validDay(parsedDue)) {
+        setError(t('accounts.errorBillingDay'));
+        return;
+      }
+      statementClosingDay = parsedClosing;
+      statementDueDay = parsedDue;
+    }
     onSubmit({
       name: trimmed,
       kind,
@@ -443,6 +462,8 @@ function AddAccountDialog({
       color,
       note: '',
       includeInTotal,
+      statementClosingDay,
+      statementDueDay,
     });
     reset();
   };
@@ -488,7 +509,10 @@ function AddAccountDialog({
                   <button
                     key={value}
                     type="button"
-                    onClick={() => setKind(value)}
+                    onClick={() => {
+                      setKind(value);
+                      setError('');
+                    }}
                     aria-pressed={kind === value}
                     className={cn(
                       'flex h-11 items-center gap-2 rounded-xl border px-3 text-[13px] font-medium transition-colors',
@@ -504,6 +528,57 @@ function AddAccountDialog({
               })}
             </div>
           </div>
+
+          {kind === 'credit' && (
+            <div className="space-y-2.5 rounded-xl border border-border p-3">
+              <p className="text-[13px] font-medium text-foreground">
+                {t('accounts.billingCycleTitle')}
+              </p>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="acc-closing-day" className="text-[12px] text-muted-foreground">
+                    {t('accounts.statementClosingDayLabel')}
+                  </Label>
+                  <Input
+                    id="acc-closing-day"
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={31}
+                    value={closingDay}
+                    onChange={(event) => {
+                      setClosingDay(event.target.value);
+                      setError('');
+                    }}
+                    placeholder="25"
+                    className="num h-11 rounded-xl"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="acc-due-day" className="text-[12px] text-muted-foreground">
+                    {t('accounts.statementDueDayLabel')}
+                  </Label>
+                  <Input
+                    id="acc-due-day"
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={31}
+                    value={dueDay}
+                    onChange={(event) => {
+                      setDueDay(event.target.value);
+                      setError('');
+                    }}
+                    placeholder="4"
+                    className="num h-11 rounded-xl"
+                  />
+                </div>
+              </div>
+              <p className="text-[11.5px] leading-5 text-muted-foreground">
+                {t('accounts.billingCycleHint')}
+              </p>
+            </div>
+          )}
 
           <div className="space-y-2">
             <Label htmlFor="acc-open" className="text-[13px] text-muted-foreground">

@@ -284,6 +284,12 @@ const ja: Partial<Record<MessageKey, string>> = {
   'accounts.kindLabel': '種類',
   'accounts.openingBalanceLabel': '期首残高',
   'accounts.openingBalanceHint': '取引を記録する前の、口座にある現在の金額です。',
+  'accounts.billingCycleTitle': 'カードの請求サイクル',
+  'accounts.statementClosingDayLabel': '締め日',
+  'accounts.statementDueDayLabel': '支払期日',
+  'accounts.billingCycleHint':
+    '月の日付（1〜31）。カードの利用は支払期日にまとめられ、支払予定に表示されます。',
+  'accounts.errorBillingDay': '締め日と支払期日は 1〜31 の有効な日付を入力してください。',
   'accounts.includeInTotalLabel': '合計残高に表示して含める',
   'accounts.includeInTotalHint':
     'オフにすると、口座は一覧に表示されますが残高は合計に加算されません。',
@@ -658,6 +664,8 @@ Mizan は、取引・約束・予算を記録し、そのレポートを表示�
   'ledger.accountKind.cash': '現金',
   'ledger.accountKind.wallet': '電子ウォレット',
   'ledger.accountKind.savings': '貯蓄',
+  'ledger.accountKind.credit': 'クレジットカード',
+  'ledger.creditCardDue': '{name} の請求',
   'ledger.debtKind.debt': '債務',
   'ledger.debtKind.loan': 'ローン',
   'ledger.debtKind.advance': '前借り',

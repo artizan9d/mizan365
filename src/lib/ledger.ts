@@ -2,7 +2,7 @@ import { getActiveLang, isolateLtr, translate, type MessageKey } from '@/i18n';
 
 export type TxType = 'income' | 'expense';
 export type PaymentMethod = 'cash' | 'card' | 'wallet';
-export type AccountKind = 'bank' | 'cash' | 'wallet' | 'savings';
+export type AccountKind = 'bank' | 'cash' | 'wallet' | 'savings' | 'credit';
 export type DebtDirection = 'owed_by_me' | 'owed_to_me';
 export type DebtKind = 'debt' | 'loan' | 'advance' | 'agreement' | 'other';
 
@@ -24,6 +24,10 @@ export interface Account {
   note: string;
   /** Whether the account's balance counts towards the grand total (default true). */
   includeInTotal?: boolean;
+  /** Credit cards: day of month (1-31) the monthly statement closes, e.g. 25. */
+  statementClosingDay?: number;
+  /** Credit cards: day of month (1-31) the statement payment is due, e.g. 4. */
+  statementDueDay?: number;
 }
 
 export interface Transaction {
@@ -287,6 +291,9 @@ export const ACCOUNT_LABELS: Record<AccountKind, string> = {
   },
   get savings() {
     return translate('ledger.accountKind.savings');
+  },
+  get credit() {
+    return translate('ledger.accountKind.credit');
   },
 };
 
