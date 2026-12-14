@@ -1,4 +1,4 @@
-import { Image as ImageIcon, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { Bell, Image as ImageIcon, MoreHorizontal, Pencil, Star, Trash2 } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -54,9 +54,26 @@ export function TransactionRow({
       </span>
 
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[15px] font-medium text-foreground">
-          {transaction.note || getCategoryDisplayName(category, 'common.movement')}
-        </p>
+        <div className="flex min-w-0 items-center gap-1.5">
+          <p className="min-w-0 truncate text-[15px] font-medium text-foreground">
+            {transaction.note || getCategoryDisplayName(category, 'common.movement')}
+          </p>
+          {transaction.isImportant && (
+            <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-primary/10 px-1.5 py-px text-[10px] font-semibold text-primary">
+              <Star className="h-2.5 w-2.5" strokeWidth={2} />
+              {t('common.importantBadge')}
+            </span>
+          )}
+          {transaction.remindByEmail && (
+            <span
+              title={t('common.remindByEmailLabel')}
+              className="inline-flex shrink-0 items-center rounded-full bg-secondary p-1 text-muted-foreground"
+            >
+              <Bell className="h-2.5 w-2.5" strokeWidth={2} />
+              <span className="sr-only">{t('common.remindBadge')}</span>
+            </span>
+          )}
+        </div>
         <p className="mt-0.5 flex items-center gap-1.5 truncate text-[12px] text-muted-foreground">
           <span>{getCategoryDisplayName(category)}</span>
           {account && (

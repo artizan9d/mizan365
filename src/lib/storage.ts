@@ -14,6 +14,7 @@ import {
   type Transfer,
   type Account,
 } from './ledger';
+import { normalizeAlertSettings } from './alerts';
 import { materializeRecurring } from './recurring';
 
 const STORAGE_KEY = 'mizan.ledger.v3';
@@ -88,7 +89,11 @@ function normalize(raw: Partial<LedgerData>): LedgerData {
 
   return {
     version: 3,
-    settings: { ...DEFAULT_SETTINGS, ...raw.settings } as Settings,
+    settings: {
+      ...DEFAULT_SETTINGS,
+      ...raw.settings,
+      alerts: normalizeAlertSettings((raw.settings as Partial<Settings> | undefined)?.alerts),
+    } as Settings,
     categories,
     accounts: normalizedAccounts,
     transactions,

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { matchPath, useLocation } from 'react-router-dom';
-import { CalendarDays, Check, Info, Landmark, Plus, Wallet } from 'lucide-react';
+import { Bell, CalendarDays, Check, Info, Landmark, Plus, Star, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   Dialog,
@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -65,6 +66,8 @@ export function TransactionDialog({
   const [accountId, setAccountId] = useState(data.accounts[0]?.id ?? 'acc_cash');
   const [date, setDate] = useState(todayIso());
   const [note, setNote] = useState('');
+  const [isImportant, setIsImportant] = useState(false);
+  const [remindByEmail, setRemindByEmail] = useState(false);
   const [error, setError] = useState('');
   const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
 
@@ -82,10 +85,14 @@ export function TransactionDialog({
       setAccountId(resolveAccountId(transaction.accountId, data.accounts));
       setDate(transaction.date);
       setNote(transaction.note);
+      setIsImportant(transaction.isImportant === true);
+      setRemindByEmail(transaction.remindByEmail === true);
     } else {
       setType(defaultType);
       setAmount('');
       setNote('');
+      setIsImportant(false);
+      setRemindByEmail(false);
       setDate(defaultDate || todayIso());
       // Prefer the account opened on screen, then any explicit default, then the first.
       const preferred = defaultAccountId ?? routeAccountId;
@@ -154,6 +161,8 @@ export function TransactionDialog({
       accountId,
       date,
       note: note.trim(),
+      isImportant: isImportant || remindByEmail,
+      remindByEmail,
     };
     if (transaction) {
       updateTransaction(transaction.id, payload);
@@ -333,6 +342,43 @@ export function TransactionDialog({
               rows={2}
               className="resize-none rounded-xl bg-card text-sm"
             />
+          </div>
+
+          <div className="min-w-0 max-w-full space-y-2">
+            <label
+              htmlFor="tx-important"
+              className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-3"
+            >
+              <Checkbox
+                id="tx-important"
+                checked={isImportant}
+                onCheckedChange={(value) => setIsImportant(value === true)}
+                className="mt-0.5"
+              />
+              <span className="min-w-0">
+                <span className="flex items-center gap-1.5 text-[13px] font-medium text-foreground">
+                  <Star className="h-3.5 w-3.5 text-primary" strokeWidth={1.9} />
+                  {t('common.importantLabel')}
+                </span>
+                <span className="mt-0.5 block text-[11.5px] leading-5 text-muted-foreground">
+                  {t('common.importantHint')}
+                </span>
+              </span>
+            </label>
+            <label
+              htmlFor="tx-remind"
+              className="flex cursor-pointer items-center gap-3 rounded-xl border border-border p-3"
+            >
+              <Checkbox
+                id="tx-remind"
+                checked={remindByEmail}
+                onCheckedChange={(value) => setRemindByEmail(value === true)}
+              />
+              <span className="flex min-w-0 items-center gap-1.5 text-[13px] font-medium text-foreground">
+                <Bell className="h-3.5 w-3.5 shrink-0 text-primary" strokeWidth={1.9} />
+                {t('common.remindByEmailLabel')}
+              </span>
+            </label>
           </div>
 
           {budgetHint && (

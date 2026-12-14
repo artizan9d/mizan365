@@ -217,6 +217,20 @@ export function translate(key: MessageKey, params?: TranslateParams): string {
   );
 }
 
+/** Translate into an explicit language (used by server-side email composition). */
+export function translateFor(lang: Lang, key: MessageKey, params?: TranslateParams): string {
+  const template = MESSAGES[lang]?.[key] ?? ar[key] ?? String(key);
+  if (!params) return template;
+  return template.replace(/\{(\w+)\}/g, (match, name: string) =>
+    params[name] !== undefined ? String(params[name]) : match,
+  );
+}
+
+/** Switch the out-of-React translation language (server/worker contexts). */
+export function setActiveLang(lang: Lang): void {
+  activeLang = lang;
+}
+
 /** Currency formatting outside React, following the active language. */
 export function formatCurrencyText(
   value: number,

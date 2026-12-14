@@ -1,0 +1,21 @@
+# Mizan365 due-date email alerts worker (Cloudflare Workers)
+# Deploy:   cd worker && npx wrangler deploy
+# Secrets:  npx wrangler secret put EMAIL_API_KEY
+#
+# LEDGERS is the KV namespace that stores each user's synced ledger under
+# `ledger:<userId>` keys; the daily cron scans it, collects the dues that fall
+# inside each user's reminder window and emails them through Brevo.
+name = "mizan365-alerts"
+main = "index.ts"
+compatibility_date = "2024-11-01"
+
+[triggers]
+crons = ["0 7 * * *"]
+
+[vars]
+APP_URL = "https://mizan365.com"
+EMAIL_FROM = "alerts@mizan365.com"
+
+[[kv_namespaces]]
+binding = "LEDGERS"
+id = "REPLACE_WITH_LEDGERS_KV_NAMESPACE_ID"

@@ -14,6 +14,7 @@ import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { useI18n } from '@/i18n';
 import { usePWAInstall } from '@/hooks/use-pwa-install';
 import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
+import { AlertSettingsCard } from '@/components/AlertSettingsCard';
 import { CategoryFormDialog } from '@/components/CategoryFormDialog';
 import { categoryIcon } from '@/lib/icons';
 import {
@@ -216,6 +217,8 @@ export default function SettingsPage() {
           </>
         )}
       </section>
+
+      <AlertSettingsCard />
 
       {isOwner && (
         <section className="rounded-2xl border border-border bg-card p-5">

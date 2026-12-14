@@ -39,6 +39,10 @@ export interface Transaction {
   date: string;
   note: string;
   method?: PaymentMethod;
+  /** Marked as important by the user: highlighted in lists and included in email alerts. */
+  isImportant?: boolean;
+  /** Ask for an email reminder on the due date. */
+  remindByEmail?: boolean;
 }
 
 export interface Transfer {
@@ -109,13 +113,50 @@ export type CurrencyCode =
   | 'BRL'
   | 'EUR';
 
+export interface AlertTypes {
+  /** Recurring bills, scheduled movements and credit card statements. */
+  recurringBills: boolean;
+  /** Debts owed to the user (money to collect). */
+  debtReceivable: boolean;
+  /** Debts and commitments the user has to pay. */
+  debtPayable: boolean;
+  /** Movements flagged as important / remind by email. */
+  importantItems: boolean;
+}
+
+export interface AlertSettings {
+  enabled: boolean;
+  /** Recipient address; defaults to the signed-in Google account email. */
+  email: string;
+  /** Days before the due date to remind (0 = same day, 1 = day before, 3 = 3 days before). */
+  leadDays: number[];
+  types: AlertTypes;
+  /** App language used to compose the email. */
+  lang?: string;
+}
+
 export interface Settings {
   appName: string;
   ownerName: string;
   currency: CurrencyCode;
   hasDemoData: boolean;
   onboarded: boolean;
+  alerts: AlertSettings;
 }
+
+export const DEFAULT_ALERT_TYPES: AlertTypes = {
+  recurringBills: true,
+  debtReceivable: true,
+  debtPayable: true,
+  importantItems: true,
+};
+
+export const DEFAULT_ALERT_SETTINGS: AlertSettings = {
+  enabled: false,
+  email: '',
+  leadDays: [0, 1, 3],
+  types: DEFAULT_ALERT_TYPES,
+};
 
 export interface LedgerData {
   version: number;
@@ -654,6 +695,7 @@ export const DEFAULT_SETTINGS: Settings = {
   currency: 'EGP',
   hasDemoData: false,
   onboarded: false,
+  alerts: DEFAULT_ALERT_SETTINGS,
 };
 
 export const EMPTY_LEDGER: LedgerData = {
