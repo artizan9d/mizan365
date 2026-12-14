@@ -2,10 +2,9 @@ import { getSessionToken } from './auth';
 import type { AlertSettings, LedgerData } from './ledger';
 import type { Lang } from '@/i18n/locales';
 
-const ALERTS_API_URL = (import.meta.env.VITE_SYNC_API_URL || 'https://api.mizan365.com').replace(
-  /\/$/,
-  '',
-);
+const ALERTS_API_URL = (
+  import.meta.env.VITE_ALERTS_API_URL || 'https://mizan365-alerts.artizan9d.workers.dev'
+).replace(/\/$/, '');
 
 export interface TestAlertResult {
   ok: boolean;

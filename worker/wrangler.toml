@@ -8,6 +8,7 @@
 name = "mizan365-alerts"
 main = "index.ts"
 compatibility_date = "2024-11-01"
+account_id = "66d5e72a6a0952bf8ad5b5c4b19e5188"
 
 [triggers]
 crons = ["0 7 * * *"]
@@ -18,4 +19,4 @@ EMAIL_FROM = "alerts@mizan365.com"
 
 [[kv_namespaces]]
 binding = "LEDGERS"
-id = "REPLACE_WITH_LEDGERS_KV_NAMESPACE_ID"
+id = "e09412405d4844e083339fb773c3abef"
