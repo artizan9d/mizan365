@@ -230,7 +230,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               aria-hidden
               className="pointer-events-none absolute inset-x-8 top-0 h-px rounded-full bg-[hsl(0_0%_100%/0.85)]"
             />
-            <div className="grid grid-cols-7 gap-1 p-1.5">
+            <div className="grid grid-cols-7 gap-0.5 p-1.5">
               {MOBILE_NAV.map((item) => (
                 <NavLink
                   key={item.to}
@@ -238,30 +238,33 @@ export function AppShell({ children }: { children: ReactNode }) {
                   end={item.to === '/'}
                   className={({ isActive }) =>
                     cn(
-                      'relative flex min-h-[54px] min-w-0 flex-col items-center justify-center gap-1 rounded-[20px] px-0.5 text-[10px] font-semibold transition-all duration-200 ease-out',
+                      'relative flex min-h-[54px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-[20px] px-0.5 transition-all duration-200 ease-out',
                       isActive
-                        ? 'bg-primary text-primary-foreground shadow-[0_10px_20px_-12px_rgba(20,35,31,0.8)]'
-                        : 'text-muted-foreground hover:bg-[hsl(var(--secondary)/0.7)] hover:text-foreground active:scale-[0.97]',
+                        ? 'text-primary'
+                        : 'text-muted-foreground hover:text-foreground active:scale-[0.97]',
                     )
                   }
                 >
                   {({ isActive }) => (
                     <>
-                      <item.icon
-                        className={cn(
-                          'h-4 w-4 transition-transform duration-200',
-                          isActive && 'scale-105',
-                        )}
-                        strokeWidth={isActive ? 2.1 : 1.8}
-                      />
-                      <span className="leading-none whitespace-nowrap">{t(item.labelKey)}</span>
                       <span
-                        aria-hidden
                         className={cn(
-                          'absolute bottom-1.5 h-1 w-1 rounded-full bg-primary-foreground transition-opacity duration-200',
-                          isActive ? 'opacity-90' : 'opacity-0',
+                          'grid place-items-center rounded-full px-2.5 py-1 transition-all duration-200',
+                          isActive &&
+                            'bg-primary text-primary-foreground shadow-[0_10px_20px_-12px_rgba(20,35,31,0.8)]',
                         )}
-                      />
+                      >
+                        <item.icon
+                          className={cn(
+                            'h-4 w-4 transition-transform duration-200',
+                            isActive && 'scale-105',
+                          )}
+                          strokeWidth={isActive ? 2.1 : 1.8}
+                        />
+                      </span>
+                      <span className="text-[9.5px] font-semibold leading-tight whitespace-nowrap">
+                        {t(item.labelKey)}
+                      </span>
                     </>
                   )}
                 </NavLink>
