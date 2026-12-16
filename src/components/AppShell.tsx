@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   Landmark,
   Plus,
+  Receipt,
   Repeat,
   Scale,
   Settings as SettingsIcon,
@@ -49,12 +50,14 @@ const NAV: { to: string; labelKey: MessageKey; icon: typeof LayoutDashboard }[] 
   { to: '/accounts', labelKey: 'nav.accounts', icon: Landmark },
   { to: '/commitments', labelKey: 'nav.commitments', icon: HandCoins },
   { to: '/recurring', labelKey: 'nav.recurring', icon: Repeat },
+  { to: '/bills', labelKey: 'nav.bills', icon: Receipt },
   { to: '/budgets', labelKey: 'nav.budgets', icon: Target },
   { to: '/settings', labelKey: 'nav.settings', icon: SettingsIcon },
   { to: '/profile', labelKey: 'nav.profile', icon: UserRound },
 ];
 
-const MOBILE_NAV = [NAV[0], NAV[1], NAV[3], NAV[2], NAV[5], NAV[7]];
+const MOBILE_NAV_PATHS = ['/', '/transactions', '/bills', '/commitments', '/accounts', '/budgets', '/profile'];
+const MOBILE_NAV = NAV.filter((item) => MOBILE_NAV_PATHS.includes(item.to));
 
 interface DialogState {
   open: boolean;
@@ -227,7 +230,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               aria-hidden
               className="pointer-events-none absolute inset-x-8 top-0 h-px rounded-full bg-[hsl(0_0%_100%/0.85)]"
             />
-            <div className="grid grid-cols-6 gap-1 p-1.5">
+            <div className="grid grid-cols-7 gap-1 p-1.5">
               {MOBILE_NAV.map((item) => (
                 <NavLink
                   key={item.to}

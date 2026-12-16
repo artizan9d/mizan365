@@ -74,6 +74,7 @@ function toLedgerInput(source: Partial<LedgerData>): AlertLedgerInput {
     transfers: Array.isArray(source.transfers) ? source.transfers : [],
     recurring: Array.isArray(source.recurring) ? source.recurring : [],
     debts: Array.isArray(source.debts) ? source.debts : [],
+    bills: Array.isArray(source.bills) ? source.bills : [],
     settings: source.settings
       ? { currency: source.settings.currency, ownerName: source.settings.ownerName }
       : undefined,

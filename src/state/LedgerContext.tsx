@@ -13,6 +13,7 @@ import {
   openingIncomeCategoryId,
   todayIso,
   type Account,
+  type Bill,
   type Category,
   type Debt,
   type DebtPayment,
@@ -38,6 +39,14 @@ import {
   type CardCategoryMigrationResult,
 } from '@/lib/cardMigration';
 
+/** Fields captured when settling a bill for a given period. */
+export interface BillPaymentInput {
+  amount: number;
+  accountId: string;
+  paidDate: string;
+  periodKey: string;
+}
+
 interface LedgerContextValue {
   data: LedgerData;
   ready: boolean;
@@ -58,6 +67,11 @@ interface LedgerContextValue {
   deleteDebt: (id: string) => void;
   addDebtPayment: (debtId: string, payment: Omit<DebtPayment, 'id'>) => void;
   deleteDebtPayment: (debtId: string, paymentId: string) => void;
+  addBill: (input: Omit<Bill, 'id' | 'payments'>) => void;
+  updateBill: (id: string, patch: Partial<Omit<Bill, 'id'>>) => void;
+  deleteBill: (id: string) => void;
+  /** Records a settlement for the given period and books the matching expense. */
+  payBill: (billId: string, payment: BillPaymentInput) => void;
   updateSettings: (patch: Partial<Settings>) => void;
   upsertBudget: (categoryId: string, budget: number | null) => void;
   addCategory: (input: Omit<Category, 'id'>) => Category;
@@ -344,6 +358,75 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     [mutate],
   );
 
+  const addBill = useCallback(
+    (input: Omit<Bill, 'id' | 'payments'>) => {
+      mutate((prev) => ({
+        ...prev,
+        bills: [...prev.bills, { ...input, id: createId('bill'), payments: [] }],
+      }));
+    },
+    [mutate],
+  );
+
+  const updateBill = useCallback(
+    (id: string, patch: Partial<Omit<Bill, 'id'>>) => {
+      mutate((prev) => ({
+        ...prev,
+        bills: prev.bills.map((bill) => (bill.id === id ? { ...bill, ...patch } : bill)),
+      }));
+    },
+    [mutate],
+  );
+
+  const deleteBill = useCallback(
+    (id: string) => {
+      mutate((prev) => ({ ...prev, bills: prev.bills.filter((bill) => bill.id !== id) }));
+    },
+    [mutate],
+  );
+
+  const payBill = useCallback(
+    (billId: string, payment: BillPaymentInput) => {
+      mutate((prev) => {
+        const bill = prev.bills.find((item) => item.id === billId);
+        if (!bill) return prev;
+        const transactionId = createId('tx');
+        const movement: Transaction = {
+          id: transactionId,
+          type: 'expense',
+          amount: payment.amount,
+          categoryId: bill.categoryId,
+          accountId: payment.accountId,
+          date: payment.paidDate,
+          note: bill.name,
+        };
+        return {
+          ...prev,
+          transactions: [...prev.transactions, movement],
+          bills: prev.bills.map((item) =>
+            item.id === billId
+              ? {
+                  ...item,
+                  payments: [
+                    ...item.payments,
+                    {
+                      id: createId('pay'),
+                      periodKey: payment.periodKey,
+                      amount: payment.amount,
+                      paidDate: payment.paidDate,
+                      accountId: payment.accountId,
+                      transactionId,
+                    },
+                  ],
+                }
+              : item,
+          ),
+        };
+      });
+    },
+    [mutate],
+  );
+
   const updateSettings = useCallback(
     (patch: Partial<Settings>) => {
       mutate((prev) => ({ ...prev, settings: { ...prev.settings, ...patch } }));
@@ -478,6 +561,10 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       deleteDebt,
       addDebtPayment,
       deleteDebtPayment,
+      addBill,
+      updateBill,
+      deleteBill,
+      payBill,
       updateSettings,
       upsertBudget,
       addCategory,
@@ -509,6 +596,10 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       deleteDebt,
       addDebtPayment,
       deleteDebtPayment,
+      addBill,
+      updateBill,
+      deleteBill,
+      payBill,
       updateSettings,
       upsertBudget,
       addCategory,

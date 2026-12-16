@@ -7,6 +7,7 @@ import {
   type Account,
   type AlertSettings,
   type AlertTypes,
+  type Bill,
   type CurrencyCode,
   type Debt,
   type RecurringRule,
@@ -43,6 +44,7 @@ export interface AlertLedgerInput {
   transfers?: Transfer[];
   recurring?: RecurringRule[];
   debts?: Debt[];
+  bills?: Bill[];
   settings?: { currency?: CurrencyCode; ownerName?: string };
 }
 
@@ -142,6 +144,7 @@ export function collectDueAlerts(options: CollectAlertsOptions): DueAlert[] {
   const transfers = data.transfers ?? [];
   const recurring = data.recurring ?? [];
   const debts = data.debts ?? [];
+  const bills = data.bills ?? [];
 
   // Movements flagged as important are reported once, under their own category.
   const importantTxIds = new Set(
@@ -151,7 +154,7 @@ export function collectDueAlerts(options: CollectAlertsOptions): DueAlert[] {
   if (types.recurringBills) {
     const months = monthDiff(monthKeyOf(today), monthKeyOf(horizon)) + 1;
     const forecast = monthlyDuesForecast(
-      { recurring, transactions, debts, accounts, transfers },
+      { recurring, transactions, debts, accounts, transfers, bills },
       months,
       monthKeyOf(today),
     );

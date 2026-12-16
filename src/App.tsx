@@ -17,6 +17,7 @@ import AccountDetailPage from './pages/AccountDetailPage';
 import StatementPage from './pages/StatementPage';
 import CommitmentsPage from './pages/CommitmentsPage';
 import RecurringPage from './pages/RecurringPage';
+import BillsPage from './pages/BillsPage';
 import BudgetsPage from './pages/BudgetsPage';
 import SettingsPage from './pages/SettingsPage';
 import ProfilePage from './pages/ProfilePage';
@@ -40,6 +41,7 @@ const AppRoutes = () => (
     <Route path="/statement" element={wrap(<StatementPage />)} />
     <Route path="/commitments" element={wrap(<CommitmentsPage />)} />
     <Route path="/recurring" element={wrap(<RecurringPage />)} />
+    <Route path="/bills" element={wrap(<BillsPage />)} />
     <Route path="/budgets" element={wrap(<BudgetsPage />)} />
     <Route path="/settings" element={wrap(<SettingsPage />)} />
     <Route path="/platform-settings" element={wrap(<PlatformSettingsPage />)} />

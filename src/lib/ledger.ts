@@ -91,6 +91,38 @@ export interface Debt {
   payments: DebtPayment[];
 }
 
+/** How often a bill comes due. */
+export type BillFrequency = 'monthly' | 'yearly' | 'once';
+
+/** A single recorded settlement of a bill for one period. */
+export interface BillPayment {
+  id: string;
+  /** Month the payment settles, e.g. "2026-12". */
+  periodKey: string;
+  amount: number;
+  paidDate: string;
+  accountId: string;
+  /** Id of the expense movement created alongside this payment, when any. */
+  transactionId?: string | null;
+}
+
+export interface Bill {
+  id: string;
+  name: string;
+  /** Default (estimated) amount due every period. */
+  amount: number;
+  /** Day of month (1-31) a monthly bill comes due. */
+  dueDay: number;
+  categoryId: string;
+  /** Account suggested when paying; optional. */
+  defaultAccountId?: string;
+  frequency: BillFrequency;
+  /** Full due date (YYYY-MM-DD) for yearly and one-time bills. */
+  dueDate?: string | null;
+  active: boolean;
+  payments: BillPayment[];
+}
+
 export type CurrencyCode =
   | 'EGP'
   | 'SAR'
@@ -168,6 +200,7 @@ export interface LedgerData {
   transfers: Transfer[];
   recurring: RecurringRule[];
   debts: Debt[];
+  bills: Bill[];
 }
 
 export const CURRENCIES: Record<CurrencyCode, { readonly label: string; symbol: string }> = {
@@ -353,6 +386,18 @@ export const DEBT_KIND_LABELS: Record<DebtKind, string> = {
   },
   get other() {
     return translate('ledger.debtKind.other');
+  },
+};
+
+export const BILL_FREQUENCY_LABELS: Record<BillFrequency, string> = {
+  get monthly() {
+    return translate('bills.freqMonthly');
+  },
+  get yearly() {
+    return translate('bills.freqYearly');
+  },
+  get once() {
+    return translate('bills.freqOnce');
   },
 };
 
@@ -708,4 +753,5 @@ export const EMPTY_LEDGER: LedgerData = {
   transfers: [],
   recurring: [],
   debts: [],
+  bills: [],
 };

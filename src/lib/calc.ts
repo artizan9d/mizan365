@@ -8,6 +8,7 @@ import {
   shiftMonth,
   todayIso,
   type Account,
+  type Bill,
   type Category,
   type Debt,
   type LedgerData,
@@ -414,6 +415,61 @@ export function sortDebts(debts: Debt[]): Debt[] {
   });
 }
 
+/* ---------- bills ---------- */
+
+/** ISO due date of a bill within the given month, or null when it falls outside. */
+export function billDueDate(bill: Bill, periodKey: string): string | null {
+  if (bill.frequency !== 'monthly') return bill.dueDate ?? null;
+  const [year, month] = periodKey.split('-').map(Number);
+  const day = Math.min(Math.max(bill.dueDay || 1, 1), daysInMonth(periodKey));
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+/** True when the bill is active and comes due within the given month. */
+export function isBillDueIn(bill: Bill, periodKey: string): boolean {
+  if (!bill.active) return false;
+  if (bill.frequency === 'monthly') return true;
+  const due = bill.dueDate;
+  return Boolean(due) && monthKeyOf(due as string) === periodKey;
+}
+
+/** Total amount already settled for the given period. */
+export function billPaidIn(bill: Bill, periodKey: string): number {
+  return bill.payments
+    .filter((payment) => payment.periodKey === periodKey)
+    .reduce((sum, payment) => sum + payment.amount, 0);
+}
+
+/** True once a settlement is recorded for the given period. */
+export function isBillPaidIn(bill: Bill, periodKey: string): boolean {
+  return bill.payments.some((payment) => payment.periodKey === periodKey);
+}
+
+/** Outstanding balance owed on a credit card (never negative). */
+export function creditCardOutstanding(
+  account: Account,
+  transactions: Transaction[],
+  transfers: Transfer[],
+  accounts: Account[],
+): number {
+  const balance = accountBalance(account, transactions, transfers, accounts);
+  return balance < 0 ? Math.round(-balance * 100) / 100 : 0;
+}
+
+/** True when a repayment into the card was recorded within the given month. */
+export function creditCardPaidIn(
+  account: Account,
+  transfers: Transfer[],
+  periodKey: string,
+): boolean {
+  return transfers.some(
+    (transfer) =>
+      transfer.toAccountId === account.id &&
+      transfer.fromAccountId !== account.id &&
+      monthKeyOf(transfer.date) === periodKey,
+  );
+}
+
 /* ---------- recurring ---------- */
 
 export function recurringMonthlyCommitment(rules: RecurringRule[]): number {
@@ -465,8 +521,8 @@ export function ruleMonthsPassed(rule: RecurringRule): number {
   return Math.max(monthDiff(rule.startMonth, monthKeyOf(todayIso())), 0);
 }
 
-/** Where a forecast item comes from: recurring rule, scheduled movement, commitment or credit card statement. */
-export type ForecastSource = 'recurring' | 'scheduled' | 'commitment' | 'credit';
+/** Where a forecast item comes from: recurring rule, scheduled movement, commitment, bill or credit card statement. */
+export type ForecastSource = 'recurring' | 'scheduled' | 'commitment' | 'credit' | 'bill';
 
 export interface ForecastItem {
   /** Stable key for lists. */
@@ -542,6 +598,7 @@ export interface DuesForecastInput {
   debts: Debt[];
   accounts: Account[];
   transfers?: Transfer[];
+  bills?: Bill[];
 }
 
 const pad2 = (value: number) => String(value).padStart(2, '0');
@@ -626,6 +683,7 @@ export function monthlyDuesForecast(
   const payables = data.debts.filter(
     (debt) => debt.direction === 'owed_by_me' && debtRemaining(debt) > 0 && Boolean(debt.dueDate),
   );
+  const bills = (data.bills ?? []).filter((bill) => bill.active);
 
   const cardDues = new Map<string, ForecastItem[]>();
   billingCards.forEach((account) => {
@@ -721,6 +779,22 @@ export function monthlyDuesForecast(
     });
 
     (cardDues.get(key) ?? []).forEach((item) => items.push(item));
+
+    // Bills that fall due this month and have not been settled yet.
+    bills.forEach((bill) => {
+      if (!isBillDueIn(bill, key) || isBillPaidIn(bill, key)) return;
+      const due = billDueDate(bill, key);
+      if (!due) return;
+      items.push({
+        id: `bill_${bill.id}_${key}`,
+        source: 'bill',
+        title: bill.name,
+        categoryId: bill.categoryId,
+        date: due,
+        amount: bill.amount,
+        type: 'expense',
+      });
+    });
 
     return buildForecastMonth(key, items);
   });

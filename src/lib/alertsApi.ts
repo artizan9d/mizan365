@@ -41,6 +41,7 @@ export async function sendTestAlertEmail(payload: {
           transfers: payload.data.transfers,
           recurring: payload.data.recurring,
           debts: payload.data.debts,
+          bills: payload.data.bills,
           settings: {
             currency: payload.data.settings.currency,
             ownerName: payload.data.settings.ownerName,

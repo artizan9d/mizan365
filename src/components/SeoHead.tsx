@@ -14,6 +14,7 @@ const PAGE_KEYS: Record<string, MessageKey> = {
   '/budgets': 'seo.page.budgets',
   '/commitments': 'seo.page.commitments',
   '/recurring': 'seo.page.recurring',
+  '/bills': 'seo.page.bills',
   '/statement': 'seo.page.statement',
   '/profile': 'seo.page.profile',
   '/settings': 'settings.title',

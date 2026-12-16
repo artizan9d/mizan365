@@ -13,6 +13,7 @@ import {
   type Transaction,
   type Transfer,
   type Account,
+  type Bill,
 } from './ledger';
 import { normalizeAlertSettings } from './alerts';
 import { materializeRecurring } from './recurring';
@@ -108,6 +109,16 @@ function normalize(raw: Partial<LedgerData>): LedgerData {
       installments: debt.installments && debt.installments > 0 ? debt.installments : 1,
       movementId: debt.movementId ?? null,
     })),
+    bills: (raw.bills ?? []).map((bill) => ({
+      ...bill,
+      amount: Number(bill.amount) || 0,
+      dueDay: bill.dueDay && bill.dueDay >= 1 && bill.dueDay <= 31 ? bill.dueDay : 1,
+      frequency: bill.frequency ?? 'monthly',
+      dueDate: bill.dueDate ?? null,
+      defaultAccountId: bill.defaultAccountId || undefined,
+      active: bill.active !== false,
+      payments: Array.isArray(bill.payments) ? bill.payments : [],
+    })),
     updatedAt: raw.updatedAt ?? new Date().toISOString(),
   };
 }
@@ -179,6 +190,7 @@ export interface LedgerLike {
   transfers?: Transfer[] | null;
   recurring?: RecurringRule[] | null;
   debts?: Debt[] | null;
+  bills?: Bill[] | null;
   accounts?: Account[] | null;
   categories?: Category[] | null;
   settings?: Partial<Settings> | null;
@@ -197,7 +209,8 @@ export function isEmptyLedger(data: LedgerLike): boolean {
     (data.transactions?.length ?? 0) === 0 &&
     (data.transfers?.length ?? 0) === 0 &&
     (data.recurring?.length ?? 0) === 0 &&
-    (data.debts?.length ?? 0) === 0;
+    (data.debts?.length ?? 0) === 0 &&
+    (data.bills?.length ?? 0) === 0;
   if (!noRecords) return false;
 
   const accounts = data.accounts ?? [];
@@ -255,6 +268,7 @@ export interface RemoteSnapshot {
   transfers: Transfer[];
   recurring: RecurringRule[];
   debts: Debt[];
+  bills: Bill[];
   updatedAt: string;
 }
 
@@ -267,6 +281,7 @@ export function toSnapshot(data: LedgerData): RemoteSnapshot {
     transfers: data.transfers,
     recurring: data.recurring,
     debts: data.debts,
+    bills: data.bills,
     updatedAt: data.updatedAt,
   };
 }
@@ -285,6 +300,7 @@ export function fromSnapshot(snapshot: Partial<RemoteSnapshot>, base: LedgerData
     transfers: snapshot.transfers ?? base.transfers,
     recurring: snapshot.recurring ?? base.recurring,
     debts: snapshot.debts ?? base.debts,
+    bills: snapshot.bills ?? base.bills,
     updatedAt: snapshot.updatedAt ?? base.updatedAt,
   });
   return materializeRecurring(merged);
