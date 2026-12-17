@@ -317,6 +317,8 @@ const ru: Partial<Record<MessageKey, string>> = {
   'transactions.deleteDesc': '«{name}» будет окончательно удалена из вашего журнала.',
   'transactions.transactionFallback': 'Операция',
   'transactions.shareText': 'Операция из приложения {app}',
+  'transactions.filterTransfer': 'Перевод',
+  'transactions.transferTotal': 'Переводы {amount}',
 
   // Accounts page
   'accounts.title': 'Счета',
@@ -372,6 +374,8 @@ const ru: Partial<Record<MessageKey, string>> = {
   'accounts.colorAria': 'Цвет {color}',
   'accounts.addButton': 'Добавить счёт',
   'accounts.cancel': 'Отмена',
+  'accounts.showMoreTransfers': 'Показать ещё ({count})',
+  'accounts.showLessTransfers': 'Свернуть',
 
   // Budgets page
   'budgets.title': 'Бюджет',
@@ -415,6 +419,16 @@ const ru: Partial<Record<MessageKey, string>> = {
   'budgets.budgetAria': 'Бюджет: {name}',
   'budgets.toastBudgetUpdated': 'Бюджет обновлён',
   'budgets.toastBudgetCleared': 'Лимит бюджета снят',
+  'budgets.usageRate': 'Процент использования',
+  'budgets.safeDailyLimit': 'Безопасный дневной лимит расходов',
+  'budgets.daysLeft': 'До конца месяца {count} дн.',
+  'budgets.donutTitle': 'Расходы по категориям',
+  'budgets.barTitle': 'Бюджет и фактические расходы',
+  'budgets.badgeOver': 'Превышен',
+  'budgets.badgeNear': 'Близко к лимиту',
+  'budgets.badgeWithin': 'В пределах бюджета',
+  'budgets.noData': 'Нет данных для отображения в этом месяце.',
+  'budgets.chartPlanned': 'Запланированный бюджет',
 
   // Commitments page
   'commitments.title': 'Обязательства',

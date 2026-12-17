@@ -317,6 +317,8 @@ const pt: Partial<Record<MessageKey, string>> = {
   'transactions.deleteDesc': '«{name}» será eliminado definitivamente do seu livro.',
   'transactions.transactionFallback': 'Movimento',
   'transactions.shareText': 'Um movimento da aplicação {app}',
+  'transactions.filterTransfer': 'Transferência',
+  'transactions.transferTotal': 'Transferências {amount}',
 
   // Accounts page
   'accounts.title': 'Contas',
@@ -373,6 +375,8 @@ const pt: Partial<Record<MessageKey, string>> = {
   'accounts.colorAria': 'Cor {color}',
   'accounts.addButton': 'Adicionar conta',
   'accounts.cancel': 'Cancelar',
+  'accounts.showMoreTransfers': 'Mostrar mais ({count})',
+  'accounts.showLessTransfers': 'Mostrar menos',
 
   // Budgets page
   'budgets.title': 'Orçamento',
@@ -416,6 +420,16 @@ const pt: Partial<Record<MessageKey, string>> = {
   'budgets.budgetAria': 'Orçamento de {name}',
   'budgets.toastBudgetUpdated': 'Orçamento atualizado',
   'budgets.toastBudgetCleared': 'Limite do orçamento removido',
+  'budgets.usageRate': 'Taxa de utilização',
+  'budgets.safeDailyLimit': 'Limite diário de gasto seguro',
+  'budgets.daysLeft': 'Faltam {count} dias no mês',
+  'budgets.donutTitle': 'Gastos por categoria',
+  'budgets.barTitle': 'Orçamento vs gasto real',
+  'budgets.badgeOver': 'Excedido',
+  'budgets.badgeNear': 'Perto do limite',
+  'budgets.badgeWithin': 'Dentro do orçamento',
+  'budgets.noData': 'Sem dados para mostrar este mês.',
+  'budgets.chartPlanned': 'Orçamento planeado',
 
   // Commitments page
   'commitments.title': 'Compromissos',

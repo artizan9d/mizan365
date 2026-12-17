@@ -46,9 +46,20 @@ export function BalancePanel({
         className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/55 to-transparent"
       />
 
+      {onShare && (
+        <button
+          type="button"
+          onClick={onShare}
+          className="absolute left-4 top-4 z-10 flex max-w-[45%] items-center gap-1.5 rounded-full border border-white/15 bg-black/25 px-3 py-1.5 text-[11.5px] font-medium text-primary-foreground backdrop-blur-md transition-colors hover:bg-black/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+        >
+          <ImageIcon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.9} />
+          <span className="truncate">{t('common.shareAsImage')}</span>
+        </button>
+      )}
+
       <div className="relative w-full min-w-0 max-w-full">
-        <div className="flex w-full min-w-0 max-w-full flex-wrap items-start justify-between gap-2">
-          <div className="min-w-0">
+        <div className="flex w-full min-w-0 max-w-full flex-col items-start gap-2">
+          <div className="min-w-0 max-w-full">
             <p className="text-[12.5px] font-medium text-primary-foreground/75">
               {ownerName ? t('common.ownerPrefix', { name: ownerName }) : ''}
               {t('common.balanceOfMonth', { month: monthName })}
@@ -63,23 +74,11 @@ export function BalancePanel({
               </bdi>
             </p>
           </div>
-          <div className="flex min-w-0 max-w-full flex-row items-center gap-2">
-            <span className="max-w-full rounded-full border border-white/15 bg-black/25 px-3 py-1.5 text-[11.5px] font-medium backdrop-blur-md">
-              {summary.income > 0
-                ? t('common.savingShare', { percent: percent(summary.savingRate) })
-                : t('common.noIncomeYet')}
-            </span>
-            {onShare && (
-              <button
-                type="button"
-                onClick={onShare}
-                className="flex max-w-full items-center gap-1.5 rounded-full border border-white/15 bg-black/25 px-3 py-1.5 text-[11.5px] font-medium text-primary-foreground backdrop-blur-md transition-colors hover:bg-black/40 focus-visible:ring-2 focus-visible:ring-white/70"
-              >
-                <ImageIcon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.9} />
-                <span className="truncate">{t('common.shareAsImage')}</span>
-              </button>
-            )}
-          </div>
+          <span className="max-w-full rounded-full border border-white/15 bg-black/25 px-3 py-1.5 text-[11.5px] font-medium backdrop-blur-md">
+            {summary.income > 0
+              ? t('common.savingShare', { percent: percent(summary.savingRate) })
+              : t('common.noIncomeYet')}
+          </span>
         </div>
 
         <div className="mt-4 w-full min-w-0">

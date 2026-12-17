@@ -1,6 +1,15 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Copy, Plus, Repeat, Search, SlidersHorizontal } from 'lucide-react';
+import {
+  ArrowLeftRight,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Plus,
+  Repeat,
+  Search,
+  SlidersHorizontal,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -15,16 +24,18 @@ import { transactionShareOptions } from '@/lib/shareImage';
 import { excludedAccountIds, groupByDate, monthSummary, resolveAccountId, transactionsOfMonth } from '@/lib/calc';
 import { useI18n } from '@/i18n';
 import {
+  getAccountDisplayName,
   getCategoryDisplayName,
   monthKeyOf,
   shiftMonth,
   toIso,
   todayIso,
   type Transaction,
+  type Transfer,
   type TxType,
 } from '@/lib/ledger';
 
-type Filter = 'all' | TxType;
+type Filter = 'all' | TxType | 'transfer';
 
 export default function TransactionsPage() {
   const { data, deleteTransaction } = useLedger();
@@ -46,6 +57,10 @@ export default function TransactionsPage() {
     () => new Map(data.accounts.map((account) => [account.id, account])),
     [data.accounts],
   );
+  const accountName = (id: string | null | undefined) => {
+    const account = id ? accountById.get(id) : undefined;
+    return account ? getAccountDisplayName(account) : '';
+  };
 
   // Same totals as the month panel: hidden accounts are excluded.
   const summary = useMemo(
@@ -72,6 +87,24 @@ export default function TransactionsPage() {
   }, [categoryById, data.transactions, filter, month, query]);
 
   const groups = useMemo(() => groupByDate(rows), [rows]);
+
+  // Transfers of the selected month, shown only when the "transfer" filter is on.
+  const monthTransfers = useMemo<Transfer[]>(() => {
+    const term = query.trim().toLowerCase();
+    return data.transfers
+      .filter((transfer) => monthKeyOf(transfer.date) === month)
+      .filter((transfer) => {
+        if (!term) return true;
+        const from = accountName(transfer.fromAccountId);
+        const to = accountName(transfer.toAccountId);
+        return `${transfer.note} ${from} ${to}`.toLowerCase().includes(term);
+      })
+      .sort((a, b) => b.date.localeCompare(a.date));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [accountById, data.transfers, month, query]);
+
+  const isTransferFilter = filter === 'transfer';
+  const hasRows = isTransferFilter ? monthTransfers.length > 0 : rows.length > 0;
   const filteredTotals = useMemo(
     () => ({
       income: rows
@@ -104,60 +137,68 @@ export default function TransactionsPage() {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-[22px] font-semibold text-foreground md:text-[26px]">
+    <div className="w-full min-w-0 max-w-full space-y-4 overflow-x-hidden">
+      {/* Compact header: title + month switcher in one row, compact buttons below */}
+      <div className="flex w-full min-w-0 max-w-full flex-col gap-2">
+        <div className="flex min-w-0 items-center justify-between gap-2">
+          <h1 className="min-w-0 truncate text-[21px] font-semibold text-foreground md:text-[24px]">
             {t('transactions.title')}
           </h1>
-          <p className="mt-1 text-[13px] text-muted-foreground">{t('transactions.subtitle')}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="outline"
-            onClick={() => setCopyOpen(true)}
-            className="h-11 shrink-0 gap-2 rounded-xl border-primary/30 text-[13px] font-semibold text-primary hover:bg-primary/10"
-          >
-            <Copy className="h-4 w-4" strokeWidth={2} />
-            {t('transactions.copyLastMonth')}
-          </Button>
-          <Button
-            asChild
-            variant="secondary"
-            className="h-11 shrink-0 gap-2 rounded-xl bg-secondary text-[13px] font-semibold text-secondary-foreground hover:bg-secondary/80"
-          >
-            <Link to="/recurring">
-              <Repeat className="h-4 w-4" strokeWidth={2} />
-              {t('transactions.recurring')}
-            </Link>
-          </Button>
-          <div className="flex items-center gap-1 rounded-xl border border-border bg-card p-1">
+          <div className="flex shrink-0 items-center gap-1 rounded-xl border border-border bg-card p-1">
             <button
               type="button"
               onClick={() => setMonth((prev) => shiftMonth(prev, -1))}
-              className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              className="grid h-8 w-8 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
               aria-label={t('transactions.prevMonthAria')}
             >
               <ChevronRight className="h-4 w-4" strokeWidth={2} />
             </button>
-            <span className="min-w-[104px] text-center text-[13px] font-semibold text-foreground">
+            <span className="min-w-[92px] max-w-[42vw] truncate text-center text-[13px] font-semibold text-foreground">
               {monthName(month)}
             </span>
             <button
               type="button"
               onClick={() => setMonth((prev) => shiftMonth(prev, 1))}
-              className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              className="grid h-8 w-8 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
               aria-label={t('transactions.nextMonthAria')}
             >
               <ChevronLeft className="h-4 w-4" strokeWidth={2} />
             </button>
           </div>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            asChild
+            variant="secondary"
+            className="h-9 shrink-0 gap-1.5 rounded-lg bg-secondary px-3 text-[12.5px] font-semibold text-secondary-foreground hover:bg-secondary/80"
+          >
+            <Link to="/recurring">
+              <Repeat className="h-3.5 w-3.5" strokeWidth={2} />
+              {t('transactions.recurring')}
+            </Link>
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => setCopyOpen(true)}
+            className="h-9 shrink-0 gap-1.5 rounded-lg border-primary/30 px-3 text-[12.5px] font-semibold text-primary hover:bg-primary/10"
+          >
+            <Copy className="h-3.5 w-3.5" strokeWidth={2} />
+            {t('transactions.copyLastMonth')}
+          </Button>
+          <Button
+            onClick={() => compose.openNew('expense')}
+            className="ms-auto h-9 shrink-0 gap-1.5 rounded-lg px-3 text-[12.5px] font-semibold"
+          >
+            <Plus className="h-3.5 w-3.5" strokeWidth={2.2} />
+            {t('transactions.newTransaction')}
+          </Button>
+        </div>
       </div>
 
       <AdSlotBanner placement="transactions_top" />
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      {/* Compact single-row summary bar (income | expense | remaining) */}
+      <div className="grid grid-cols-3 gap-2">
         <SummaryTile
           label={t('transactions.monthIncome')}
           value={formatCurrency(summary.income, currency)}
@@ -174,13 +215,26 @@ export default function TransactionsPage() {
       </div>
 
       <section className="rounded-2xl border border-border bg-card">
-        <div className="flex flex-col gap-3 border-b border-border p-4 md:flex-row md:items-center">
-          <div className="flex gap-1 rounded-xl bg-secondary p-1">
+        {/* Compact search + quick filters, directly above the list */}
+        <div className="flex flex-col gap-2 border-b border-border p-3 md:flex-row md:items-center">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={t('transactions.searchPlaceholder')}
+              aria-label={t('transactions.searchAria')}
+              className="h-9 rounded-lg bg-background pe-9 text-[13px]"
+            />
+          </div>
+
+          <div className="flex shrink-0 gap-1 overflow-x-auto rounded-lg bg-secondary p-1">
             {(
               [
                 { value: 'all', label: t('transactions.filterAll') },
                 { value: 'expense', label: t('transactions.filterExpense') },
                 { value: 'income', label: t('transactions.filterIncome') },
+                { value: 'transfer', label: t('transactions.filterTransfer') },
               ] as { value: Filter; label: string }[]
             ).map((item) => (
               <button
@@ -189,7 +243,7 @@ export default function TransactionsPage() {
                 onClick={() => setFilter(item.value)}
                 aria-pressed={filter === item.value}
                 className={cn(
-                  'h-9 rounded-lg px-3 text-[13px] font-medium transition-colors',
+                  'h-8 shrink-0 whitespace-nowrap rounded-md px-3 text-[12.5px] font-medium transition-colors',
                   filter === item.value
                     ? 'bg-card text-foreground shadow-[0_1px_2px_rgba(20,35,31,0.08)]'
                     : 'text-muted-foreground hover:text-foreground',
@@ -199,29 +253,10 @@ export default function TransactionsPage() {
               </button>
             ))}
           </div>
-
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={t('transactions.searchPlaceholder')}
-              aria-label={t('transactions.searchAria')}
-              className="h-11 rounded-xl bg-background pe-9 text-[13px]"
-            />
-          </div>
-
-          <Button
-            onClick={() => compose.openNew('expense')}
-            className="h-11 shrink-0 gap-2 rounded-xl text-[13px] font-semibold"
-          >
-            <Plus className="h-4 w-4" strokeWidth={2.2} />
-            {t('transactions.newTransaction')}
-          </Button>
         </div>
 
-        {rows.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 px-5 py-16 text-center">
+        {!hasRows ? (
+          <div className="flex flex-col items-center gap-2 px-5 py-14 text-center">
             <span className="grid h-12 w-12 place-items-center rounded-xl bg-secondary text-muted-foreground">
               <SlidersHorizontal className="h-5 w-5" strokeWidth={1.8} />
             </span>
@@ -230,6 +265,35 @@ export default function TransactionsPage() {
             </p>
             <p className="text-[13px] text-muted-foreground">{t('transactions.emptyBody')}</p>
           </div>
+        ) : isTransferFilter ? (
+          <ul className="divide-y divide-border">
+            {monthTransfers.map((transfer) => (
+              <li key={transfer.id} className="flex items-center gap-2.5 px-4 py-2.5">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-secondary text-primary">
+                  <ArrowLeftRight className="h-4 w-4" strokeWidth={1.9} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[13px] font-medium text-foreground">
+                    {accountName(transfer.fromAccountId)} ← {accountName(transfer.toAccountId)}
+                  </p>
+                  <p className="num truncate text-[11px] text-muted-foreground">
+                    {formatDate(new Date(`${transfer.date}T12:00:00`), {
+                      day: 'numeric',
+                      month: 'long',
+                    })}
+                    {transfer.note ? ` · ${transfer.note}` : ''}
+                  </p>
+                </div>
+                <span
+                  dir="ltr"
+                  style={{ unicodeBidi: 'isolate' }}
+                  className="num shrink-0 text-[13px] font-semibold text-foreground"
+                >
+                  {formatCurrency(transfer.amount, currency)}
+                </span>
+              </li>
+            ))}
+          </ul>
         ) : (
           <div className="divide-y divide-border">
             {groups.map((group) => (
@@ -270,22 +334,37 @@ export default function TransactionsPage() {
           </div>
         )}
 
-        {rows.length > 0 && (
+        {hasRows && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3 text-[12px] text-muted-foreground">
             <span className="num">
-              {t('transactions.count', { count: formatNumber(rows.length) })}
+              {t('transactions.count', {
+                count: formatNumber(isTransferFilter ? monthTransfers.length : rows.length),
+              })}
             </span>
             <span className="num flex gap-3">
-              <span>
-                {t('transactions.incomeTotal', {
-                  amount: formatCurrency(filteredTotals.income, currency),
-                })}
-              </span>
-              <span>
-                {t('transactions.expenseTotal', {
-                  amount: formatCurrency(filteredTotals.expense, currency),
-                })}
-              </span>
+              {isTransferFilter ? (
+                <span>
+                  {t('transactions.transferTotal', {
+                    amount: formatCurrency(
+                      monthTransfers.reduce((sum, transfer) => sum + transfer.amount, 0),
+                      currency,
+                    ),
+                  })}
+                </span>
+              ) : (
+                <>
+                  <span>
+                    {t('transactions.incomeTotal', {
+                      amount: formatCurrency(filteredTotals.income, currency),
+                    })}
+                  </span>
+                  <span>
+                    {t('transactions.expenseTotal', {
+                      amount: formatCurrency(filteredTotals.expense, currency),
+                    })}
+                  </span>
+                </>
+              )}
             </span>
           </div>
         )}
@@ -350,7 +429,7 @@ function SummaryTile({
   return (
     <div
       className={cn(
-        'rounded-2xl border p-4',
+        'min-w-0 rounded-xl border px-3 py-2.5',
         highlight
           ? 'relative overflow-hidden border-emerald-300/25 bg-[linear-gradient(135deg,#07261d_0%,#0f3d2f_52%,#051c15_100%)] text-primary-foreground shadow-[0_20px_50px_-12px_rgba(4,28,21,0.65)]'
           : 'border-border bg-card',
@@ -368,16 +447,16 @@ function SummaryTile({
           />
         </>
       )}
-      <div className="relative">
+      <div className="relative min-w-0">
         <p
           className={cn(
-            'text-[12px]',
+            'truncate text-[11px]',
             highlight ? 'text-primary-foreground/75' : 'text-muted-foreground',
           )}
         >
           {label}
         </p>
-        <p className="num mt-1.5 text-[19px] font-semibold">{value}</p>
+        <p className="num mt-1 truncate text-[15px] font-semibold">{value}</p>
       </div>
     </div>
   );

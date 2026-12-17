@@ -772,10 +772,22 @@ export function monthlyDuesForecast(
     });
 
     const cardName = getAccountDisplayName(account);
+    // Next occurrence of the due day on or after today. A statement that closes
+    // during the current month keeps its payment in this same month as long as
+    // the due day has not passed yet, instead of rolling over to the next month.
+    const dueAnchor = nextDayOnOrAfter(dueDay, today);
+    const currentMonthKey = monthKeyOf(today);
     cycles.forEach((entry, closing) => {
       const net = Math.round((entry.expense - entry.paid) * 100) / 100;
       if (net <= 0) return;
-      const due = statementDueDate(closing, dueDay);
+      let due = statementDueDate(closing, dueDay);
+      if (
+        monthKeyOf(closing) === currentMonthKey &&
+        monthKeyOf(dueAnchor) === currentMonthKey &&
+        due > dueAnchor
+      ) {
+        due = dueAnchor;
+      }
       const key = monthKeyOf(due);
       const list = cardDues.get(key) ?? [];
       list.push({

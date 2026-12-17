@@ -319,6 +319,8 @@ const fil: Partial<Record<MessageKey, string>> = {
   'transactions.deleteDesc': 'Permanenteng buburahin ang “{name}” mula sa iyong ledger.',
   'transactions.transactionFallback': 'Transaksyon',
   'transactions.shareText': 'Isang transaksyon mula sa {app} app',
+  'transactions.filterTransfer': 'Transfer',
+  'transactions.transferTotal': 'Mga transfer {amount}',
 
   // Accounts page
   'accounts.title': 'Mga account',
@@ -375,6 +377,8 @@ const fil: Partial<Record<MessageKey, string>> = {
   'accounts.colorAria': 'Kulay {color}',
   'accounts.addButton': 'Idagdag ang account',
   'accounts.cancel': 'Kanselahin',
+  'accounts.showMoreTransfers': 'Ipakita pa ({count})',
+  'accounts.showLessTransfers': 'Ipakita ang mas kaunti',
 
   // Budgets page
   'budgets.title': 'Badyet',
@@ -418,6 +422,16 @@ const fil: Partial<Record<MessageKey, string>> = {
   'budgets.budgetAria': 'Badyet para sa {name}',
   'budgets.toastBudgetUpdated': 'Na-update ang badyet',
   'budgets.toastBudgetCleared': 'Naalis ang limitasyon ng badyet',
+  'budgets.usageRate': 'Rate ng paggamit',
+  'budgets.safeDailyLimit': 'Ligtas na pang-araw-araw na limitasyon sa gastos',
+  'budgets.daysLeft': '{count} araw ang natitira sa buwan',
+  'budgets.donutTitle': 'Gastos ayon sa kategorya',
+  'budgets.barTitle': 'Badyet vs aktwal na gastos',
+  'budgets.badgeOver': 'Lumampas',
+  'budgets.badgeNear': 'Malapit sa limitasyon',
+  'budgets.badgeWithin': 'Nasa loob ng badyet',
+  'budgets.noData': 'Walang data na ipapakita ngayong buwan.',
+  'budgets.chartPlanned': 'Planadong badyet',
 
   // Commitments page
   'commitments.title': 'Mga obligasyon',

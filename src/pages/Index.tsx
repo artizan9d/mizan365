@@ -272,7 +272,7 @@ export default function DashboardPage() {
   if (!ready || waitingForCloud) return <DashboardSkeleton />;
 
   return (
-    <div className="w-full min-w-0 max-w-full space-y-4">
+    <div className="w-full min-w-0 max-w-full space-y-4 overflow-x-hidden">
       <div className="flex w-full min-w-0 max-w-full items-center justify-between gap-3">
         <h1 className="min-w-0 truncate text-[21px] font-semibold leading-tight text-foreground md:text-[24px]">
           {ownerName ? t('dashboard.greeting', { name: ownerName }) : t('dashboard.title')}
@@ -342,23 +342,13 @@ export default function DashboardPage() {
           </section>
 
           {/* Financial KPIs */}
-          <section className="grid gap-3 sm:grid-cols-2">
+          <section className="grid gap-3">
             <KpiCard
               to="/accounts"
               icon={<Wallet className="h-4 w-4" strokeWidth={1.9} />}
               label={t('dashboard.availableLiquidity')}
               value={formatCurrency(availableLiquidity, currency)}
               hint={t('dashboard.availableLiquidityHint')}
-            />
-            <KpiCard
-              to="/bills"
-              icon={<CalendarClock className="h-4 w-4" strokeWidth={1.9} />}
-              label={t('dashboard.currentDues')}
-              value={formatCurrency(currentForecast?.expense ?? 0, currency)}
-              hint={t('dashboard.nextDuesHint', {
-                amount: formatCurrency(nextForecast?.expense ?? 0, currency),
-              })}
-              tone="warn"
             />
           </section>
 
@@ -461,12 +451,12 @@ export default function DashboardPage() {
           {/* (2) Accounts & cards quick summary */}
           <section className="rounded-2xl border border-border bg-card p-4 md:p-5">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-[15px] font-semibold text-foreground">
+              <h2 className="min-w-0 truncate text-[15px] font-semibold text-foreground">
                 {t('dashboard.accountsCardsTitle')}
               </h2>
               <Link
                 to="/accounts"
-                className="rounded-lg px-2 py-1 text-[12px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+                className="shrink-0 rounded-lg px-2 py-1 text-[12px] font-medium text-muted-foreground transition-colors hover:text-foreground"
               >
                 {t('dashboard.manage')}
               </Link>
@@ -515,12 +505,12 @@ export default function DashboardPage() {
           {/* (3) Active budgets */}
           <section className="rounded-2xl border border-border bg-card p-4 md:p-5">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-[15px] font-semibold text-foreground">
+              <h2 className="min-w-0 truncate text-[15px] font-semibold text-foreground">
                 {t('dashboard.activeBudgetsTitle')}
               </h2>
               <Link
                 to="/budgets"
-                className="rounded-lg px-2 py-1 text-[12px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+                className="shrink-0 rounded-lg px-2 py-1 text-[12px] font-medium text-muted-foreground transition-colors hover:text-foreground"
               >
                 {t('dashboard.manageBudgets')}
               </Link>
@@ -564,67 +554,6 @@ export default function DashboardPage() {
               </ul>
             )}
           </section>
-
-          {/* (4) Latest transactions */}
-          <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
-            <section className="rounded-2xl border border-border bg-card p-5">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-[15px] font-semibold text-foreground">
-                  {t('dashboard.recentTransactions')}
-                </h2>
-                <Link
-                  to="/transactions"
-                  className="rounded-lg px-2 py-1 text-[12px] font-medium text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  {t('dashboard.viewAll')}
-                </Link>
-              </div>
-
-              {recent.length === 0 ? (
-                <p className="py-10 text-center text-[13px] text-muted-foreground">
-                  {t('dashboard.noTransactionsThisMonth')}
-                </p>
-              ) : (
-                <div className="mt-2 divide-y divide-border/70">
-                  {recentGroups.map(([date, items]) => (
-                    <div key={date} className="py-1 first:pt-0">
-                      <p className="px-1 pt-2 text-[11px] font-medium text-muted-foreground">
-                        {dayName(date)}
-                      </p>
-                      {items.map((tx) => (
-                        <TransactionRow
-                          key={tx.id}
-                          transaction={tx}
-                          category={categoryById.get(tx.categoryId)}
-                          currency={currency}
-                          onEdit={() => compose.openEdit(tx)}
-                          onDelete={() => setPendingDelete(tx)}
-                        />
-                      ))}
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <Button
-                variant="outline"
-                onClick={() => compose.openNew('expense')}
-                className="mt-3 h-11 w-full gap-2 rounded-xl border-dashed text-[13px] font-medium"
-              >
-                <Plus className="h-4 w-4" strokeWidth={2.2} />
-                {t('dashboard.addAnother')}
-              </Button>
-            </section>
-
-            <div className="space-y-4">
-              <CategoryBreakdown items={expenseByCategory} currency={currency} limit={5} />
-              <DailyAverage
-                average={averageDailyExpense(data.transactions, month, data.accounts)}
-                noSpend={noSpendDays(data.transactions, month, data.accounts)}
-                currency={currency}
-              />
-            </div>
-          </div>
 
           <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
             <MonthlyChart series={series} currency={currency} />
@@ -678,6 +607,67 @@ export default function DashboardPage() {
               showChevron
             />
           </section>
+
+          {/* Latest transactions (moved to the bottom, just above the footer) */}
+          <div className="grid w-full min-w-0 max-w-full gap-4 lg:grid-cols-[1.6fr_1fr]">
+            <section className="rounded-2xl border border-border bg-card p-5">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="min-w-0 truncate text-[15px] font-semibold text-foreground">
+                  {t('dashboard.recentTransactions')}
+                </h2>
+                <Link
+                  to="/transactions"
+                  className="shrink-0 rounded-lg px-2 py-1 text-[12px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  {t('dashboard.viewAll')}
+                </Link>
+              </div>
+
+              {recent.length === 0 ? (
+                <p className="py-10 text-center text-[13px] text-muted-foreground">
+                  {t('dashboard.noTransactionsThisMonth')}
+                </p>
+              ) : (
+                <div className="mt-2 divide-y divide-border/70">
+                  {recentGroups.map(([date, items]) => (
+                    <div key={date} className="py-1 first:pt-0">
+                      <p className="px-1 pt-2 text-[11px] font-medium text-muted-foreground">
+                        {dayName(date)}
+                      </p>
+                      {items.map((tx) => (
+                        <TransactionRow
+                          key={tx.id}
+                          transaction={tx}
+                          category={categoryById.get(tx.categoryId)}
+                          currency={currency}
+                          onEdit={() => compose.openEdit(tx)}
+                          onDelete={() => setPendingDelete(tx)}
+                        />
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <Button
+                variant="outline"
+                onClick={() => compose.openNew('expense')}
+                className="mt-3 h-11 w-full gap-2 rounded-xl border-dashed text-[13px] font-medium"
+              >
+                <Plus className="h-4 w-4" strokeWidth={2.2} />
+                {t('dashboard.addAnother')}
+              </Button>
+            </section>
+
+            <div className="space-y-4">
+              <CategoryBreakdown items={expenseByCategory} currency={currency} limit={5} />
+              <DailyAverage
+                average={averageDailyExpense(data.transactions, month, data.accounts)}
+                noSpend={noSpendDays(data.transactions, month, data.accounts)}
+                currency={currency}
+              />
+            </div>
+          </div>
         </>
       )}
 

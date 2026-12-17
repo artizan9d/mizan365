@@ -316,6 +316,8 @@ const zh: Partial<Record<MessageKey, string>> = {
   'transactions.deleteDesc': '“{name}”将从你的账本中永久删除。',
   'transactions.transactionFallback': '交易',
   'transactions.shareText': '来自 {app} 应用的一笔交易',
+  'transactions.filterTransfer': '转账',
+  'transactions.transferTotal': '转账 {amount}',
 
   // Accounts page
   'accounts.title': '账户',
@@ -367,6 +369,8 @@ const zh: Partial<Record<MessageKey, string>> = {
   'accounts.colorAria': '颜色 {color}',
   'accounts.addButton': '添加账户',
   'accounts.cancel': '取消',
+  'accounts.showMoreTransfers': '显示更多（{count}）',
+  'accounts.showLessTransfers': '收起',
 
   // Budgets page
   'budgets.title': '预算',
@@ -409,6 +413,16 @@ const zh: Partial<Record<MessageKey, string>> = {
   'budgets.budgetAria': '{name} 的预算',
   'budgets.toastBudgetUpdated': '预算已更新',
   'budgets.toastBudgetCleared': '已取消预算上限',
+  'budgets.usageRate': '使用率',
+  'budgets.safeDailyLimit': '每日安全支出上限',
+  'budgets.daysLeft': '本月还剩 {count} 天',
+  'budgets.donutTitle': '各类别支出占比',
+  'budgets.barTitle': '预算 vs 实际支出',
+  'budgets.badgeOver': '已超支',
+  'budgets.badgeNear': '接近上限',
+  'budgets.badgeWithin': '在预算内',
+  'budgets.noData': '本月暂无可显示的数据。',
+  'budgets.chartPlanned': '计划预算',
 
   // Commitments page
   'commitments.title': '债务与承诺',

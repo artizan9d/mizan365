@@ -317,6 +317,8 @@ const en: Partial<Record<MessageKey, string>> = {
   'transactions.deleteDesc': '“{name}” will be permanently deleted from your ledger.',
   'transactions.transactionFallback': 'Transaction',
   'transactions.shareText': 'A transaction from the {app} app',
+  'transactions.filterTransfer': 'Transfer',
+  'transactions.transferTotal': 'Transfers {amount}',
 
   // Accounts page
   'accounts.title': 'Accounts',
@@ -373,6 +375,8 @@ const en: Partial<Record<MessageKey, string>> = {
   'accounts.colorAria': 'Color {color}',
   'accounts.addButton': 'Add account',
   'accounts.cancel': 'Cancel',
+  'accounts.showMoreTransfers': 'Show more ({count})',
+  'accounts.showLessTransfers': 'Show less',
 
   // Budgets page
   'budgets.title': 'Budget',
@@ -415,6 +419,16 @@ const en: Partial<Record<MessageKey, string>> = {
   'budgets.budgetAria': 'Budget for {name}',
   'budgets.toastBudgetUpdated': 'Budget updated',
   'budgets.toastBudgetCleared': 'Budget cap cleared',
+  'budgets.usageRate': 'Usage rate',
+  'budgets.safeDailyLimit': 'Safe daily spending limit',
+  'budgets.daysLeft': '{count} days left in the month',
+  'budgets.donutTitle': 'Spending by category',
+  'budgets.barTitle': 'Budget vs actual spending',
+  'budgets.badgeOver': 'Over budget',
+  'budgets.badgeNear': 'Near limit',
+  'budgets.badgeWithin': 'Within budget',
+  'budgets.noData': 'No data to show for this month.',
+  'budgets.chartPlanned': 'Planned budget',
 
   // Commitments page
   'commitments.title': 'Commitments',

@@ -32,10 +32,10 @@ export function CategoryBreakdown({
   return (
     <section className="rounded-2xl border border-border bg-card p-5">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-[15px] font-semibold text-foreground">{heading}</h2>
+        <h2 className="min-w-0 truncate text-[15px] font-semibold text-foreground">{heading}</h2>
         <Link
           to="/budgets"
-          className="flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           {action}
           <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={2} />

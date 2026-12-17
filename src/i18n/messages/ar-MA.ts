@@ -317,6 +317,8 @@ const arMA: Partial<Record<MessageKey, string>> = {
   'transactions.deleteDesc': 'غادي تتحيّد «{name}» نهائيًا من الدفتر ديالك.',
   'transactions.transactionFallback': 'الحركة',
   'transactions.shareText': 'حركة من تطبيق {app}',
+  'transactions.filterTransfer': 'تحويل',
+  'transactions.transferTotal': 'تحويلات {amount}',
 
   // Accounts page
   'accounts.title': 'الحسابات',
@@ -370,6 +372,8 @@ const arMA: Partial<Record<MessageKey, string>> = {
   'accounts.colorAria': 'اللون {color}',
   'accounts.addButton': 'زيد الحساب',
   'accounts.cancel': 'إلغاء',
+  'accounts.showMoreTransfers': 'بيّن أكثر ({count})',
+  'accounts.showLessTransfers': 'بيّن أقل',
 
   // Budgets page
   'budgets.title': 'الميزانية',
@@ -412,6 +416,16 @@ const arMA: Partial<Record<MessageKey, string>> = {
   'budgets.budgetAria': 'ميزانية {name}',
   'budgets.toastBudgetUpdated': 'تحدّثت الميزانية',
   'budgets.toastBudgetCleared': 'تحيّد سقف الميزانية',
+  'budgets.usageRate': 'نسبة الاستهلاك',
+  'budgets.safeDailyLimit': 'الحد الآمن للصرف اليومي',
+  'budgets.daysLeft': 'باقي {count} يوم ف الشهر',
+  'budgets.donutTitle': 'توزيع المصاريف على الفئات',
+  'budgets.barTitle': 'الميزانية مقابل المصاريف الفعلية',
+  'budgets.badgeOver': 'فايت',
+  'budgets.badgeNear': 'قريب من السقف',
+  'budgets.badgeWithin': 'داخل الميزانية',
+  'budgets.noData': 'ما كاينش بيانات نعرضوها هاد الشهر.',
+  'budgets.chartPlanned': 'الميزانية المخطط لها',
 
   // Commitments page
   'commitments.title': 'الالتزامات',

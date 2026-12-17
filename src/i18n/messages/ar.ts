@@ -342,6 +342,8 @@ const ar = {
   'transactions.deleteDesc': 'سيتم حذف «{name}» نهائيًا من دفترك.',
   'transactions.transactionFallback': 'الحركة',
   'transactions.shareText': 'حركة من تطبيق {app}',
+  'transactions.filterTransfer': 'تحويل',
+  'transactions.transferTotal': 'تحويلات {amount}',
 
   // Accounts page
   'accounts.title': 'الحسابات',
@@ -414,6 +416,8 @@ const ar = {
   'accounts.creditLimitLabel': 'الحد الائتماني',
   'accounts.creditLimitHint': 'اختياري — يُستخدم لعرض نسبة استخدام البطاقة.',
   'accounts.creditLimitPlaceholder': 'مثال: 20000',
+  'accounts.showMoreTransfers': 'عرض المزيد ({count})',
+  'accounts.showLessTransfers': 'عرض أقل',
 
   // Budgets page
   'budgets.title': 'الميزانية',
@@ -456,6 +460,16 @@ const ar = {
   'budgets.budgetAria': 'ميزانية {name}',
   'budgets.toastBudgetUpdated': 'تم تحديث الميزانية',
   'budgets.toastBudgetCleared': 'تم إلغاء سقف الميزانية',
+  'budgets.usageRate': 'نسبة الاستهلاك',
+  'budgets.safeDailyLimit': 'الحد الآمن للإنفاق اليومي',
+  'budgets.daysLeft': 'يتبقى {count} يومًا في الشهر',
+  'budgets.donutTitle': 'توزيع المصروفات على الفئات',
+  'budgets.barTitle': 'الميزانية مقابل المصروف الفعلي',
+  'budgets.badgeOver': 'متجاوز',
+  'budgets.badgeNear': 'قريب من الحد',
+  'budgets.badgeWithin': 'ضمن الميزانية',
+  'budgets.noData': 'لا توجد بيانات لعرضها لهذا الشهر.',
+  'budgets.chartPlanned': 'الميزانية المخططة',
 
   // Commitments page
   'commitments.title': 'الالتزامات',

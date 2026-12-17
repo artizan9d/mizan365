@@ -56,6 +56,7 @@ export default function AccountsPage() {
   const [transferTo, setTransferTo] = useState<string | null>(null);
   const [pendingAccount, setPendingAccount] = useState<string | null>(null);
   const [pendingTransfer, setPendingTransfer] = useState<Transfer | null>(null);
+  const [showAllTransfers, setShowAllTransfers] = useState(false);
 
   const openTransfer = (fromAccountId: string | null = null, toAccountId: string | null = null) => {
     setTransferFrom(fromAccountId);
@@ -98,10 +99,14 @@ export default function AccountsPage() {
   );
   const cardAvailable = Math.max(cardLimitTotal - cardOutstandingTotal, 0);
 
+  // All transfers, newest first. The card below shows the latest five by
+  // default and can expand to the full list, so the page stays short even when
+  // there are dozens of transfers.
   const transfers = useMemo(
-    () => [...data.transfers].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8),
+    () => [...data.transfers].sort((a, b) => b.date.localeCompare(a.date)),
     [data.transfers],
   );
+  const visibleTransfers = showAllTransfers ? transfers : transfers.slice(0, 5);
 
   // Localized month name from a YYYY-MM key.
   const monthName = (key: string) => {
@@ -330,42 +335,57 @@ export default function AccountsPage() {
                   <p className="text-[13px] text-muted-foreground">{t('accounts.noTransfers')}</p>
                 </div>
               ) : (
-                <ul className="mt-3 divide-y divide-border/70">
-                  {transfers.map((transfer) => (
-                    <li key={transfer.id} className="flex items-center gap-2 py-2.5">
-                      <span className="grid h-9 w-9 place-items-center rounded-lg bg-secondary text-primary">
-                        <ArrowLeftRight className="h-4 w-4" strokeWidth={1.9} />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-[13px] font-medium text-foreground">
-                          {accountName(transfer.fromAccountId)} ← {accountName(transfer.toAccountId)}
-                        </p>
-                        <p className="num text-[11px] text-muted-foreground">
-                          {formatDate(new Date(`${transfer.date}T12:00:00`), {
-                            day: 'numeric',
-                            month: 'long',
+                <>
+                  <ul className="mt-3 divide-y divide-border/70">
+                    {visibleTransfers.map((transfer) => (
+                      <li key={transfer.id} className="flex items-center gap-2 py-2.5">
+                        <span className="grid h-9 w-9 place-items-center rounded-lg bg-secondary text-primary">
+                          <ArrowLeftRight className="h-4 w-4" strokeWidth={1.9} />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[13px] font-medium text-foreground">
+                            {accountName(transfer.fromAccountId)} ← {accountName(transfer.toAccountId)}
+                          </p>
+                          <p className="num text-[11px] text-muted-foreground">
+                            {formatDate(new Date(`${transfer.date}T12:00:00`), {
+                              day: 'numeric',
+                              month: 'long',
+                            })}
+                            {transfer.note ? ` · ${transfer.note}` : ''}
+                          </p>
+                        </div>
+                        <span
+                          dir="ltr"
+                          style={{ unicodeBidi: 'isolate' }}
+                          className="num text-[13px] font-semibold text-foreground"
+                        >
+                          {formatCurrency(transfer.amount, currency)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setPendingTransfer(transfer)}
+                          aria-label={t('accounts.deleteTransferAria')}
+                          className="grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" strokeWidth={1.8} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  {transfers.length > 5 && (
+                    <Button
+                      variant="outline"
+                      onClick={() => setShowAllTransfers((prev) => !prev)}
+                      className="mt-3 h-9 w-full rounded-xl border-dashed text-[12.5px] font-medium"
+                    >
+                      {showAllTransfers
+                        ? t('accounts.showLessTransfers')
+                        : t('accounts.showMoreTransfers', {
+                            count: formatNumber(transfers.length - 5),
                           })}
-                          {transfer.note ? ` · ${transfer.note}` : ''}
-                        </p>
-                      </div>
-                      <span
-                        dir="ltr"
-                        style={{ unicodeBidi: 'isolate' }}
-                        className="num text-[13px] font-semibold text-foreground"
-                      >
-                        {formatCurrency(transfer.amount, currency)}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setPendingTransfer(transfer)}
-                        aria-label={t('accounts.deleteTransferAria')}
-                        className="grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" strokeWidth={1.8} />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                    </Button>
+                  )}
+                </>
               )}
             </div>
 

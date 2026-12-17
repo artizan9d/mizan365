@@ -317,6 +317,8 @@ const ja: Partial<Record<MessageKey, string>> = {
   'transactions.deleteDesc': '「{name}」は帳簿から完全に削除されます。',
   'transactions.transactionFallback': '取引',
   'transactions.shareText': '{app} アプリの取引',
+  'transactions.filterTransfer': '振替',
+  'transactions.transferTotal': '振替 {amount}',
 
   // Accounts page
   'accounts.title': '口座',
@@ -370,6 +372,8 @@ const ja: Partial<Record<MessageKey, string>> = {
   'accounts.colorAria': '色 {color}',
   'accounts.addButton': '口座を追加',
   'accounts.cancel': 'キャンセル',
+  'accounts.showMoreTransfers': 'もっと見る（{count}）',
+  'accounts.showLessTransfers': '折りたたむ',
 
   // Budgets page
   'budgets.title': '予算',
@@ -412,6 +416,16 @@ const ja: Partial<Record<MessageKey, string>> = {
   'budgets.budgetAria': '{name} の予算',
   'budgets.toastBudgetUpdated': '予算を更新しました',
   'budgets.toastBudgetCleared': '予算の上限を解除しました',
+  'budgets.usageRate': '使用率',
+  'budgets.safeDailyLimit': '1日の安全な支出上限',
+  'budgets.daysLeft': '今月は残り {count} 日',
+  'budgets.donutTitle': 'カテゴリ別の支出',
+  'budgets.barTitle': '予算と実際の支出',
+  'budgets.badgeOver': '超過',
+  'budgets.badgeNear': '上限に近い',
+  'budgets.badgeWithin': '予算内',
+  'budgets.noData': '今月は表示するデータがありません。',
+  'budgets.chartPlanned': '計画予算',
 
   // Commitments page
   'commitments.title': '債務と約束',

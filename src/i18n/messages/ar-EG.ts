@@ -317,6 +317,8 @@ const arEG: Partial<Record<MessageKey, string>> = {
   'transactions.deleteDesc': '«{name}» هتتحذف نهائيًا من دفترك.',
   'transactions.transactionFallback': 'المعاملة',
   'transactions.shareText': 'معاملة من تطبيق {app}',
+  'transactions.filterTransfer': 'تحويل',
+  'transactions.transferTotal': 'تحويلات {amount}',
 
   // Accounts page
   'accounts.title': 'الحسابات',
@@ -370,6 +372,8 @@ const arEG: Partial<Record<MessageKey, string>> = {
   'accounts.colorAria': 'لون {color}',
   'accounts.addButton': 'ضيف الحساب',
   'accounts.cancel': 'إلغاء',
+  'accounts.showMoreTransfers': 'اعرض المزيد ({count})',
+  'accounts.showLessTransfers': 'اعرض أقل',
 
   // Budgets page
   'budgets.title': 'الميزانية',
@@ -412,6 +416,16 @@ const arEG: Partial<Record<MessageKey, string>> = {
   'budgets.budgetAria': 'ميزانية {name}',
   'budgets.toastBudgetUpdated': 'اتحدثت الميزانية',
   'budgets.toastBudgetCleared': 'اتشال سقف الميزانية',
+  'budgets.usageRate': 'نسبة الاستهلاك',
+  'budgets.safeDailyLimit': 'الحد الآمن للصرف اليومي',
+  'budgets.daysLeft': 'فاضل {count} يوم في الشهر',
+  'budgets.donutTitle': 'توزيع المصاريف على الفئات',
+  'budgets.barTitle': 'الميزانية مقابل المصاريف الفعلية',
+  'budgets.badgeOver': 'متجاوز',
+  'budgets.badgeNear': 'قريب من الحد',
+  'budgets.badgeWithin': 'جوه الميزانية',
+  'budgets.noData': 'مفيش بيانات نعرضها الشهر ده.',
+  'budgets.chartPlanned': 'الميزانية المخططة',
 
   // Commitments page
   'commitments.title': 'الالتزامات',
