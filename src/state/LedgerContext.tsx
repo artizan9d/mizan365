@@ -33,6 +33,7 @@ import {
 } from '@/lib/storage';
 import { materializeRecurring } from '@/lib/recurring';
 import { markExplicitCloudClear } from '@/lib/sync';
+import { translate } from '@/i18n';
 import {
   applyCardCategoryMigration,
   type CardCategoryMigrationItem,
@@ -65,7 +66,7 @@ interface LedgerContextValue {
   addDebt: (input: Omit<Debt, 'id' | 'payments'>, movement?: Omit<Transaction, 'id'>) => void;
   updateDebt: (id: string, patch: Partial<Omit<Debt, 'id'>>) => void;
   deleteDebt: (id: string) => void;
-  addDebtPayment: (debtId: string, payment: Omit<DebtPayment, 'id'>) => void;
+  addDebtPayment: (debtId: string, payment: Omit<DebtPayment, 'id'>, accountId?: string | null) => void;
   deleteDebtPayment: (debtId: string, paymentId: string) => void;
   addBill: (input: Omit<Bill, 'id' | 'payments'>) => void;
   updateBill: (id: string, patch: Partial<Omit<Bill, 'id'>>) => void;
@@ -318,11 +319,16 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     (id: string) => {
       mutate((prev) => {
         const debt = prev.debts.find((item) => item.id === id);
+        const movementIds = new Set<string>();
+        if (debt?.movementId) movementIds.add(debt.movementId);
+        debt?.payments.forEach((payment) => {
+          if (payment.movementId) movementIds.add(payment.movementId);
+        });
         return {
           ...prev,
           debts: prev.debts.filter((item) => item.id !== id),
-          transactions: debt?.movementId
-            ? prev.transactions.filter((tx) => tx.id !== debt.movementId)
+          transactions: movementIds.size
+            ? prev.transactions.filter((tx) => !movementIds.has(tx.id))
             : prev.transactions,
         };
       });
@@ -331,29 +337,71 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
   );
 
   const addDebtPayment = useCallback(
-    (debtId: string, payment: Omit<DebtPayment, 'id'>) => {
-      mutate((prev) => ({
-        ...prev,
-        debts: prev.debts.map((debt) =>
-          debt.id === debtId
-            ? { ...debt, payments: [...debt.payments, { ...payment, id: createId('pay') }] }
-            : debt,
-        ),
-      }));
+    (debtId: string, payment: Omit<DebtPayment, 'id'>, accountId?: string | null) => {
+      mutate((prev) => {
+        const debt = prev.debts.find((item) => item.id === debtId);
+        if (!debt) return prev;
+        const isIncoming = debt.direction === 'owed_to_me';
+        // A chosen account books a matching income (money received) or expense
+        // (money paid) so the account balance moves with the commitment.
+        const hasAccount =
+          Boolean(accountId) && prev.accounts.some((account) => account.id === accountId);
+        const categoryId = isIncoming
+          ? (prev.categories.find((category) => category.id === 'cat_extra')?.id ??
+            prev.categories.find((category) => category.type === 'income')?.id)
+          : (prev.categories.find((category) => category.id === 'cat_loans')?.id ??
+            prev.categories.find((category) => category.type === 'expense')?.id);
+        let movement: Transaction | null = null;
+        if (hasAccount && categoryId) {
+          movement = {
+            id: createId('tx'),
+            type: isIncoming ? 'income' : 'expense',
+            amount: payment.amount,
+            categoryId,
+            accountId: accountId as string,
+            date: payment.date,
+            note: isIncoming
+              ? translate('commitments.paymentIncomeNote', { name: debt.counterparty })
+              : translate('commitments.paymentExpenseNote', { name: debt.counterparty }),
+          };
+        }
+        return {
+          ...prev,
+          transactions: movement ? [...prev.transactions, movement] : prev.transactions,
+          debts: prev.debts.map((item) =>
+            item.id === debtId
+              ? {
+                  ...item,
+                  payments: [
+                    ...item.payments,
+                    { ...payment, id: createId('pay'), movementId: movement?.id ?? null },
+                  ],
+                }
+              : item,
+          ),
+        };
+      });
     },
     [mutate],
   );
 
   const deleteDebtPayment = useCallback(
     (debtId: string, paymentId: string) => {
-      mutate((prev) => ({
-        ...prev,
-        debts: prev.debts.map((debt) =>
-          debt.id === debtId
-            ? { ...debt, payments: debt.payments.filter((payment) => payment.id !== paymentId) }
-            : debt,
-        ),
-      }));
+      mutate((prev) => {
+        const debt = prev.debts.find((item) => item.id === debtId);
+        const payment = debt?.payments.find((item) => item.id === paymentId);
+        return {
+          ...prev,
+          transactions: payment?.movementId
+            ? prev.transactions.filter((tx) => tx.id !== payment.movementId)
+            : prev.transactions,
+          debts: prev.debts.map((item) =>
+            item.id === debtId
+              ? { ...item, payments: item.payments.filter((entry) => entry.id !== paymentId) }
+              : item,
+          ),
+        };
+      });
     },
     [mutate],
   );

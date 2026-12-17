@@ -23,6 +23,7 @@ import {
   billPaidIn,
   creditCardOutstanding,
   creditCardPaidIn,
+  getCreditCardCycleInfo,
   isBillDueIn,
   isBillPaidIn,
 } from '@/lib/calc';
@@ -50,6 +51,12 @@ interface BillRow {
   cardId?: string;
   defaultAccountId?: string;
   paidDate?: string | null;
+  /** For credit-card rows: whether the statement falls due this month or the next. */
+  badge?: 'this' | 'next';
+  /** For credit-card rows: statement closing day of the billing cycle. */
+  closingDay?: number;
+  /** For credit-card rows: payment due day of the billing cycle. */
+  dueDay?: number;
 }
 
 export default function BillsPage() {
@@ -57,6 +64,7 @@ export default function BillsPage() {
   const { data, addTransfer, deleteBill, payBill } = useLedger();
   const currency = data.settings.currency;
   const monthKey = monthKeyOf(todayIso());
+  const today = todayIso();
 
   const [tab, setTab] = useState<'due' | 'paid'>('due');
   const [addOpen, setAddOpen] = useState(false);
@@ -116,6 +124,7 @@ export default function BillsPage() {
           data.accounts,
         );
         const title = getAccountDisplayName(card);
+        const cycle = getCreditCardCycleInfo(card, today);
         if (outstanding > 0) {
           due.push({
             key: `card_${card.id}`,
@@ -123,9 +132,12 @@ export default function BillsPage() {
             id: card.id,
             title,
             amount: outstanding,
-            dueDate: null,
+            dueDate: cycle?.nextDueDate ?? null,
             categoryId: null,
             cardId: card.id,
+            badge: cycle ? (cycle.dueMonthKey === monthKey ? 'this' : 'next') : undefined,
+            closingDay: cycle?.closingDay,
+            dueDay: cycle?.dueDay,
           });
         } else if (creditCardPaidIn(card, data.transfers, monthKey)) {
           const cleared = data.transfers
@@ -142,7 +154,7 @@ export default function BillsPage() {
             id: card.id,
             title,
             amount: cleared.reduce((sum, transfer) => sum + transfer.amount, 0),
-            dueDate: null,
+            dueDate: cycle?.nextDueDate ?? null,
             categoryId: null,
             cardId: card.id,
             paidDate: cleared[0]?.date ?? null,
@@ -153,12 +165,11 @@ export default function BillsPage() {
     due.sort((a, b) => (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999'));
     paid.sort((a, b) => (b.paidDate ?? '').localeCompare(a.paidDate ?? ''));
     return { dueRows: due, paidRows: paid };
-  }, [data, monthKey, categoryById]);
+  }, [data, monthKey, categoryById, today]);
 
   const totalDue = dueRows.reduce((sum, row) => sum + row.amount, 0);
   const totalPaid = paidRows.reduce((sum, row) => sum + row.amount, 0);
   const rows = tab === 'due' ? dueRows : paidRows;
-  const today = todayIso();
 
   return (
     <div className="space-y-5">
@@ -256,7 +267,23 @@ export default function BillsPage() {
                   </span>
 
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[14px] font-medium text-foreground">{row.title}</p>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="truncate text-[14px] font-medium text-foreground">{row.title}</p>
+                      {row.kind === 'card' && row.badge && (
+                        <span
+                          className={cn(
+                            'shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-semibold',
+                            row.badge === 'this'
+                              ? 'bg-primary/10 text-primary'
+                              : 'bg-secondary text-muted-foreground',
+                          )}
+                        >
+                          {row.badge === 'this'
+                            ? t('bills.cardDueThisMonth')
+                            : t('bills.cardDueNextMonth')}
+                        </span>
+                      )}
+                    </div>
                     <p className="num mt-0.5 flex flex-wrap items-center gap-1.5 text-[11.5px] text-muted-foreground">
                       {tab === 'paid'
                         ? row.paidDate
@@ -267,14 +294,25 @@ export default function BillsPage() {
                               }),
                             })
                           : null
-                        : row.dueDate
-                          ? t('bills.dueOn', {
-                              date: formatDate(new Date(`${row.dueDate}T12:00:00`), {
-                                day: 'numeric',
-                                month: 'short',
-                              }),
-                            })
-                          : t('bills.noDueDate')}
+                        : row.kind === 'card'
+                          ? [
+                              row.closingDay
+                                ? t('bills.statementClosing', { day: formatNumber(row.closingDay) })
+                                : null,
+                              row.dueDay
+                                ? t('bills.statementDue', { day: formatNumber(row.dueDay) })
+                                : null,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')
+                          : row.dueDate
+                            ? t('bills.dueOn', {
+                                date: formatDate(new Date(`${row.dueDate}T12:00:00`), {
+                                  day: 'numeric',
+                                  month: 'short',
+                                }),
+                              })
+                            : t('bills.noDueDate')}
                       {overdue && (
                         <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-[10.5px] font-semibold text-destructive">
                           {t('bills.overdue')}
@@ -317,7 +355,7 @@ export default function BillsPage() {
                         onClick={() => setPayTarget(row)}
                         className="h-9 rounded-lg px-3 text-[12.5px] font-semibold"
                       >
-                        {t('bills.pay')}
+                        {row.kind === 'card' ? t('bills.payCard') : t('bills.pay')}
                       </Button>
                     )}
                   </div>
@@ -726,16 +764,34 @@ function PayBillDialog({
       <DialogContent className="w-[calc(100vw-24px)] max-w-md rounded-2xl">
         <DialogHeader className="text-start">
           <DialogTitle className="text-lg font-semibold">
-            {t('bills.payTitle', { name: target?.title ?? '' })}
+            {target?.kind === 'card'
+              ? t('bills.payCardTitle', { name: target?.title ?? '' })
+              : t('bills.payTitle', { name: target?.title ?? '' })}
           </DialogTitle>
-          <DialogDescription className="text-[13px]">{t('bills.payDesc')}</DialogDescription>
+          <DialogDescription className="text-[13px]">
+            {target?.kind === 'card' ? t('bills.payCardDesc') : t('bills.payDesc')}
+          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 pt-2">
           <div className="space-y-2">
-            <Label htmlFor="pay-amount" className="text-[13px] text-muted-foreground">
-              {t('bills.payAmountLabel')}
-            </Label>
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="pay-amount" className="text-[13px] text-muted-foreground">
+                {t('bills.payAmountLabel')}
+              </Label>
+              {target?.kind === 'card' && target.amount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAmount(String(target.amount));
+                    setError('');
+                  }}
+                  className="text-[12px] font-medium text-primary hover:underline"
+                >
+                  {t('bills.payCardFull')}
+                </button>
+              )}
+            </div>
             <AmountInput
               id="pay-amount"
               value={amount}

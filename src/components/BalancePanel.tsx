@@ -1,16 +1,14 @@
 import type { ReactNode } from 'react';
-import { ArrowDownLeft, ArrowUpRight, Image as ImageIcon, PiggyBank, Wallet } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { ArrowDownLeft, ArrowUpRight, Image as ImageIcon } from 'lucide-react';
 import { CURRENCIES, type CurrencyCode } from '@/lib/ledger';
 import { useI18n } from '@/i18n';
-import type { Insight, MonthSummary } from '@/lib/calc';
+import type { MonthSummary } from '@/lib/calc';
 
 interface BalancePanelProps {
   summary: MonthSummary;
   monthName: string;
   currency: CurrencyCode;
   ownerName: string;
-  insight: Insight;
   onShare?: () => void;
 }
 
@@ -19,7 +17,6 @@ export function BalancePanel({
   monthName,
   currency,
   ownerName,
-  insight,
   onShare,
 }: BalancePanelProps) {
   const { t, formatNumber } = useI18n();
@@ -33,14 +30,8 @@ export function BalancePanel({
   const percent = (ratio: number) =>
     formatNumber(ratio, { style: 'percent', maximumFractionDigits: 0 });
 
-  const insightStyles = {
-    good: 'bg-emerald-400/15 text-emerald-50',
-    warn: 'bg-[hsl(var(--warn))]/25 text-white',
-    neutral: 'bg-white/10 text-primary-foreground/90',
-  } as const;
-
   return (
-    <section className="relative w-full min-w-0 max-w-full overflow-hidden rounded-3xl border border-emerald-300/25 bg-[linear-gradient(135deg,#07261d_0%,#0f3d2f_52%,#051c15_100%)] p-5 text-primary-foreground shadow-[0_20px_50px_-12px_rgba(4,28,21,0.65)] backdrop-blur-xl md:p-7">
+    <section className="relative w-full min-w-0 max-w-full overflow-hidden rounded-3xl border border-emerald-300/25 bg-[linear-gradient(135deg,#07261d_0%,#0f3d2f_52%,#051c15_100%)] p-4 text-primary-foreground shadow-[0_20px_50px_-12px_rgba(4,28,21,0.65)] backdrop-blur-xl md:p-5">
       {/* Polished crystal: diagonal reflection plus a soft radial glow on top. */}
       <div
         aria-hidden
@@ -56,28 +47,28 @@ export function BalancePanel({
       />
 
       <div className="relative w-full min-w-0 max-w-full">
-        <div className="flex w-full min-w-0 max-w-full flex-wrap items-start justify-between gap-3">
+        <div className="flex w-full min-w-0 max-w-full flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-[13px] font-medium text-primary-foreground/75">
+            <p className="text-[12.5px] font-medium text-primary-foreground/75">
               {ownerName ? t('common.ownerPrefix', { name: ownerName }) : ''}
               {t('common.balanceOfMonth', { month: monthName })}
             </p>
-            <p className="num mt-1 max-w-full text-[34px] font-semibold leading-tight sm:text-[38px] md:text-[44px]">
+            <p className="num mt-0.5 max-w-full text-[30px] font-semibold leading-tight sm:text-[34px] md:text-[38px]">
               <bdi dir="ltr" style={{ unicodeBidi: 'isolate' }}>
                 {isPositive ? '' : '−'}
                 {formatNumber(balanceMagnitude)}
-                <span className="ms-2 text-[18px] font-medium text-primary-foreground/70 md:text-xl">
+                <span className="ms-2 text-[16px] font-medium text-primary-foreground/70 md:text-lg">
                   {symbol}
                 </span>
               </bdi>
             </p>
           </div>
-          <div className="flex min-w-0 max-w-full flex-col items-end gap-2">
-            <div className="max-w-full rounded-full border border-white/15 bg-black/25 px-3 py-1.5 text-[12px] font-medium backdrop-blur-md">
+          <div className="flex min-w-0 max-w-full flex-row items-center gap-2">
+            <span className="max-w-full rounded-full border border-white/15 bg-black/25 px-3 py-1.5 text-[11.5px] font-medium backdrop-blur-md">
               {summary.income > 0
                 ? t('common.savingShare', { percent: percent(summary.savingRate) })
                 : t('common.noIncomeYet')}
-            </div>
+            </span>
             {onShare && (
               <button
                 type="button"
@@ -91,7 +82,7 @@ export function BalancePanel({
           </div>
         </div>
 
-        <div className="mt-6 w-full min-w-0">
+        <div className="mt-4 w-full min-w-0">
           <div className="flex h-2 w-full min-w-0 overflow-hidden rounded-full bg-white/10 ring-1 ring-inset ring-white/15">
             <div
               className="h-full rounded-full bg-[hsl(var(--income))] transition-[width] duration-300"
@@ -100,13 +91,13 @@ export function BalancePanel({
             />
             <div className="h-full flex-1 bg-[#E0745A]" aria-hidden />
           </div>
-          <div className="mt-2 flex min-w-0 items-center justify-between gap-2 text-[12px] text-primary-foreground/75">
+          <div className="mt-2 flex min-w-0 items-center justify-between gap-2 text-[11.5px] text-primary-foreground/75">
             <span className="truncate">{t('common.incomeShare', { percent: percent(incomeShare) })}</span>
             <span className="truncate">{t('common.expenseShare', { percent: percent(1 - incomeShare) })}</span>
           </div>
         </div>
 
-        <div className="mt-6 grid w-full min-w-0 grid-cols-2 gap-3 md:grid-cols-3">
+        <div className="mt-4 grid w-full min-w-0 grid-cols-2 gap-3">
           <Metric
             icon={<ArrowDownLeft className="h-4 w-4" strokeWidth={2} />}
             label={t('common.income')}
@@ -119,24 +110,7 @@ export function BalancePanel({
             value={formatNumber(summary.expense)}
             symbol={symbol}
           />
-          <Metric
-            icon={<PiggyBank className="h-4 w-4" strokeWidth={1.8} />}
-            label={t('common.savingsLeft')}
-            value={formatNumber(Math.max(summary.balance, 0))}
-            symbol={symbol}
-            className="col-span-2 md:col-span-1"
-          />
         </div>
-
-        <p
-          className={cn(
-            'mt-5 flex w-full min-w-0 max-w-full items-start gap-2 rounded-xl border border-white/12 px-3 py-2.5 text-[13px] leading-6 backdrop-blur-md break-words',
-            insightStyles[insight.tone],
-          )}
-        >
-          <Wallet className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.8} />
-          {t(insight.key, insight.params)}
-        </p>
       </div>
     </section>
   );
@@ -157,10 +131,10 @@ function Metric({
 }) {
   return (
     <div
-      className={cn(
-        'min-w-0 max-w-full rounded-xl border border-white/12 bg-black/25 px-3 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-md',
-        className,
-      )}
+      className={
+        'min-w-0 max-w-full rounded-xl border border-white/12 bg-black/25 px-3 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-md ' +
+        (className ?? '')
+      }
     >
       <div className="flex min-w-0 items-center gap-1.5 text-[12px] text-primary-foreground/70">
         <span className="shrink-0">{icon}</span>

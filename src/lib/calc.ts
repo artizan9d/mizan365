@@ -643,6 +643,67 @@ function isBillingCard(account: Account): account is CreditCardAccount {
   );
 }
 
+/** Billing-cycle details of a credit card, resolved against a reference day. */
+export interface CreditCardCycleInfo {
+  /** Day of month the statement closes. */
+  closingDay: number;
+  /** Day of month the payment is due. */
+  dueDay: number;
+  /** ISO date of the statement closing the upcoming due belongs to. */
+  statementClosingDate: string;
+  /** ISO date of the next payment due on or after the reference day. */
+  nextDueDate: string;
+  /** Month key (YYYY-MM) of the next due date. */
+  dueMonthKey: string;
+  /** Month key (YYYY-MM) of the statement closing. */
+  closingMonthKey: string;
+}
+
+/** Next occurrence of `day` (clamped to the month length) on or after `reference`. */
+function nextDayOnOrAfter(day: number, reference: string): string {
+  const [year, month, refDay] = reference.split('-').map(Number);
+  const thisMonthDay = Math.min(day, lastDayOfMonth(year, month));
+  if (refDay <= thisMonthDay) return `${year}-${pad2(month)}-${pad2(thisMonthDay)}`;
+  const nextYear = month === 12 ? year + 1 : year;
+  const nextMonth = month === 12 ? 1 : month + 1;
+  return `${nextYear}-${pad2(nextMonth)}-${pad2(Math.min(day, lastDayOfMonth(nextYear, nextMonth)))}`;
+}
+
+/**
+ * Resolves the upcoming payment cycle of a credit card from its statement
+ * closing day and due day. The next due date is the next occurrence of the due
+ * day on or after the reference day; the statement it settles closed either the
+ * same month (due day after closing day) or the month before. Returns null for
+ * accounts that are not credit cards or lack a valid billing cycle.
+ */
+export function getCreditCardCycleInfo(
+  account: Account,
+  reference: string = todayIso(),
+): CreditCardCycleInfo | null {
+  if (!isBillingCard(account)) return null;
+  const closingDay = account.statementClosingDay;
+  const dueDay = account.statementDueDay;
+
+  const nextDueDate = nextDayOnOrAfter(dueDay, reference);
+  const [dueYear, dueMonth] = nextDueDate.split('-').map(Number);
+
+  const closingSameMonth = dueDay > closingDay;
+  const closingYear = closingSameMonth ? dueYear : dueMonth === 1 ? dueYear - 1 : dueYear;
+  const closingMonth = closingSameMonth ? dueMonth : dueMonth === 1 ? 12 : dueMonth - 1;
+  const statementClosingDate = `${closingYear}-${pad2(closingMonth)}-${pad2(
+    Math.min(closingDay, lastDayOfMonth(closingYear, closingMonth)),
+  )}`;
+
+  return {
+    closingDay,
+    dueDay,
+    statementClosingDate,
+    nextDueDate,
+    dueMonthKey: monthKeyOf(nextDueDate),
+    closingMonthKey: monthKeyOf(statementClosingDate),
+  };
+}
+
 /**
  * Everything the user owes in a month, merged without duplication: active
  * recurring rules, scheduled future expenses (strictly after today), payables

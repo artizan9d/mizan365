@@ -401,9 +401,9 @@ export default function CommitmentsPage() {
       <PaymentDialog
         debt={payFor}
         onOpenChange={(open) => !open && setPayFor(null)}
-        onSubmit={(amount, date, note) => {
+        onSubmit={(amount, date, note, accountId) => {
           if (!payFor) return;
-          addDebtPayment(payFor.id, { amount, date, note });
+          addDebtPayment(payFor.id, { amount, date, note }, accountId);
           toast.success(t('commitments.toastPaymentSaved'));
           setPayFor(null);
         }}
@@ -826,24 +826,47 @@ function PaymentDialog({
 }: {
   debt: Debt | null;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (amount: number, date: string, note: string) => void;
+  onSubmit: (amount: number, date: string, note: string, accountId: string | null) => void;
 }) {
   const { data } = useLedger();
   const { t, formatCurrency } = useI18n();
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(todayIso());
+  const [accountId, setAccountId] = useState('');
   const [error, setError] = useState('');
+  const [seededFor, setSeededFor] = useState<string | null>(null);
 
   const remaining = debt ? debtRemaining(debt) : 0;
+  const isIncoming = debt?.direction === 'owed_to_me';
+  const fundingAccounts = data.accounts.filter(
+    (account) => account.kind !== 'credit',
+  );
+  const accountOptions = fundingAccounts.length > 0 ? fundingAccounts : data.accounts;
+
+  // Default to the first active bank/cash account whenever a new debt is opened.
+  if (debt && seededFor !== debt.id) {
+    const preferred =
+      accountOptions.find((account) => account.kind === 'bank') ??
+      accountOptions.find((account) => account.kind === 'cash') ??
+      accountOptions[0];
+    setAccountId(preferred?.id ?? '');
+    setDate(todayIso());
+    setAmount('');
+    setError('');
+    setSeededFor(debt.id);
+  }
+
+  const reset = () => {
+    setAmount('');
+    setError('');
+    setSeededFor(null);
+  };
 
   return (
     <Dialog
       open={Boolean(debt)}
       onOpenChange={(next) => {
-        if (!next) {
-          setAmount('');
-          setError('');
-        }
+        if (!next) reset();
         onOpenChange(next);
       }}
     >
@@ -897,6 +920,32 @@ function PaymentDialog({
             />
           </div>
 
+          <div className="space-y-2">
+            <Label htmlFor="pay-account" className="text-[13px] text-muted-foreground">
+              {isIncoming
+                ? t('commitments.paymentAccountLabel')
+                : t('commitments.paymentAccountLabelOwedByMe')}
+            </Label>
+            <select
+              id="pay-account"
+              value={accountId}
+              onChange={(event) => setAccountId(event.target.value)}
+              className="h-11 w-full rounded-xl border border-input bg-card px-3 text-[13px]"
+            >
+              <option value="">{t('commitments.paymentAccountNone')}</option>
+              {accountOptions.map((account) => (
+                <option key={account.id} value={account.id}>
+                  {getAccountDisplayName(account)}
+                </option>
+              ))}
+            </select>
+            <p className="text-[11px] leading-5 text-muted-foreground">
+              {isIncoming
+                ? t('commitments.paymentAccountHintIncome', { name: debt?.counterparty ?? '' })
+                : t('commitments.paymentAccountHintExpense', { name: debt?.counterparty ?? '' })}
+            </p>
+          </div>
+
           <div className="flex gap-2 pt-1">
             <Button
               onClick={() => {
@@ -905,7 +954,7 @@ function PaymentDialog({
                   setError(t('commitments.errorAmountRequired'));
                   return;
                 }
-                onSubmit(parsed, date, '');
+                onSubmit(parsed, date, '', accountId || null);
                 setAmount('');
               }}
               className="h-11 flex-1 rounded-xl text-sm font-semibold"

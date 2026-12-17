@@ -21,9 +21,17 @@ interface Props {
   onSubmit: (input: Omit<Transfer, 'id'>) => void;
   /** Account preselected in the "from" field whenever the dialog opens. */
   defaultFromAccountId?: string | null;
+  /** Account preselected in the "to" field whenever the dialog opens. */
+  defaultToAccountId?: string | null;
 }
 
-export function TransferDialog({ open, onOpenChange, onSubmit, defaultFromAccountId }: Props) {
+export function TransferDialog({
+  open,
+  onOpenChange,
+  onSubmit,
+  defaultFromAccountId,
+  defaultToAccountId,
+}: Props) {
   const { t } = useI18n();
   const { data } = useLedger();
   const [from, setFrom] = useState(data.accounts[0]?.id ?? '');
@@ -42,12 +50,18 @@ export function TransferDialog({ open, onOpenChange, onSubmit, defaultFromAccoun
         ? defaultFromAccountId
         : accounts[0]?.id ?? '';
     setFrom(nextFrom);
-    setTo(accounts.find((account) => account.id !== nextFrom)?.id ?? '');
+    const nextTo =
+      defaultToAccountId &&
+      defaultToAccountId !== nextFrom &&
+      accounts.some((account) => account.id === defaultToAccountId)
+        ? defaultToAccountId
+        : accounts.find((account) => account.id !== nextFrom)?.id ?? '';
+    setTo(nextTo);
     setAmount('');
     setNote('');
     setDate(todayIso());
     setError('');
-  }, [open, defaultFromAccountId, data.accounts]);
+  }, [open, defaultFromAccountId, defaultToAccountId, data.accounts]);
 
   const reset = () => {
     setAmount('');

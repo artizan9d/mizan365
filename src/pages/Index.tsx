@@ -1,15 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
+  ArrowLeftRight,
+  CalendarClock,
   ChevronLeft,
   ChevronRight,
   CircleDollarSign,
-  HandCoins,
+  CreditCard,
   Landmark,
   Plus,
   Receipt,
   Repeat,
   Sparkles,
+  Wallet,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -32,9 +35,13 @@ import { useI18n } from '@/i18n';
 import {
   accountsOverview,
   averageDailyExpense,
-  buildInsight,
+  billDueDate,
   categoryTotals,
+  creditCardOutstanding,
   debtSummary,
+  getCreditCardCycleInfo,
+  isBillDueIn,
+  isBillPaidIn,
   lastMonthKeys,
   monthSummary,
   monthlyDuesForecast,
@@ -55,6 +62,14 @@ import {
   todayIso,
   type Transaction,
 } from '@/lib/ledger';
+
+interface DueItem {
+  key: string;
+  title: string;
+  amount: number;
+  dueDate: string | null;
+  kind: 'bill' | 'card';
+}
 
 export default function DashboardPage() {
   const { data, ready, deleteTransaction } = useLedger();
@@ -92,13 +107,6 @@ export default function DashboardPage() {
     () => monthlySeries(data.transactions, lastMonthKeys(6, month), data.accounts),
     [data.accounts, data.transactions, month],
   );
-  const insight = useMemo(
-    () =>
-      buildInsight(summary, expenseByCategory.find((item) => item.total > 0), (ratio) =>
-        formatNumber(ratio, { style: 'percent', maximumFractionDigits: 0 }),
-      ),
-    [summary, expenseByCategory, formatNumber],
-  );
   const recent = useMemo(
     () =>
       transactionsOfMonth(data.transactions, month)
@@ -122,7 +130,6 @@ export default function DashboardPage() {
   );
 
   const accounts = useMemo(() => accountsOverview(data, month), [data, month]);
-  const netWorth = useMemo(() => totalBalance(data), [data]);
   const excludedAccounts = useMemo(
     () => data.accounts.filter((account) => account.includeInTotal === false).length,
     [data.accounts],
@@ -163,6 +170,74 @@ export default function DashboardPage() {
   );
   const isCurrentMonth = month === currentKey;
 
+  // Available liquidity: cash + bank accounts only.
+  const availableLiquidity = useMemo(
+    () =>
+      accounts
+        .filter((row) => row.account.kind === 'cash' || row.account.kind === 'bank')
+        .reduce((sum, row) => sum + row.balance, 0),
+    [accounts],
+  );
+  const creditCards = useMemo(
+    () => accounts.filter((row) => row.account.kind === 'credit'),
+    [accounts],
+  );
+  const cardsOutstanding = useMemo(
+    () => creditCards.reduce((sum, row) => sum + Math.max(-row.balance, 0), 0),
+    [creditCards],
+  );
+  const otherAccounts = useMemo(
+    () => accounts.filter((row) => row.account.kind !== 'credit'),
+    [accounts],
+  );
+
+  // Nearest bills and credit-card statements still owed, sorted by due date.
+  const dueItems = useMemo<DueItem[]>(() => {
+    const items: DueItem[] = [];
+    data.bills.forEach((bill) => {
+      if (!isBillDueIn(bill, month) || isBillPaidIn(bill, month)) return;
+      const category = categoryById.get(bill.categoryId);
+      items.push({
+        key: `bill_${bill.id}`,
+        title: bill.name || getCategoryDisplayName(category, 'bills.title'),
+        amount: bill.amount,
+        dueDate: billDueDate(bill, month),
+        kind: 'bill',
+      });
+    });
+    data.accounts
+      .filter((account) => account.kind === 'credit')
+      .forEach((card) => {
+        const outstanding = creditCardOutstanding(
+          card,
+          data.transactions,
+          data.transfers,
+          data.accounts,
+        );
+        if (outstanding <= 0) return;
+        const cycle = getCreditCardCycleInfo(card);
+        items.push({
+          key: `card_${card.id}`,
+          title: getAccountDisplayName(card),
+          amount: outstanding,
+          dueDate: cycle?.nextDueDate ?? null,
+          kind: 'card',
+        });
+      });
+    return items
+      .sort((a, b) => (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999'))
+      .slice(0, 4);
+  }, [categoryById, data, month]);
+
+  // Categories with a budget cap, most used first.
+  const activeBudgets = useMemo(
+    () =>
+      expenseByCategory
+        .filter((item) => item.category.budget && item.category.budget > 0)
+        .slice(0, 5),
+    [expenseByCategory],
+  );
+
   const isEmpty = data.transactions.length === 0;
   const ownerName = data.settings.ownerName;
   const topExpenseCategory = expenseByCategory.find((item) => item.total > 0);
@@ -197,33 +272,28 @@ export default function DashboardPage() {
   if (!ready || waitingForCloud) return <DashboardSkeleton />;
 
   return (
-    <div className="w-full min-w-0 max-w-full space-y-5">
-      <div className="flex w-full min-w-0 max-w-full flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-[22px] font-semibold leading-tight text-foreground md:text-[26px]">
-            {ownerName ? t('dashboard.greeting', { name: ownerName }) : t('dashboard.title')}
-          </h1>
-          <p className="mt-1 text-[13px] text-muted-foreground">
-            {isEmpty ? t('dashboard.subtitleEmpty') : t('dashboard.subtitleSummary')}
-          </p>
-        </div>
+    <div className="w-full min-w-0 max-w-full space-y-4">
+      <div className="flex w-full min-w-0 max-w-full items-center justify-between gap-3">
+        <h1 className="min-w-0 truncate text-[21px] font-semibold leading-tight text-foreground md:text-[24px]">
+          {ownerName ? t('dashboard.greeting', { name: ownerName }) : t('dashboard.title')}
+        </h1>
 
         <div className="flex max-w-full shrink-0 items-center gap-1 rounded-xl border border-border bg-card p-1">
           <button
             type="button"
             onClick={() => setMonth((prev) => shiftMonth(prev, -1))}
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             aria-label={t('dashboard.prevMonthAria')}
           >
             <ChevronRight className="h-4 w-4" strokeWidth={2} />
           </button>
-          <span className="min-w-[104px] max-w-full truncate text-center text-[13px] font-semibold text-foreground">
+          <span className="min-w-[100px] max-w-full truncate text-center text-[13px] font-semibold text-foreground">
             {monthName(month)}
           </span>
           <button
             type="button"
             onClick={() => setMonth((prev) => shiftMonth(prev, 1))}
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             aria-label={t('dashboard.nextMonthAria')}
           >
             <ChevronLeft className="h-4 w-4" strokeWidth={2} />
@@ -240,12 +310,61 @@ export default function DashboardPage() {
             monthName={monthName(month)}
             currency={currency}
             ownerName={ownerName}
-            insight={insight}
             onShare={() => setShareOpen(true)}
           />
 
+          {/* Quick actions */}
+          <section className="grid grid-cols-4 gap-2">
+            <QuickAction
+              icon={<Plus className="h-[18px] w-[18px]" strokeWidth={2.2} />}
+              label={t('dashboard.quickExpense')}
+              tone="expense"
+              onClick={() => compose.openNew('expense')}
+            />
+            <QuickAction
+              icon={<Plus className="h-[18px] w-[18px]" strokeWidth={2.2} />}
+              label={t('dashboard.quickIncome')}
+              tone="income"
+              onClick={() => compose.openNew('income')}
+            />
+            <QuickAction
+              icon={<ArrowLeftRight className="h-[18px] w-[18px]" strokeWidth={2} />}
+              label={t('dashboard.quickTransfer')}
+              tone="neutral"
+              onClick={() => navigate('/accounts?action=transfer')}
+            />
+            <QuickAction
+              icon={<Receipt className="h-[18px] w-[18px]" strokeWidth={2} />}
+              label={t('dashboard.quickBill')}
+              tone="neutral"
+              onClick={() => navigate('/bills')}
+            />
+          </section>
+
+          {/* Financial KPIs */}
+          <section className="grid gap-3 sm:grid-cols-2">
+            <KpiCard
+              to="/accounts"
+              icon={<Wallet className="h-4 w-4" strokeWidth={1.9} />}
+              label={t('dashboard.availableLiquidity')}
+              value={formatCurrency(availableLiquidity, currency)}
+              hint={t('dashboard.availableLiquidityHint')}
+            />
+            <KpiCard
+              to="/bills"
+              icon={<CalendarClock className="h-4 w-4" strokeWidth={1.9} />}
+              label={t('dashboard.currentDues')}
+              value={formatCurrency(currentForecast?.expense ?? 0, currency)}
+              hint={t('dashboard.nextDuesHint', {
+                amount: formatCurrency(nextForecast?.expense ?? 0, currency),
+              })}
+              tone="warn"
+            />
+          </section>
+
           <AdSlotBanner placement="home_summary" />
 
+          {/* Current / next month dues breakdown */}
           <div className="grid w-full min-w-0 max-w-full gap-3 lg:grid-cols-2">
             <NextMonthPanel
               title={
@@ -274,54 +393,179 @@ export default function DashboardPage() {
             />
           </div>
 
-          <div className="grid w-full min-w-0 max-w-full gap-3 sm:grid-cols-3">
-            <QuickStat
-              to="/accounts"
-              icon={<Landmark className="h-4 w-4" strokeWidth={1.9} />}
-              label={t('dashboard.totalAccounts')}
-              value={formatCurrency(netWorth, currency)}
-              hint={
-                excludedAccounts > 0
-                  ? t('dashboard.accountsHintExcluded', {
-                      count: formatNumber(accounts.length),
-                      excluded: formatNumber(excludedAccounts),
-                    })
-                  : t('dashboard.accountsHint', { count: formatNumber(accounts.length) })
-              }
-            />
-            <QuickStat
-              to="/commitments"
-              icon={<HandCoins className="h-4 w-4" strokeWidth={1.9} />}
-              label={t('dashboard.openCommitments')}
-              value={formatCurrency(debts.owedByMe, currency)}
-              hint={
-                debts.overdueCount > 0
-                  ? t('dashboard.overdueHint', { count: formatNumber(debts.overdueCount) })
-                  : debts.dueSoonCount > 0
-                    ? t('dashboard.dueSoonHint', { count: formatNumber(debts.dueSoonCount) })
-                    : t('dashboard.owedToMeHint', {
-                        amount: formatCurrency(debts.owedToMe, currency),
-                      })
-              }
-              tone={debts.overdueCount > 0 ? 'warn' : 'default'}
-            />
-            <QuickStat
-              to="/recurring"
-              icon={<Repeat className="h-4 w-4" strokeWidth={1.9} />}
-              label={t('dashboard.monthlyCommitment')}
-              value={formatCurrency(commitment, currency)}
-              hint={
-                recurring.length > 0
-                  ? t('dashboard.nextRecurringHint', {
-                      note: recurring[0].rule.note || t('dashboard.expenseFallback'),
-                      date: shortDay(recurring[0].date),
-                    })
-                  : t('dashboard.noUpcoming')
-              }
-              showChevron
-            />
-          </div>
+          {/* (1) Nearest bills & credit-card dues with a direct pay shortcut */}
+          <section className="rounded-2xl border border-border bg-card p-4 md:p-5">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="flex min-w-0 items-center gap-1.5 text-[15px] font-semibold text-foreground">
+                <CalendarClock className="h-4 w-4 shrink-0 text-primary" strokeWidth={1.9} />
+                <span className="truncate">{t('dashboard.dueSoonTitle')}</span>
+              </h2>
+              <Link
+                to="/bills"
+                className="shrink-0 rounded-lg px-2 py-1 text-[12px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+              >
+                {t('dashboard.viewBills')}
+              </Link>
+            </div>
+            {dueItems.length === 0 ? (
+              <p className="mt-3 rounded-xl bg-secondary/70 px-3 py-2.5 text-[12px] text-muted-foreground">
+                {t('dashboard.dueSoonEmpty')}
+              </p>
+            ) : (
+              <ul className="mt-2 divide-y divide-border/70">
+                {dueItems.map((item) => (
+                  <li key={item.key} className="flex items-center gap-3 py-2.5">
+                    <span
+                      className={cn(
+                        'grid h-9 w-9 shrink-0 place-items-center rounded-lg',
+                        item.kind === 'card'
+                          ? 'bg-primary/10 text-primary'
+                          : 'bg-secondary text-foreground',
+                      )}
+                    >
+                      {item.kind === 'card' ? (
+                        <CreditCard className="h-4 w-4" strokeWidth={1.8} />
+                      ) : (
+                        <Receipt className="h-4 w-4" strokeWidth={1.8} />
+                      )}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[13.5px] font-medium text-foreground">
+                        {item.title}
+                      </p>
+                      <p className="num text-[11px] text-muted-foreground">
+                        {item.dueDate
+                          ? t('dashboard.dueOn', { date: shortDay(item.dueDate) })
+                          : t('dashboard.dueSoonCard')}
+                      </p>
+                    </div>
+                    <span
+                      dir="ltr"
+                      style={{ unicodeBidi: 'isolate' }}
+                      className="num shrink-0 text-[13.5px] font-semibold text-foreground"
+                    >
+                      {formatCurrency(item.amount, currency)}
+                    </span>
+                    <Button
+                      onClick={() => navigate('/bills')}
+                      className="h-8 shrink-0 rounded-lg px-3 text-[12px] font-semibold"
+                    >
+                      {t('dashboard.payNow')}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
 
+          {/* (2) Accounts & cards quick summary */}
+          <section className="rounded-2xl border border-border bg-card p-4 md:p-5">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-[15px] font-semibold text-foreground">
+                {t('dashboard.accountsCardsTitle')}
+              </h2>
+              <Link
+                to="/accounts"
+                className="rounded-lg px-2 py-1 text-[12px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+              >
+                {t('dashboard.manage')}
+              </Link>
+            </div>
+
+            <div className="mt-1 grid gap-x-6 gap-y-2 sm:grid-cols-2">
+              {otherAccounts.map((row) => (
+                <div key={row.account.id} className="flex items-center gap-2">
+                  <span
+                    className="h-2 w-2 shrink-0 rounded-full"
+                    style={{ backgroundColor: row.account.color }}
+                    aria-hidden
+                  />
+                  <span className="min-w-0 flex-1 truncate text-[12.5px] text-foreground">
+                    {getAccountDisplayName(row.account)}
+                  </span>
+                  <span
+                    className={cn(
+                      'num shrink-0 text-[12.5px] font-semibold',
+                      row.balance < 0 ? 'text-destructive' : 'text-foreground',
+                    )}
+                  >
+                    {formatCurrency(row.balance, currency)}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            {creditCards.length > 0 && (
+              <div className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-secondary/60 px-3 py-2.5">
+                <span className="flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
+                  <CreditCard className="h-4 w-4 text-primary" strokeWidth={1.9} />
+                  {t('dashboard.cardsOutstanding')}
+                </span>
+                <span
+                  dir="ltr"
+                  style={{ unicodeBidi: 'isolate' }}
+                  className="num text-[13.5px] font-semibold text-destructive"
+                >
+                  {formatCurrency(cardsOutstanding, currency)}
+                </span>
+              </div>
+            )}
+          </section>
+
+          {/* (3) Active budgets */}
+          <section className="rounded-2xl border border-border bg-card p-4 md:p-5">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-[15px] font-semibold text-foreground">
+                {t('dashboard.activeBudgetsTitle')}
+              </h2>
+              <Link
+                to="/budgets"
+                className="rounded-lg px-2 py-1 text-[12px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+              >
+                {t('dashboard.manageBudgets')}
+              </Link>
+            </div>
+            {activeBudgets.length === 0 ? (
+              <p className="mt-3 text-[13px] text-muted-foreground">{t('dashboard.budgetsEmpty')}</p>
+            ) : (
+              <ul className="mt-3 space-y-3">
+                {activeBudgets.map((item) => {
+                  const budget = item.category.budget ?? 0;
+                  const ratio = budget > 0 ? item.total / budget : 0;
+                  const over = ratio > 1;
+                  return (
+                    <li key={item.category.id}>
+                      <div className="flex items-center justify-between gap-2 text-[12.5px]">
+                        <span className="min-w-0 truncate text-foreground">
+                          {getCategoryDisplayName(item.category)}
+                        </span>
+                        <span className="num shrink-0 text-muted-foreground">
+                          {t('common.budgetShare', {
+                            percent: formatNumber(Math.min(ratio, 9.99), {
+                              style: 'percent',
+                              maximumFractionDigits: 0,
+                            }),
+                            amount: formatCurrency(budget, currency),
+                          })}
+                        </span>
+                      </div>
+                      <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-secondary">
+                        <div
+                          className={cn(
+                            'h-full rounded-full transition-[width] duration-300',
+                            over ? 'bg-destructive' : 'bg-primary',
+                          )}
+                          style={{ width: `${Math.min(ratio, 1) * 100}%` }}
+                        />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+
+          {/* (4) Latest transactions */}
           <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
             <section className="rounded-2xl border border-border bg-card p-5">
               <div className="flex items-center justify-between gap-2">
@@ -330,7 +574,7 @@ export default function DashboardPage() {
                 </h2>
                 <Link
                   to="/transactions"
-                  className="rounded-lg px-2 py-1 text-[12px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                  className="rounded-lg px-2 py-1 text-[12px] font-medium text-muted-foreground transition-colors hover:text-foreground"
                 >
                   {t('dashboard.viewAll')}
                 </Link>
@@ -384,45 +628,56 @@ export default function DashboardPage() {
 
           <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
             <MonthlyChart series={series} currency={currency} />
-            <div className="space-y-4">
-              <MonthCompare summary={summary} previous={previous} currency={currency} />
-              <section className="rounded-2xl border border-border bg-card p-4">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-[14px] font-semibold text-foreground">
-                    {t('dashboard.yourAccounts')}
-                  </h2>
-                  <Link
-                    to="/accounts"
-                    className="text-[11.5px] font-medium text-muted-foreground hover:text-foreground"
-                  >
-                    {t('dashboard.manage')}
-                  </Link>
-                </div>
-                <ul className="mt-2 space-y-2">
-                  {accounts.map((row) => (
-                    <li key={row.account.id} className="flex items-center gap-2">
-                      <span
-                        className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: row.account.color }}
-                        aria-hidden
-                      />
-                      <span className="flex-1 truncate text-[12.5px] text-foreground">
-                        {getAccountDisplayName(row.account)}
-                      </span>
-                      <span
-                        className={cn(
-                          'num text-[12.5px] font-semibold',
-                          row.balance < 0 ? 'text-destructive' : 'text-foreground',
-                        )}
-                      >
-                        {formatCurrency(row.balance, currency)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            </div>
+            <MonthCompare summary={summary} previous={previous} currency={currency} />
           </div>
+
+          <section className="grid w-full min-w-0 max-w-full gap-3 sm:grid-cols-3">
+            <QuickStat
+              to="/accounts"
+              icon={<Landmark className="h-4 w-4" strokeWidth={1.9} />}
+              label={t('dashboard.totalAccounts')}
+              value={formatCurrency(totalBalance(data), currency)}
+              hint={
+                excludedAccounts > 0
+                  ? t('dashboard.accountsHintExcluded', {
+                      count: formatNumber(accounts.length),
+                      excluded: formatNumber(excludedAccounts),
+                    })
+                  : t('dashboard.accountsHint', { count: formatNumber(accounts.length) })
+              }
+            />
+            <QuickStat
+              to="/commitments"
+              icon={<CircleDollarSign className="h-4 w-4" strokeWidth={1.9} />}
+              label={t('dashboard.openCommitments')}
+              value={formatCurrency(debts.owedByMe, currency)}
+              hint={
+                debts.overdueCount > 0
+                  ? t('dashboard.overdueHint', { count: formatNumber(debts.overdueCount) })
+                  : debts.dueSoonCount > 0
+                    ? t('dashboard.dueSoonHint', { count: formatNumber(debts.dueSoonCount) })
+                    : t('dashboard.owedToMeHint', {
+                        amount: formatCurrency(debts.owedToMe, currency),
+                      })
+              }
+              tone={debts.overdueCount > 0 ? 'warn' : 'default'}
+            />
+            <QuickStat
+              to="/recurring"
+              icon={<Repeat className="h-4 w-4" strokeWidth={1.9} />}
+              label={t('dashboard.monthlyCommitment')}
+              value={formatCurrency(commitment, currency)}
+              hint={
+                recurring.length > 0
+                  ? t('dashboard.nextRecurringHint', {
+                      note: recurring[0].rule.note || t('dashboard.expenseFallback'),
+                      date: shortDay(recurring[0].date),
+                    })
+                  : t('dashboard.noUpcoming')
+              }
+              showChevron
+            />
+          </section>
         </>
       )}
 
@@ -498,6 +753,77 @@ export default function DashboardPage() {
   );
 }
 
+function QuickAction({
+  icon,
+  label,
+  tone,
+  onClick,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  tone: 'expense' | 'income' | 'neutral';
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-border bg-card px-1 py-3 text-center transition-colors hover:bg-secondary/50 focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <span
+        className={cn(
+          'grid h-9 w-9 place-items-center rounded-xl',
+          tone === 'expense'
+            ? 'bg-[#E0745A]/12 text-[#C2563C]'
+            : tone === 'income'
+              ? 'bg-[hsl(var(--income))]/12 text-[hsl(var(--income))]'
+              : 'bg-secondary text-foreground',
+        )}
+      >
+        {icon}
+      </span>
+      <span className="text-[11.5px] font-medium leading-tight text-foreground">{label}</span>
+    </button>
+  );
+}
+
+function KpiCard({
+  to,
+  icon,
+  label,
+  value,
+  hint,
+  tone = 'default',
+}: {
+  to: string;
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+  hint: string;
+  tone?: 'default' | 'warn';
+}) {
+  return (
+    <Link
+      to={to}
+      className="rounded-2xl border border-border bg-card p-4 transition-colors hover:bg-secondary/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+    >
+      <p className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
+        <span className="text-primary">{icon}</span>
+        <span className="truncate">{label}</span>
+      </p>
+      <p
+        className={cn(
+          'num mt-1.5 text-[20px] font-semibold',
+          tone === 'warn' ? 'text-[#C2563C]' : 'text-foreground',
+        )}
+      >
+        {value}
+      </p>
+      <p className="mt-1 text-[11.5px] text-muted-foreground">{hint}</p>
+    </Link>
+  );
+}
+
 function QuickStat({
   to,
   icon,
@@ -545,21 +871,19 @@ function DashboardSkeleton() {
   return (
     <div className="space-y-5" aria-busy="true">
       <div className="flex items-center justify-between gap-3">
-        <div className="space-y-2">
-          <Skeleton className="h-6 w-40" />
-          <Skeleton className="h-3.5 w-56" />
-        </div>
-        <Skeleton className="h-11 w-36 rounded-xl" />
+        <Skeleton className="h-6 w-40" />
+        <Skeleton className="h-10 w-36 rounded-xl" />
       </div>
-      <Skeleton className="h-48 w-full rounded-3xl" />
-      <div className="grid gap-3 lg:grid-cols-2">
-        <Skeleton className="h-36 w-full rounded-2xl" />
-        <Skeleton className="h-36 w-full rounded-2xl" />
+      <Skeleton className="h-44 w-full rounded-3xl" />
+      <div className="grid grid-cols-4 gap-2">
+        <Skeleton className="h-20 w-full rounded-2xl" />
+        <Skeleton className="h-20 w-full rounded-2xl" />
+        <Skeleton className="h-20 w-full rounded-2xl" />
+        <Skeleton className="h-20 w-full rounded-2xl" />
       </div>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Skeleton className="h-24 w-full rounded-2xl" />
-        <Skeleton className="h-24 w-full rounded-2xl" />
-        <Skeleton className="h-24 w-full rounded-2xl" />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Skeleton className="h-28 w-full rounded-2xl" />
+        <Skeleton className="h-28 w-full rounded-2xl" />
       </div>
       <Skeleton className="h-64 w-full rounded-2xl" />
     </div>

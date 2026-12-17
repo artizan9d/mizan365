@@ -28,6 +28,8 @@ export interface Account {
   statementClosingDay?: number;
   /** Credit cards: day of month (1-31) the statement payment is due, e.g. 4. */
   statementDueDay?: number;
+  /** Credit cards: total credit limit, used to display the utilisation ratio. */
+  creditLimit?: number;
 }
 
 export interface Transaction {
@@ -73,6 +75,8 @@ export interface DebtPayment {
   amount: number;
   date: string;
   note: string;
+  /** Ledger movement booked automatically for this payment (income/expense). */
+  movementId?: string | null;
 }
 
 export interface Debt {

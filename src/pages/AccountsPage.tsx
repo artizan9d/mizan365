@@ -15,13 +15,18 @@ import {
 import { cn } from '@/lib/utils';
 import { useLedger } from '@/state/LedgerContext';
 import { Checkbox } from '@/components/ui/checkbox';
-import { TotalBalanceCard, accountKindIcon } from '@/components/AccountRow';
+import { accountKindIcon } from '@/components/AccountRow';
 import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
 import { TransferDialog } from '@/components/TransferDialog';
 import { CardMigrationDialog } from '@/components/CardMigrationDialog';
 import { AmountInput } from '@/components/AmountInput';
 import { AdSlotBanner } from '@/components/AdSlotBanner';
-import { accountsOverview, monthSummary, resolveAccountId, totalBalance } from '@/lib/calc';
+import {
+  accountsOverview,
+  creditCardOutstanding,
+  getCreditCardCycleInfo,
+  resolveAccountId,
+} from '@/lib/calc';
 import { resolveAmount } from '@/lib/mathEval';
 import { useI18n } from '@/i18n';
 import {
@@ -43,15 +48,18 @@ export default function AccountsPage() {
   const currency = data.settings.currency;
   const month = monthKeyOf(todayIso());
 
+  const [tab, setTab] = useState<'accounts' | 'cards'>('accounts');
   const [accountOpen, setAccountOpen] = useState(false);
   const [transferOpen, setTransferOpen] = useState(false);
   const [migrationOpen, setMigrationOpen] = useState(false);
   const [transferFrom, setTransferFrom] = useState<string | null>(null);
+  const [transferTo, setTransferTo] = useState<string | null>(null);
   const [pendingAccount, setPendingAccount] = useState<string | null>(null);
   const [pendingTransfer, setPendingTransfer] = useState<Transfer | null>(null);
 
-  const openTransfer = (fromAccountId: string | null = null) => {
+  const openTransfer = (fromAccountId: string | null = null, toAccountId: string | null = null) => {
     setTransferFrom(fromAccountId);
+    setTransferTo(toAccountId);
     setTransferOpen(true);
   };
 
@@ -68,15 +76,28 @@ export default function AccountsPage() {
   }, [searchParams]);
 
   const rows = useMemo(() => accountsOverview(data, month), [data, month]);
-  const summary = useMemo(
-    () => monthSummary(data.transactions, month, data.accounts),
-    [data.accounts, data.transactions, month],
+  const accountRows = useMemo(() => rows.filter((row) => row.account.kind !== 'credit'), [rows]);
+  const cardRows = useMemo(() => rows.filter((row) => row.account.kind === 'credit'), [rows]);
+
+  const liquidity = useMemo(
+    () => accountRows.reduce((sum, row) => sum + row.balance, 0),
+    [accountRows],
   );
-  const total = useMemo(() => totalBalance(data), [data]);
-  const excludedCount = useMemo(
-    () => data.accounts.filter((account) => account.includeInTotal === false).length,
-    [data.accounts],
+  const cardOutstandingTotal = useMemo(
+    () =>
+      cardRows.reduce(
+        (sum, row) =>
+          sum + creditCardOutstanding(row.account, data.transactions, data.transfers, data.accounts),
+        0,
+      ),
+    [cardRows, data.transactions, data.transfers, data.accounts],
   );
+  const cardLimitTotal = useMemo(
+    () => cardRows.reduce((sum, row) => sum + (row.account.creditLimit ?? 0), 0),
+    [cardRows],
+  );
+  const cardAvailable = Math.max(cardLimitTotal - cardOutstandingTotal, 0);
+
   const transfers = useMemo(
     () => [...data.transfers].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8),
     [data.transfers],
@@ -136,218 +157,402 @@ export default function AccountsPage() {
         </div>
       </div>
 
-      <TotalBalanceCard
-        total={total}
-        currency={currency}
-        accountsCount={data.accounts.length}
-        excludedCount={excludedCount}
-        monthIncome={summary.income}
-        monthExpense={summary.expense}
-      />
+      <div className="grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1">
+        {(['accounts', 'cards'] as const).map((value) => (
+          <button
+            key={value}
+            type="button"
+            onClick={() => setTab(value)}
+            aria-pressed={tab === value}
+            className={cn(
+              'h-10 rounded-lg text-[13px] font-semibold transition-colors',
+              tab === value
+                ? 'bg-card text-foreground shadow-[0_1px_2px_rgba(20,35,31,0.08)]'
+                : 'text-muted-foreground',
+            )}
+          >
+            {value === 'accounts' ? t('accounts.tabAccounts') : t('accounts.tabCards')}
+          </button>
+        ))}
+      </div>
 
-      <section className="rounded-2xl border border-border bg-card p-4 md:p-5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-[15px] font-semibold text-foreground">{t('accounts.yourAccounts')}</h2>
-          <span className="text-[11.5px] text-muted-foreground">{monthName(month)}</span>
-        </div>
-        <div className="mt-1 divide-y divide-border/70">
-          {rows.map((row) => {
-            const Icon = accountKindIcon(row.account.kind);
-            return (
-              <div key={row.account.id} className="flex flex-col gap-2 py-3">
-                <div className="flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => navigate(`/accounts/${row.account.id}`)}
-                    className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl text-start focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                  >
-                    <span
-                      className="grid h-10 w-10 shrink-0 place-items-center rounded-xl"
-                      style={{ backgroundColor: `${row.account.color}14`, color: row.account.color }}
-                      aria-hidden
-                    >
-                      <Icon className="h-[18px] w-[18px]" strokeWidth={1.8} />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block truncate text-[14.5px] font-semibold text-foreground">
-                        {getAccountDisplayName(row.account)}
-                      </span>
-                      <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                        {ACCOUNT_LABELS[row.account.kind]}
-                        {row.account.includeInTotal === false && (
-                          <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-                            {t('accounts.excludedBadge')}
-                          </span>
-                        )}
-                      </span>
-                    </span>
-                  </button>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <span
-                      dir="ltr"
-                      className={cn(
-                        'num font-bold whitespace-nowrap',
-                        row.balance < 0 ? 'text-destructive' : 'text-foreground',
-                      )}
-                    >
-                      {formatCurrency(row.balance, currency)}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setPendingAccount(row.account.id)}
-                      aria-label={t('accounts.deleteAccountAria', { name: getAccountDisplayName(row.account) })}
-                      className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      <Trash2 className="h-4 w-4" strokeWidth={1.8} />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-1.5 border-t border-border/40 pt-1.5 text-xs">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateAccount(row.account.id, {
-                        includeInTotal: row.account.includeInTotal === false,
-                      })
-                    }
-                    aria-pressed={row.account.includeInTotal !== false}
-                    title={
-                      row.account.includeInTotal === false
-                        ? t('accounts.includeTooltip')
-                        : t('accounts.excludeTooltip')
-                    }
-                    className={cn(
-                      'inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 font-medium transition-colors',
-                      row.account.includeInTotal === false
-                        ? 'bg-muted/60 text-muted-foreground hover:bg-muted'
-                        : 'bg-primary/10 text-primary hover:bg-primary/20',
-                    )}
-                  >
-                    {row.account.includeInTotal === false ? (
-                      <EyeOff className="h-3 w-3" strokeWidth={1.9} />
-                    ) : (
-                      <Eye className="h-3 w-3" strokeWidth={1.9} />
-                    )}
-                    {row.account.includeInTotal === false
-                      ? t('accounts.outsideTotal')
-                      : t('accounts.insideTotal')}
-                  </button>
-                  {row.opening > 0 && (
-                    <span className="whitespace-nowrap rounded-md bg-muted/60 px-2 py-0.5 text-muted-foreground">
-                      {t('accounts.opening')}{' '}
-                      <span dir="ltr" className="num text-foreground">
-                        {formatCurrency(row.opening, currency)}
-                      </span>
-                    </span>
-                  )}
-                  <span className="whitespace-nowrap rounded-md bg-muted/60 px-2 py-0.5 text-muted-foreground">
-                    {t('accounts.income')}{' '}
-                    <span dir="ltr" className="num text-foreground">
-                      +{formatCurrency(row.income, currency)}
-                    </span>
-                  </span>
-                  <span className="whitespace-nowrap rounded-md bg-muted/60 px-2 py-0.5 text-muted-foreground">
-                    {t('accounts.expense')}{' '}
-                    <span dir="ltr" className="num text-foreground">
-                      −{formatCurrency(row.expense, currency)}
-                    </span>
-                  </span>
-                  {row.netTransfers !== 0 && (
-                    <span className="whitespace-nowrap rounded-md bg-muted/60 px-2 py-0.5 text-muted-foreground">
-                      {t('accounts.transfers')}{' '}
-                      <span dir="ltr" className="num text-foreground">
-                        {formatCurrency(row.netTransfers, currency)}
-                      </span>
-                    </span>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      <section className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
-        <div className="rounded-2xl border border-border bg-card p-5">
-          <h2 className="text-[15px] font-semibold text-foreground">{t('accounts.transfersTitle')}</h2>
-          {transfers.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 py-8 text-center">
-              <span className="grid h-11 w-11 place-items-center rounded-xl bg-secondary text-muted-foreground">
-                <ArrowLeftRight className="h-5 w-5" strokeWidth={1.8} />
+      {tab === 'accounts' ? (
+        <>
+          <section className="rounded-2xl bg-primary p-5 text-primary-foreground md:p-6">
+            <p className="text-[13px] text-primary-foreground/70">{t('accounts.availableLiquidity')}</p>
+            <p className="num mt-1 text-[30px] font-semibold leading-tight md:text-[34px]">
+              <bdi dir="ltr" style={{ unicodeBidi: 'isolate' }}>
+                {liquidity < 0 ? '−' : ''}
+                {formatCurrency(Math.abs(liquidity), currency)}
+              </bdi>
+            </p>
+            <p className="mt-1 text-[11.5px] text-primary-foreground/70">
+              {t('accounts.availableLiquidityHint')}
+            </p>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-white/10 px-3 py-1 text-[11.5px]">
+                {t('common.accountsCount', { count: formatNumber(accountRows.length) })}
               </span>
-              <p className="text-[13px] text-muted-foreground">{t('accounts.noTransfers')}</p>
+              <span className="text-[11.5px] text-primary-foreground/70">{monthName(month)}</span>
             </div>
-          ) : (
-            <ul className="mt-3 divide-y divide-border/70">
-              {transfers.map((transfer) => (
-                <li key={transfer.id} className="flex items-center gap-2 py-2.5">
-                  <span className="grid h-9 w-9 place-items-center rounded-lg bg-secondary text-primary">
-                    <ArrowLeftRight className="h-4 w-4" strokeWidth={1.9} />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13px] font-medium text-foreground">
-                      {accountName(transfer.fromAccountId)} ← {accountName(transfer.toAccountId)}
-                    </p>
-                    <p className="num text-[11px] text-muted-foreground">
-                      {formatDate(new Date(`${transfer.date}T12:00:00`), {
-                        day: 'numeric',
-                        month: 'long',
-                      })}
-                      {transfer.note ? ` · ${transfer.note}` : ''}
-                    </p>
-                  </div>
-                  <span
-                    dir="ltr"
-                    style={{ unicodeBidi: 'isolate' }}
-                    className="num text-[13px] font-semibold text-foreground"
-                  >
-                    {formatCurrency(transfer.amount, currency)}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setPendingTransfer(transfer)}
-                    aria-label={t('accounts.deleteTransferAria')}
-                    className="grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" strokeWidth={1.8} />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+          </section>
 
-        <div className="rounded-2xl border border-border bg-card p-5">
-          <h2 className="text-[15px] font-semibold text-foreground">{t('accounts.byKind')}</h2>
-          <ul className="mt-3 space-y-2">
-            {(Object.keys(ACCOUNT_LABELS) as AccountKind[]).map((kind) => {
-              const list = rows.filter((row) => row.account.kind === kind);
-              if (list.length === 0) return null;
-              const Icon = accountKindIcon(kind);
-              const subtotal = list.reduce((sum, row) => sum + row.balance, 0);
-              return (
-                <li key={kind} className="flex items-center gap-2.5">
-                  <Icon className="h-4 w-4 text-primary" strokeWidth={1.8} />
-                  <span className="flex-1 text-[13px] text-foreground">
-                    {ACCOUNT_LABELS[kind]}
-                    <span className="ms-1.5 text-[11px] text-muted-foreground">
-                      ({formatNumber(list.length)})
-                    </span>
+          <section className="rounded-2xl border border-border bg-card p-4 md:p-5">
+            <div className="flex items-center justify-between">
+              <h2 className="text-[15px] font-semibold text-foreground">{t('accounts.yourAccounts')}</h2>
+            </div>
+            <div className="mt-1 divide-y divide-border/70">
+              {accountRows.map((row) => {
+                const Icon = accountKindIcon(row.account.kind);
+                return (
+                  <div key={row.account.id} className="flex flex-col gap-2 py-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/accounts/${row.account.id}`)}
+                        className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl text-start focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                      >
+                        <span
+                          className="grid h-10 w-10 shrink-0 place-items-center rounded-xl"
+                          style={{ backgroundColor: `${row.account.color}14`, color: row.account.color }}
+                          aria-hidden
+                        >
+                          <Icon className="h-[18px] w-[18px]" strokeWidth={1.8} />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block truncate text-[14.5px] font-semibold text-foreground">
+                            {getAccountDisplayName(row.account)}
+                          </span>
+                          <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                            {ACCOUNT_LABELS[row.account.kind]}
+                            {row.account.includeInTotal === false && (
+                              <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                                {t('accounts.excludedBadge')}
+                              </span>
+                            )}
+                          </span>
+                        </span>
+                      </button>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <span
+                          dir="ltr"
+                          className={cn(
+                            'num font-bold whitespace-nowrap',
+                            row.balance < 0 ? 'text-destructive' : 'text-foreground',
+                          )}
+                        >
+                          {formatCurrency(row.balance, currency)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setPendingAccount(row.account.id)}
+                          aria-label={t('accounts.deleteAccountAria', { name: getAccountDisplayName(row.account) })}
+                          className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          <Trash2 className="h-4 w-4" strokeWidth={1.8} />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5 border-t border-border/40 pt-1.5 text-xs">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateAccount(row.account.id, {
+                            includeInTotal: row.account.includeInTotal === false,
+                          })
+                        }
+                        aria-pressed={row.account.includeInTotal !== false}
+                        title={
+                          row.account.includeInTotal === false
+                            ? t('accounts.includeTooltip')
+                            : t('accounts.excludeTooltip')
+                        }
+                        className={cn(
+                          'inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 font-medium transition-colors',
+                          row.account.includeInTotal === false
+                            ? 'bg-muted/60 text-muted-foreground hover:bg-muted'
+                            : 'bg-primary/10 text-primary hover:bg-primary/20',
+                        )}
+                      >
+                        {row.account.includeInTotal === false ? (
+                          <EyeOff className="h-3 w-3" strokeWidth={1.9} />
+                        ) : (
+                          <Eye className="h-3 w-3" strokeWidth={1.9} />
+                        )}
+                        {row.account.includeInTotal === false
+                          ? t('accounts.outsideTotal')
+                          : t('accounts.insideTotal')}
+                      </button>
+                      {row.opening > 0 && (
+                        <span className="whitespace-nowrap rounded-md bg-muted/60 px-2 py-0.5 text-muted-foreground">
+                          {t('accounts.opening')}{' '}
+                          <span dir="ltr" className="num text-foreground">
+                            {formatCurrency(row.opening, currency)}
+                          </span>
+                        </span>
+                      )}
+                      <span className="whitespace-nowrap rounded-md bg-muted/60 px-2 py-0.5 text-muted-foreground">
+                        {t('accounts.income')}{' '}
+                        <span dir="ltr" className="num text-foreground">
+                          +{formatCurrency(row.income, currency)}
+                        </span>
+                      </span>
+                      <span className="whitespace-nowrap rounded-md bg-muted/60 px-2 py-0.5 text-muted-foreground">
+                        {t('accounts.expense')}{' '}
+                        <span dir="ltr" className="num text-foreground">
+                          −{formatCurrency(row.expense, currency)}
+                        </span>
+                      </span>
+                      {row.netTransfers !== 0 && (
+                        <span className="whitespace-nowrap rounded-md bg-muted/60 px-2 py-0.5 text-muted-foreground">
+                          {t('accounts.transfers')}{' '}
+                          <span dir="ltr" className="num text-foreground">
+                            {formatCurrency(row.netTransfers, currency)}
+                          </span>
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          <section className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
+            <div className="rounded-2xl border border-border bg-card p-5">
+              <h2 className="text-[15px] font-semibold text-foreground">{t('accounts.transfersTitle')}</h2>
+              {transfers.length === 0 ? (
+                <div className="flex flex-col items-center gap-2 py-8 text-center">
+                  <span className="grid h-11 w-11 place-items-center rounded-xl bg-secondary text-muted-foreground">
+                    <ArrowLeftRight className="h-5 w-5" strokeWidth={1.8} />
                   </span>
-                  <span
-                    dir="ltr"
-                    style={{ unicodeBidi: 'isolate' }}
-                    className="num text-[13px] font-semibold text-foreground"
+                  <p className="text-[13px] text-muted-foreground">{t('accounts.noTransfers')}</p>
+                </div>
+              ) : (
+                <ul className="mt-3 divide-y divide-border/70">
+                  {transfers.map((transfer) => (
+                    <li key={transfer.id} className="flex items-center gap-2 py-2.5">
+                      <span className="grid h-9 w-9 place-items-center rounded-lg bg-secondary text-primary">
+                        <ArrowLeftRight className="h-4 w-4" strokeWidth={1.9} />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[13px] font-medium text-foreground">
+                          {accountName(transfer.fromAccountId)} ← {accountName(transfer.toAccountId)}
+                        </p>
+                        <p className="num text-[11px] text-muted-foreground">
+                          {formatDate(new Date(`${transfer.date}T12:00:00`), {
+                            day: 'numeric',
+                            month: 'long',
+                          })}
+                          {transfer.note ? ` · ${transfer.note}` : ''}
+                        </p>
+                      </div>
+                      <span
+                        dir="ltr"
+                        style={{ unicodeBidi: 'isolate' }}
+                        className="num text-[13px] font-semibold text-foreground"
+                      >
+                        {formatCurrency(transfer.amount, currency)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setPendingTransfer(transfer)}
+                        aria-label={t('accounts.deleteTransferAria')}
+                        className="grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" strokeWidth={1.8} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div className="rounded-2xl border border-border bg-card p-5">
+              <h2 className="text-[15px] font-semibold text-foreground">{t('accounts.byKind')}</h2>
+              <ul className="mt-3 space-y-2">
+                {(Object.keys(ACCOUNT_LABELS) as AccountKind[])
+                  .filter((kind) => kind !== 'credit')
+                  .map((kind) => {
+                    const list = accountRows.filter((row) => row.account.kind === kind);
+                    if (list.length === 0) return null;
+                    const Icon = accountKindIcon(kind);
+                    const subtotal = list.reduce((sum, row) => sum + row.balance, 0);
+                    return (
+                      <li key={kind} className="flex items-center gap-2.5">
+                        <Icon className="h-4 w-4 text-primary" strokeWidth={1.8} />
+                        <span className="flex-1 text-[13px] text-foreground">
+                          {ACCOUNT_LABELS[kind]}
+                          <span className="ms-1.5 text-[11px] text-muted-foreground">
+                            ({formatNumber(list.length)})
+                          </span>
+                        </span>
+                        <span
+                          dir="ltr"
+                          style={{ unicodeBidi: 'isolate' }}
+                          className="num text-[13px] font-semibold text-foreground"
+                        >
+                          {formatCurrency(subtotal, currency)}
+                        </span>
+                      </li>
+                    );
+                  })}
+              </ul>
+            </div>
+          </section>
+        </>
+      ) : (
+        <>
+          <section className="rounded-2xl bg-primary p-5 text-primary-foreground md:p-6">
+            <p className="text-[13px] text-primary-foreground/70">
+              {t('accounts.cardsOutstandingTotal')}
+            </p>
+            <p className="num mt-1 text-[30px] font-semibold leading-tight md:text-[34px]">
+              <bdi dir="ltr" style={{ unicodeBidi: 'isolate' }}>
+                {formatCurrency(cardOutstandingTotal, currency)}
+              </bdi>
+            </p>
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              <div className="rounded-xl bg-white/10 px-3 py-2.5">
+                <p className="text-[11.5px] text-primary-foreground/70">
+                  {t('accounts.cardsLimitTotal')}
+                </p>
+                <p className="num mt-1 text-[15px] font-semibold">
+                  {formatCurrency(cardLimitTotal, currency)}
+                </p>
+              </div>
+              <div className="rounded-xl bg-white/10 px-3 py-2.5">
+                <p className="text-[11.5px] text-primary-foreground/70">
+                  {t('accounts.cardsAvailable')}
+                </p>
+                <p className="num mt-1 text-[15px] font-semibold">
+                  {formatCurrency(cardAvailable, currency)}
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {cardRows.length === 0 ? (
+            <section className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-card px-5 py-12 text-center">
+              <span className="grid h-12 w-12 place-items-center rounded-xl bg-secondary text-primary">
+                <CreditCard className="h-5 w-5" strokeWidth={1.8} />
+              </span>
+              <p className="text-[14px] font-medium text-foreground">{t('accounts.cardsEmptyTitle')}</p>
+              <p className="max-w-sm text-[13px] leading-6 text-muted-foreground">
+                {t('accounts.cardsEmptyBody')}
+              </p>
+            </section>
+          ) : (
+            <section className="grid gap-4 sm:grid-cols-2">
+              {cardRows.map((row) => {
+                const card = row.account;
+                const outstanding = creditCardOutstanding(
+                  card,
+                  data.transactions,
+                  data.transfers,
+                  data.accounts,
+                );
+                const cycle = getCreditCardCycleInfo(card);
+                const limit = card.creditLimit ?? 0;
+                const usage = limit > 0 ? Math.min(outstanding / limit, 1) : null;
+                return (
+                  <div
+                    key={card.id}
+                    className="relative overflow-hidden rounded-2xl p-5 text-white shadow-[0_10px_30px_-12px_rgba(15,23,42,0.55)]"
+                    style={{
+                      backgroundImage: `linear-gradient(135deg, ${card.color} 0%, ${card.color}b3 55%, #0b1220 150%)`,
+                    }}
                   >
-                    {formatCurrency(subtotal, currency)}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      </section>
+                    <span
+                      className="pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full bg-white/10"
+                      aria-hidden
+                    />
+                    <div className="relative flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-2">
+                        <CreditCard className="h-5 w-5" strokeWidth={1.8} />
+                        <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-medium">
+                          {t('bills.cardBadge')}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setPendingAccount(card.id)}
+                        aria-label={t('accounts.deleteAccountAria', { name: getAccountDisplayName(card) })}
+                        className="grid h-8 w-8 place-items-center rounded-lg text-white/70 transition-colors hover:bg-white/15 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60"
+                      >
+                        <Trash2 className="h-4 w-4" strokeWidth={1.8} />
+                      </button>
+                    </div>
+
+                    <p className="relative mt-3 text-[17px] font-semibold leading-snug">
+                      {getAccountDisplayName(card)}
+                    </p>
+
+                    <p className="relative mt-3 text-[11.5px] text-white/70">
+                      {t('accounts.cardOutstanding')}
+                    </p>
+                    <p className="num relative text-[26px] font-semibold leading-tight">
+                      <bdi dir="ltr" style={{ unicodeBidi: 'isolate' }}>
+                        {formatCurrency(outstanding, currency)}
+                      </bdi>
+                    </p>
+
+                    {usage !== null && (
+                      <div className="relative mt-3">
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/20">
+                          <div
+                            className="h-full rounded-full bg-white"
+                            style={{ width: `${Math.round(usage * 100)}%` }}
+                          />
+                        </div>
+                        <p className="mt-1.5 text-[11px] text-white/70">
+                          {t('accounts.cardLimitUsage', {
+                            percent: `${formatNumber(Math.round(usage * 100))}%`,
+                          })}
+                        </p>
+                      </div>
+                    )}
+
+                    {cycle && (
+                      <div className="relative mt-3 flex flex-wrap gap-1.5">
+                        <span className="rounded-full bg-white/15 px-2 py-0.5 text-[11px]">
+                          {t('accounts.cardCloseBadge', { day: formatNumber(cycle.closingDay) })}
+                        </span>
+                        <span className="rounded-full bg-white/15 px-2 py-0.5 text-[11px]">
+                          {t(
+                            cycle.dueMonthKey === month
+                              ? 'accounts.cardDueThisMonth'
+                              : 'accounts.cardDueNextMonth',
+                            { day: formatNumber(cycle.dueDay) },
+                          )}
+                        </span>
+                      </div>
+                    )}
+
+                    <div className="relative mt-4 flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openTransfer(null, card.id)}
+                        className="h-10 flex-1 rounded-xl bg-white text-[13px] font-semibold text-slate-900 transition-opacity hover:opacity-90"
+                      >
+                        {t('accounts.cardPay')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/accounts/${card.id}`)}
+                        className="h-10 rounded-xl border border-white/30 px-3 text-[13px] font-semibold text-white transition-colors hover:bg-white/10"
+                      >
+                        {t('accounts.cardMovements')}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </section>
+          )}
+        </>
+      )}
 
       <AdSlotBanner placement="accounts_bottom" />
 
@@ -365,6 +570,7 @@ export default function AccountsPage() {
         open={transferOpen}
         onOpenChange={setTransferOpen}
         defaultFromAccountId={transferFrom}
+        defaultToAccountId={transferTo}
         onSubmit={(input) => {
           addTransfer(input);
           toast.success(t('accounts.toastTransferSaved'));
@@ -420,6 +626,7 @@ function AddAccountDialog({
     includeInTotal: boolean;
     statementClosingDay?: number;
     statementDueDay?: number;
+    creditLimit?: number;
   }) => void;
 }) {
   const { data } = useLedger();
@@ -428,6 +635,7 @@ function AddAccountDialog({
   const [kind, setKind] = useState<AccountKind>('bank');
   const [closingDay, setClosingDay] = useState('');
   const [dueDay, setDueDay] = useState('');
+  const [creditLimit, setCreditLimit] = useState('');
   const [opening, setOpening] = useState('');
   const [color, setColor] = useState(PALETTE[1]);
   const [includeInTotal, setIncludeInTotal] = useState(true);
@@ -438,6 +646,7 @@ function AddAccountDialog({
     setKind('bank');
     setClosingDay('');
     setDueDay('');
+    setCreditLimit('');
     setOpening('');
     setColor(PALETTE[1]);
     setIncludeInTotal(true);
@@ -456,6 +665,7 @@ function AddAccountDialog({
     }
     let statementClosingDay: number | undefined;
     let statementDueDay: number | undefined;
+    let parsedLimit: number | undefined;
     if (kind === 'credit') {
       const parsedClosing = Number.parseInt(closingDay, 10);
       const parsedDue = Number.parseInt(dueDay, 10);
@@ -466,6 +676,8 @@ function AddAccountDialog({
       }
       statementClosingDay = parsedClosing;
       statementDueDay = parsedDue;
+      const limitValue = resolveAmount(creditLimit);
+      parsedLimit = limitValue > 0 ? limitValue : undefined;
     }
     onSubmit({
       name: trimmed,
@@ -476,6 +688,7 @@ function AddAccountDialog({
       includeInTotal,
       statementClosingDay,
       statementDueDay,
+      creditLimit: parsedLimit,
     });
     reset();
   };
@@ -589,6 +802,21 @@ function AddAccountDialog({
               <p className="text-[11.5px] leading-5 text-muted-foreground">
                 {t('accounts.billingCycleHint')}
               </p>
+              <div className="space-y-1.5">
+                <Label htmlFor="acc-credit-limit" className="text-[12px] text-muted-foreground">
+                  {t('accounts.creditLimitLabel')}
+                </Label>
+                <AmountInput
+                  id="acc-credit-limit"
+                  value={creditLimit}
+                  onChange={setCreditLimit}
+                  placeholder={t('accounts.creditLimitPlaceholder')}
+                  aria-label={t('accounts.creditLimitLabel')}
+                />
+                <p className="text-[11.5px] leading-5 text-muted-foreground">
+                  {t('accounts.creditLimitHint')}
+                </p>
+              </div>
             </div>
           )}
 
