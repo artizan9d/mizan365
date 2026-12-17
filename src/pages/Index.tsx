@@ -555,7 +555,7 @@ export default function DashboardPage() {
             )}
           </section>
 
-          <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.6fr_1fr]">
             <MonthlyChart series={series} currency={currency} />
             <MonthCompare summary={summary} previous={previous} currency={currency} />
           </div>
@@ -609,7 +609,7 @@ export default function DashboardPage() {
           </section>
 
           {/* Latest transactions (moved to the bottom, just above the footer) */}
-          <div className="grid w-full min-w-0 max-w-full gap-4 lg:grid-cols-[1.6fr_1fr]">
+          <div className="grid w-full min-w-0 max-w-full grid-cols-1 gap-4 lg:grid-cols-[1.6fr_1fr]">
             <section className="rounded-2xl border border-border bg-card p-5">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="min-w-0 truncate text-[15px] font-semibold text-foreground">
