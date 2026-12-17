@@ -64,21 +64,26 @@ export function CategoryBreakdown({
 
             return (
               <li key={item.category.id}>
-                <div className="flex items-center gap-2.5">
+                <div className="flex w-full items-center justify-between gap-3">
+                  <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                    <span
+                      className="grid h-8 w-8 shrink-0 place-items-center rounded-lg"
+                      style={{ backgroundColor: `${item.category.color}14`, color: item.category.color }}
+                      aria-hidden
+                    >
+                      <Icon className="h-4 w-4" strokeWidth={1.8} />
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-foreground">
+                      {getCategoryDisplayName(item.category)}
+                    </span>
+                  </div>
                   <span
-                    className="grid h-8 w-8 shrink-0 place-items-center rounded-lg"
-                    style={{ backgroundColor: `${item.category.color}14`, color: item.category.color }}
-                    aria-hidden
+                    dir="ltr"
+                    className="num shrink-0 whitespace-nowrap text-left text-[13px] font-semibold text-foreground"
                   >
-                    <Icon className="h-4 w-4" strokeWidth={1.8} />
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-foreground">
-                    {getCategoryDisplayName(item.category)}
-                  </span>
-                  <span className="num text-[13px] font-semibold text-foreground">
                     {formatCurrency(item.total, currency)}
                   </span>
-                  <span className="num w-9 text-end text-[11px] text-muted-foreground">
+                  <span className="num w-9 shrink-0 text-end text-[11px] text-muted-foreground">
                     {percent(item.share)}
                   </span>
                 </div>
@@ -102,14 +107,22 @@ export function CategoryBreakdown({
                           : 'text-muted-foreground',
                     )}
                   >
-                    {tone === 'over'
-                      ? t('common.budgetOverAmount', {
+                    {tone === 'over' ? (
+                      <Sentence
+                        template={t('common.budgetOverAmount')}
+                        values={{
                           amount: formatCurrency(item.total - (item.category.budget ?? 0), currency),
-                        })
-                      : t('common.budgetShare', {
+                        }}
+                      />
+                    ) : (
+                      <Sentence
+                        template={t('common.budgetShare')}
+                        values={{
                           percent: percent(ratio),
                           amount: formatCurrency(item.category.budget ?? 0, currency),
-                        })}
+                        }}
+                      />
+                    )}
                   </p>
                 )}
               </li>
@@ -120,9 +133,41 @@ export function CategoryBreakdown({
 
       {visible.length > 0 && (
         <p className="num mt-4 border-t border-border pt-3 text-[12px] text-muted-foreground">
-          {t('common.totalExpense', { amount: formatCurrency(total, currency) })}
+          <Sentence
+            template={t('common.totalExpense')}
+            values={{ amount: formatCurrency(total, currency) }}
+          />
         </p>
       )}
     </section>
+  );
+}
+
+/**
+ * Renders a localized sentence while forcing every numeric placeholder (amounts,
+ * percentages) to render as an isolated LTR run. This keeps "R$" glued after its
+ * number instead of flipping or splitting inside an RTL sentence.
+ */
+function Sentence({
+  template,
+  values,
+}: {
+  template: string;
+  values: Record<string, string>;
+}) {
+  return (
+    <>
+      {template.split(/(\{\w+\})/g).map((part, index) => {
+        const match = /^\{(\w+)\}$/.exec(part);
+        if (match && values[match[1]] !== undefined) {
+          return (
+            <span key={index} dir="ltr" className="num whitespace-nowrap">
+              {values[match[1]]}
+            </span>
+          );
+        }
+        return <span key={index}>{part}</span>;
+      })}
+    </>
   );
 }

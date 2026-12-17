@@ -222,10 +222,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         </main>
 
         <nav
-          className="fixed inset-x-0 bottom-0 z-30 px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] md:hidden"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background px-4 pb-[calc(env(safe-area-inset-bottom)+10px)] pt-2 md:hidden"
           aria-label={t('header.bottomNavAria')}
         >
-          <div className="relative mx-auto max-w-md rounded-[26px] border border-[hsl(var(--primary)/0.14)] bg-[hsl(var(--background)/0.72)] shadow-[0_20px_45px_-20px_rgba(20,35,31,0.45),0_2px_10px_-4px_rgba(20,35,31,0.18)] backdrop-blur-2xl backdrop-saturate-150">
+          <div className="relative mx-auto max-w-md rounded-[26px] border border-[hsl(var(--primary)/0.14)] bg-card shadow-[0_20px_45px_-20px_rgba(20,35,31,0.45),0_2px_10px_-4px_rgba(20,35,31,0.18)]">
             <span
               aria-hidden
               className="pointer-events-none absolute inset-x-8 top-0 h-px rounded-full bg-[hsl(0_0%_100%/0.85)]"
