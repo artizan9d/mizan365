@@ -1,7 +1,7 @@
 /* ميزان 365 — lightweight service worker to enable "install as an app" (PWA). */
 
 // Bump this version on every release so old caches are purged on activate.
-const CACHE = 'mizan-v3';
+const CACHE = 'mizan-v4';
 const SHELL = [
   '/',
   '/index.html',
