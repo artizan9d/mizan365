@@ -419,7 +419,12 @@ export function sortDebts(debts: Debt[]): Debt[] {
 
 /** ISO due date of a bill within the given month, or null when it falls outside. */
 export function billDueDate(bill: Bill, periodKey: string): string | null {
-  if (bill.frequency !== 'monthly') return bill.dueDate ?? null;
+  if (bill.frequency === 'once') return bill.dueDate ?? null;
+  if (bill.frequency === 'yearly') {
+    if (!bill.dueDate || !isBillDueIn(bill, periodKey)) return null;
+    const day = Math.min(Number(bill.dueDate.slice(8,10)), daysInMonth(periodKey));
+    return periodKey + '-' + String(day).padStart(2,'0');
+  }
   const [year, month] = periodKey.split('-').map(Number);
   const day = Math.min(Math.max(bill.dueDay || 1, 1), daysInMonth(periodKey));
   return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
@@ -430,7 +435,11 @@ export function isBillDueIn(bill: Bill, periodKey: string): boolean {
   if (!bill.active) return false;
   if (bill.frequency === 'monthly') return true;
   const due = bill.dueDate;
-  return Boolean(due) && monthKeyOf(due as string) === periodKey;
+  if (!due) return false;
+  const start = monthKeyOf(due);
+  return bill.frequency === 'yearly'
+    ? periodKey >= start && periodKey.slice(5) === start.slice(5)
+    : start === periodKey;
 }
 
 /** Total amount already settled for the given period. */
@@ -440,9 +449,12 @@ export function billPaidIn(bill: Bill, periodKey: string): number {
     .reduce((sum, payment) => sum + payment.amount, 0);
 }
 
-/** True once a settlement is recorded for the given period. */
+export function billRemaining(bill: Bill, periodKey: string): number {
+  return Math.max(0, Math.round((bill.amount - billPaidIn(bill, periodKey)) * 100) / 100);
+}
+
 export function isBillPaidIn(bill: Bill, periodKey: string): boolean {
-  return bill.payments.some((payment) => payment.periodKey === periodKey);
+  return billRemaining(bill, periodKey) === 0;
 }
 
 /** Outstanding balance owed on a credit card (never negative). */
@@ -864,7 +876,7 @@ export function monthlyDuesForecast(
         title: bill.name,
         categoryId: bill.categoryId,
         date: due,
-        amount: bill.amount,
+        amount: billRemaining(bill, key),
         type: 'expense',
       });
     });

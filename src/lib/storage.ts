@@ -145,11 +145,12 @@ export function loadLedger(): LedgerData {
   }
 }
 
-export function saveLedger(data: LedgerData): void {
+export function saveLedger(data: LedgerData): boolean {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    return true;
   } catch {
-    /* storage full or unavailable: keep the in-memory state */
+    return false;
   }
 }
 
@@ -289,7 +290,7 @@ export function toSnapshot(data: LedgerData): RemoteSnapshot {
 export function fromSnapshot(snapshot: Partial<RemoteSnapshot>, base: LedgerData): LedgerData {
   // Older cloud copies have no `alerts` block: never let a missing field reset
   // the user's saved email-alert settings to the disabled defaults.
-  const snapshotSettings = snapshot.settings ?? {};
+  const snapshotSettings: Partial<Settings> = snapshot.settings ?? {};
   const alerts = snapshotSettings.alerts ?? base.settings.alerts;
   const merged = normalize({
     version: 3,

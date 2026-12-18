@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { CreditCard, Plus, Receipt, Trash2 } from 'lucide-react';
-import { toast } from 'sonner';
+import { useSearchParams } from "react-router-dom";
+import { ChevronLeft, ChevronRight, Layers, CreditCard, Plus, Receipt, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -20,7 +20,7 @@ import { useI18n } from '@/i18n';
 import { resolveAmount } from '@/lib/mathEval';
 import {
   billDueDate,
-  billPaidIn,
+  billPaidIn, billRemaining,
   creditCardOutstanding,
   creditCardPaidIn,
   getCreditCardCycleInfo,
@@ -33,7 +33,7 @@ import {
   getAccountDisplayName,
   getCategoryDisplayName,
   monthKeyOf,
-  monthLabel,
+  monthLabel, shiftMonth,
   todayIso,
   type Bill,
   type BillFrequency,
@@ -63,7 +63,19 @@ export default function BillsPage() {
   const { t, formatCurrency, formatNumber, formatDate } = useI18n();
   const { data, addTransfer, deleteBill, payBill } = useLedger();
   const currency = data.settings.currency;
-  const monthKey = monthKeyOf(todayIso());
+  const [params, setParams] = useSearchParams();
+  const current = monthKeyOf(todayIso());
+  const selected = params.get('month') ?? '';
+  const monthKey = /^\d{4}-(0[1-9]|1[012])$/.test(selected) ? selected : current;
+  const [library, setLibrary] = useState(false);
+  const {dir} = useI18n();
+  const go = (month: string, paid = false) => {
+    const next = new URLSearchParams(params);
+    next.set('month', month);
+    setParams(next, {replace:true});
+    setTab(paid ? 'paid' : 'due');
+    setLibrary(false);
+  };
   const today = todayIso();
 
   const [tab, setTab] = useState<'due' | 'paid'>('due');
@@ -106,7 +118,7 @@ export default function BillsPage() {
           kind: 'bill',
           id: bill.id,
           title,
-          amount: bill.amount,
+          amount: billRemaining(bill, monthKey),
           dueDate: billDueDate(bill, monthKey),
           categoryId: bill.categoryId,
           defaultAccountId: bill.defaultAccountId,
@@ -125,7 +137,7 @@ export default function BillsPage() {
         );
         const title = getAccountDisplayName(card);
         const cycle = getCreditCardCycleInfo(card, today);
-        if (outstanding > 0) {
+        if (monthKey === current && outstanding > 0) {
           due.push({
             key: `card_${card.id}`,
             kind: 'card',
@@ -165,10 +177,12 @@ export default function BillsPage() {
     due.sort((a, b) => (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999'));
     paid.sort((a, b) => (b.paidDate ?? '').localeCompare(a.paidDate ?? ''));
     return { dueRows: due, paidRows: paid };
-  }, [data, monthKey, categoryById, today]);
+  }, [data, monthKey, categoryById, today, current]);
 
   const totalDue = dueRows.reduce((sum, row) => sum + row.amount, 0);
-  const totalPaid = paidRows.reduce((sum, row) => sum + row.amount, 0);
+  const totalPaid = paidRows.reduce((sum, row) => sum + row.amount, 0) +
+    data.bills.reduce((sum,b) => sum + (isBillDueIn(b,monthKey) && !isBillPaidIn(b,monthKey) ? billPaidIn(b,monthKey) : 0),0);
+  const percent = totalPaid ? Math.round(100 * totalPaid / (totalPaid + totalDue)) : 0;
   const rows = tab === 'due' ? dueRows : paidRows;
 
   return (
@@ -178,13 +192,9 @@ export default function BillsPage() {
           <h1 className="text-[22px] font-semibold text-foreground md:text-[26px]">
             {t('bills.title')}
           </h1>
-          <p className="mt-1 text-[13px] text-muted-foreground">
-            {t('bills.subtitle', { month: monthLabel(monthKey) })}
-          </p>
-          <p className="mt-1.5 flex items-center gap-1.5 text-[12px] text-primary">
-            <Plus className="h-3.5 w-3.5" strokeWidth={2.2} />
-            {t('bills.addHint')}
-          </p>
+          <button onClick={()=>setLibrary(true)} className="mt-1 flex items-center gap-2 text-sm font-medium text-primary">
+            <Layers size={15}/>{dir==='rtl'?'كل الفواتير':'All bills'} · {data.bills.length}
+          </button>
         </div>
         <Button
           onClick={() => setAddOpen(true)}
@@ -195,22 +205,45 @@ export default function BillsPage() {
         </Button>
       </div>
 
-      <section className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-2xl bg-primary p-4 text-primary-foreground">
-          <p className="flex items-center gap-1.5 text-[12px] text-primary-foreground/70">
-            <Receipt className="h-3.5 w-3.5" strokeWidth={2} />
-            {t('bills.totalDue')}
-          </p>
-          <p className="num mt-1.5 text-[21px] font-semibold">{formatCurrency(totalDue, currency)}</p>
+      <Dialog open={library} onOpenChange={setLibrary}>
+        <DialogContent className="max-h-[80vh] overflow-y-auto rounded-2xl">
+          <DialogHeader><DialogTitle>{dir==='rtl'?'كل الفواتير':'All bills'}</DialogTitle>
+          <DialogDescription>{t('bills.addHint')}</DialogDescription></DialogHeader>
+          {[...data.bills].reverse().map(b => (
+            <div className="flex items-center justify-between gap-3 border-b pb-3" key={b.id}>
+              <button className="min-w-0 text-start" onClick={()=>{
+                if(!b.active){setLibrary(false);setEditing(b);return;}
+                const key=isBillDueIn(b,current)?current:b.dueDate?.slice(0,7) || current;
+                go(key,isBillPaidIn(b,key));
+              }}>
+                <div className="truncate font-semibold">{b.name}</div>
+                <span className="text-xs text-muted-foreground">{!b.active && (dir==='rtl'?'متوقفة · ':'Paused · ')}{BILL_FREQUENCY_LABELS[b.frequency]} · {b.dueDate || b.dueDay}</span>
+              </button>
+              <Button variant="secondary" onClick={()=>{setLibrary(false);setEditing(b)}}>{t('common.edit')}</Button>
+            </div>
+          ))}
+        </DialogContent>
+      </Dialog>
+      <section className="relative isolate overflow-hidden rounded-[26px] bg-gradient-to-br from-[#101d32] via-[#123841] to-[#08675f] p-5 text-white shadow-lg sm:p-7">
+        <div className="absolute inset-0 -z-10 opacity-20 [background-image:radial-gradient(#8fffe2_0.8px,transparent_1px)] [background-size:16px_16px]" />
+        <div className="flex items-center justify-between border-b border-white/15 pb-4">
+          <button className="rounded-full bg-white/10 p-2 hover:bg-white/20" aria-label={t('dashboard.prevMonthAria')} onClick={()=>go(shiftMonth(monthKey,-1))}><ChevronLeft className="rtl:rotate-180" size={18}/></button>
+          <button onClick={()=>go(current)} className="font-semibold">{monthLabel(monthKey)}</button>
+          <button className="rounded-full bg-white/10 p-2 hover:bg-white/20" aria-label={t('dashboard.nextMonthAria')} onClick={()=>go(shiftMonth(monthKey,1))}><ChevronRight className="rtl:rotate-180" size={18}/></button>
         </div>
-        <div className="rounded-2xl border border-border bg-card p-4">
-          <p className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
-            <CreditCard className="h-3.5 w-3.5" strokeWidth={2} />
-            {t('bills.totalPaid')}
-          </p>
-          <p className="num mt-1.5 text-[21px] font-semibold text-foreground">
-            {formatCurrency(totalPaid, currency)}
-          </p>
+        <div className="flex items-center justify-between gap-3 pt-5">
+          <div className="min-w-0 [overflow-wrap:anywhere]">
+            <p className="text-sm text-teal-100">{t('bills.totalDue')}</p>
+            <p className="num mt-1 text-2xl font-bold sm:text-4xl">{formatCurrency(totalDue,currency)}</p>
+            <p className="mt-3 text-xs text-white/80">{t('bills.totalPaid')} · <strong className="num text-teal-200">{formatCurrency(totalPaid,currency)}</strong></p>
+          </div>
+          <div className="relative grid size-24 shrink-0 place-items-center sm:size-28">
+            <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" fill="none" strokeWidth="7">
+              <circle cx="50" cy="50" r="44" stroke="#ffffff20"/>
+              <circle cx="50" cy="50" r="44" pathLength="100" stroke="#5ef0cc" strokeLinecap="round" strokeDasharray={percent+' 100'} className="transition-all duration-500"/>
+            </svg>
+            <div className="text-center"><strong dir="ltr" className="block text-xl">{percent}%</strong><span className="text-xs text-teal-100">{dir==='rtl'?'السداد':'Paid'}</span></div>
+          </div>
         </div>
       </section>
 
@@ -258,7 +291,7 @@ export default function BillsPage() {
                 tab === 'due' && row.dueDate && row.dueDate < today,
               );
               return (
-                <li key={row.key} className="flex items-center gap-3 p-4">
+                <li key={row.key} className="flex flex-wrap items-center gap-3 p-4">
                   <span
                     className="grid h-10 w-10 shrink-0 place-items-center rounded-xl"
                     style={{ backgroundColor: `${color}14`, color }}
@@ -266,7 +299,7 @@ export default function BillsPage() {
                     <Icon className="h-[18px] w-[18px]" strokeWidth={1.8} />
                   </span>
 
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-[110px] flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <p className="truncate text-[14px] font-medium text-foreground">{row.title}</p>
                       {row.kind === 'card' && row.badge && (
@@ -321,8 +354,8 @@ export default function BillsPage() {
                     </p>
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-2">
-                    <span className="num text-[14px] font-semibold text-foreground">
+                  <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
+                    <span className="num me-auto text-[14px] font-semibold text-foreground">
                       {formatCurrency(row.amount, currency)}
                     </span>
                     {row.kind === 'bill' && (
@@ -367,8 +400,14 @@ export default function BillsPage() {
       )}
 
       <BillDialog
+        key={editing?.id ?? String(addOpen)}
         open={addOpen || Boolean(editing)}
         bill={editing}
+        onSaved={payload=>{
+          const key=payload.dueDate?.slice(0,7) || monthKey;
+          go(key, !!editing && isBillPaidIn({...editing,...payload},key));
+          setLibrary(!payload.active);
+        }}
         onOpenChange={(open) => {
           if (!open) {
             setAddOpen(false);
@@ -398,7 +437,7 @@ export default function BillsPage() {
               periodKey: monthKey,
             });
           }
-          toast.success(t('bills.toastPaid'));
+
           setPayTarget(null);
         }}
       />
@@ -411,7 +450,6 @@ export default function BillsPage() {
         onConfirm={() => {
           if (pendingDelete) deleteBill(pendingDelete.id);
           setPendingDelete(null);
-          toast.success(t('bills.toastDeleted'));
         }}
       />
     </div>
@@ -421,12 +459,14 @@ export default function BillsPage() {
 type BillForm = Omit<Bill, 'id' | 'payments'>;
 
 function BillDialog({
+  onSaved,
   open,
   bill,
   onOpenChange,
 }: {
   open: boolean;
   bill: Bill | null;
+  onSaved: (payload:BillForm)=>void;
   onOpenChange: (open: boolean) => void;
 }) {
   const { t } = useI18n();
@@ -511,11 +551,12 @@ function BillDialog({
     };
     if (bill) {
       updateBill(bill.id, payload);
-      toast.success(t('bills.toastUpdated'));
+
     } else {
       addBill(payload);
-      toast.success(t('bills.toastAdded'));
+
     }
+    onSaved(payload);
     reset();
     onOpenChange(false);
   };
@@ -743,6 +784,10 @@ function PayBillDialog({
     const parsed = resolveAmount(amount);
     if (parsed <= 0) {
       setError(t('bills.errorAmount'));
+      return;
+    }
+    if (target?.kind === 'bill' && parsed > target.amount) {
+      setError(t('bills.totalDue') + ' · ' + target.amount);
       return;
     }
     if (!accountId) {

@@ -1,3 +1,5 @@
+import { toast } from "sonner";
+import { useRef } from "react";
 import {
   createContext,
   useCallback,
@@ -102,6 +104,8 @@ const touch = (data: LedgerData): LedgerData => {
 
 export function LedgerProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<LedgerData>(EMPTY_LEDGER);
+  const notice = useRef("");
+  const [saveFailed, setSaveFailed] = useState(false);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -111,7 +115,10 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!ready) return;
-    saveLedger(data);
+    const saved = saveLedger(data);
+    setSaveFailed(!saved);
+    if (saved && notice.current) toast.success(notice.current);
+    notice.current = "";
   }, [data, ready]);
 
   const mutate = useCallback((updater: (prev: LedgerData) => LedgerData) => {
@@ -408,6 +415,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
 
   const addBill = useCallback(
     (input: Omit<Bill, 'id' | 'payments'>) => {
+      notice.current = translate("bills.toastAdded");
       mutate((prev) => ({
         ...prev,
         bills: [...prev.bills, { ...input, id: createId('bill'), payments: [] }],
@@ -418,6 +426,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
 
   const updateBill = useCallback(
     (id: string, patch: Partial<Omit<Bill, 'id'>>) => {
+      notice.current = translate("bills.toastUpdated");
       mutate((prev) => ({
         ...prev,
         bills: prev.bills.map((bill) => (bill.id === id ? { ...bill, ...patch } : bill)),
@@ -428,6 +437,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
 
   const deleteBill = useCallback(
     (id: string) => {
+      notice.current = translate("bills.toastDeleted");
       mutate((prev) => ({ ...prev, bills: prev.bills.filter((bill) => bill.id !== id) }));
     },
     [mutate],
@@ -661,7 +671,12 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     ],
   );
 
-  return <LedgerContext.Provider value={value}>{children}</LedgerContext.Provider>;
+  return <LedgerContext.Provider value={value}>
+    {saveFailed && <div role="alert" className="fixed inset-x-3 top-2 z-[100] mx-auto max-w-lg rounded-xl bg-red-800 p-4 text-center text-sm text-white shadow-xl">
+      تعذّر الحفظ على الجهاز. لا تغلق الصفحة. وفّر مساحة ثم
+      <button className="mx-2 underline" onClick={() => setSaveFailed(!saveLedger(data))}>أعد المحاولة</button>
+    </div>}
+    {children}</LedgerContext.Provider>;
 }
 
 export function useLedger(): LedgerContextValue {

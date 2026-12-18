@@ -30,7 +30,6 @@ import { moneyText } from '@/lib/shareImage';
 import {
   accountsOverview,
   averageDailyExpense,
-  buildInsight,
   categoryTotals,
   debtSummary,
   lastMonthKeys,
@@ -77,10 +76,6 @@ export default function DashboardPage() {
   const series = useMemo(
     () => monthlySeries(data.transactions, lastMonthKeys(6, month)),
     [data.transactions, month],
-  );
-  const insight = useMemo(
-    () => buildInsight(summary, expenseByCategory.find((item) => item.total > 0)),
-    [summary, expenseByCategory],
   );
   const recent = useMemo(
     () =>
@@ -165,7 +160,6 @@ export default function DashboardPage() {
             monthName={monthLabel(month)}
             currency={currency}
             ownerName={ownerName}
-            insight={insight}
             onShare={() => setShareOpen(true)}
           />
 

@@ -40,6 +40,7 @@ import {
   creditCardOutstanding,
   debtSummary,
   getCreditCardCycleInfo,
+  billRemaining,
   isBillDueIn,
   isBillPaidIn,
   lastMonthKeys,
@@ -200,7 +201,7 @@ export default function DashboardPage() {
       items.push({
         key: `bill_${bill.id}`,
         title: bill.name || getCategoryDisplayName(category, 'bills.title'),
-        amount: bill.amount,
+        amount: billRemaining(bill, month),
         dueDate: billDueDate(bill, month),
         kind: 'bill',
       });
