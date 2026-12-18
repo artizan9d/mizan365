@@ -1,3 +1,4 @@
+import { decodeCloudResponse } from './reconciliation';
 import { getSessionToken } from './auth';
 import type { RemoteSnapshot } from './storage';
 
@@ -17,18 +18,6 @@ function authHeaders(): Record<string, string> {
   const token = getSessionToken();
   if (!token) throw new SyncAuthError('unauthorized');
   return { Authorization: `Bearer ${token}` };
-}
-
-/** The Worker returns `{ payload }`, where payload may be an object or a JSON string. */
-function parsePayload(payload: unknown): RemoteSnapshot | null {
-  if (!payload) return null;
-  try {
-    const parsed = typeof payload === 'string' ? JSON.parse(payload) : payload;
-    if (!parsed || typeof parsed !== 'object') return null;
-    return parsed as RemoteSnapshot;
-  } catch {
-    return null;
-  }
 }
 
 function normalizeError(error: unknown): never {
@@ -53,6 +42,7 @@ export async function fetchRemoteLedger(): Promise<RemoteSnapshot | null> {
     assertOnline();
     const response = await fetch(syncEndpoint(), {
       method: 'GET',
+      cache: 'no-store',
       headers: authHeaders(),
     });
     if (response.status === 401 || response.status === 403) {
@@ -61,8 +51,7 @@ export async function fetchRemoteLedger(): Promise<RemoteSnapshot | null> {
     if (!response.ok) {
       throw new Error(`Sync fetch failed with status ${response.status}`);
     }
-    const data = (await response.json()) as { payload?: unknown } | null;
-    return parsePayload(data?.payload);
+    return decodeCloudResponse(await response.json());
   } catch (error) {
     return normalizeError(error);
   }
@@ -163,20 +152,20 @@ export function resetCloudSyncState(): void {
   cloudListeners.forEach((listener) => listener());
 }
 
-type CloudPullHandler = () => Promise<CloudPullResult>;
+type CloudPullHandler = (restore: boolean) => Promise<CloudPullResult>;
 let cloudPullHandler: CloudPullHandler | null = null;
 
-/** SyncBridge registers the real (ledger-aware) force pull implementation. */
+/** SyncBridge registers the real (ledger-aware) sync implementation. */
 export function registerCloudPullHandler(handler: CloudPullHandler | null): void {
   cloudPullHandler = handler;
 }
 
-/** Immediate, forced download that ignores the local timestamp comparison. */
-export async function pullFromCloudNow(): Promise<CloudPullResult> {
+/** Only an explicitly confirmed restore may replace a newer local ledger. */
+export async function pullFromCloudNow(restore = false): Promise<CloudPullResult> {
   if (!cloudPullHandler) {
     return { ok: false, hasRemote: false, reason: 'network', accounts: 0, transactions: 0 };
   }
-  return cloudPullHandler();
+  return cloudPullHandler(restore);
 }
 
 type CloudPushHandler = () => Promise<boolean>;

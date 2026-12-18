@@ -1,12 +1,14 @@
+import { reconcile } from '@/lib/reconciliation';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLedger } from '@/state/LedgerContext';
 import { useI18n, type MessageKey } from '@/i18n';
-import { loadSession } from "@/lib/auth";
+import { loadSession } from '@/lib/auth';
 import { isEmptyLedger, toSnapshot } from '@/lib/storage';
 import {
   clearExplicitCloudClear,
+  fetchRemoteLedger,
   fetchRemoteLedgerWithRetry,
   getCloudSyncState,
   isExplicitCloudClearRequested,
@@ -38,10 +40,27 @@ export function useCloudSyncState(): CloudSyncState {
   return useSyncExternalStore(subscribeCloudSync, getCloudSyncState, getCloudSyncState);
 }
 
+export function syncLabel(phase: CloudSyncState['phase']): MessageKey {
+  switch (phase) {
+    case 'synced':
+      return 'auth.synced';
+    case 'idle':
+      return 'account.storedOnDevice';
+    case 'error':
+      return 'auth.syncFailedShort';
+    default:
+      return 'settings.syncing';
+  }
+}
+
 export function SyncBridge() {
   const { t } = useI18n();
   const { user, loading, refreshSession } = useAuth();
   const { data, ready, applyRemote } = useLedger();
+
+  useEffect(() => {
+    if (user && !ready) setCloudSyncState({ phase: 'error', hasFailed: true, lastFailure: null });
+  }, [ready, user]);
 
   const dataRef = useRef(data);
   dataRef.current = data;
@@ -60,6 +79,8 @@ export function SyncBridge() {
   const initialPullCompleted = useRef(false);
   const remoteKnown = useRef(false);
   const remoteHasData = useRef(false);
+  const paused = useRef(false);
+  const cloudRevision = useRef<string | null>(null);
   const pushedAt = useRef<string | null>(null);
   const uploading = useRef<Promise<boolean> | null>(null);
   const active = useRef(true);
@@ -78,9 +99,9 @@ export function SyncBridge() {
   // freshly hydrated ledger (a ref change alone would not re-run it).
   const [pullTick, setPullTick] = useState(0);
 
-  const runPullRef = useRef<(options: { force: boolean; announce: boolean }) => Promise<CloudPullResult>>(
-    async () => ({ ok: false, hasRemote: false, reason: 'network', accounts: 0, transactions: 0 }),
-  );
+  const runPullRef = useRef<
+    (options: { force: boolean; announce: boolean }) => Promise<CloudPullResult>
+  >(async () => ({ ok: false, hasRemote: false, reason: 'network', accounts: 0, transactions: 0 }));
 
   const scheduleRetry = useCallback(() => {
     if (retryTimer.current !== null || !userIdRef.current) return;
@@ -93,16 +114,25 @@ export function SyncBridge() {
     }, delay);
   }, []);
 
-  /** Downloads the cloud copy. With `force` it ignores the timestamp comparison. */
+  // Automatic refresh and manual sync use the same comparison.
   const runPull = useCallback(
     async (options: { force: boolean; announce: boolean }): Promise<CloudPullResult> => {
+      if (paused.current && !options.announce) {
+        return { ok: false, hasRemote: true, reason: 'network', accounts: 0, transactions: 0 };
+      }
       const pullUserId = userIdRef.current;
       if (!active.current || !readyRef.current || !pullUserId || loadSession()?.user.id !== pullUserId) {
-        if (active.current && pullUserId) setCloudSyncState({phase:'error', hasFailed:true, lastFailure:'session'});
+        if (active.current && pullUserId)
+          setCloudSyncState({ phase: 'error', hasFailed: true, lastFailure: 'session' });
         return { ok: false, hasRemote: false, reason: 'session', accounts: 0, transactions: 0 };
       }
       if (pulling.current) return pulling.current;
 
+      if (uploading.current) await uploading.current;
+      if (pulling.current) return pulling.current;
+      if (!active.current || pullUserId !== userIdRef.current) {
+        return { ok: false, hasRemote: false, reason: 'session', accounts: 0, transactions: 0 };
+      }
       const startedWith = dataRef.current;
       const task = (async (): Promise<CloudPullResult> => {
         setCloudSyncState({ phase: 'pulling', lastFailure: null });
@@ -110,50 +140,58 @@ export function SyncBridge() {
           const remote = await fetchRemoteLedgerWithRetry({
             refreshSession: () => refreshRef.current(),
           });
-          if (!active.current || !readyRef.current || userIdRef.current !== pullUserId || loadSession()?.user.id !== pullUserId) {
+          if (
+            !active.current ||
+            !readyRef.current ||
+            userIdRef.current !== pullUserId ||
+            loadSession()?.user.id !== pullUserId
+          ) {
+            if (active.current)
+              setCloudSyncState({ phase: 'error', hasFailed: true, lastFailure: 'session' });
             return { ok: false, hasRemote: false, reason: 'network', accounts: 0, transactions: 0 };
           }
 
           const local = dataRef.current;
           const localEmpty = isEmptyLedger(local);
-          const remoteEmpty = remote ? isEmptyLedger(remote) : true;
-          remoteKnown.current = true;
-          remoteHasData.current = Boolean(remote) && !remoteEmpty;
-
-          let applied = false;
-          if (remote) {
-            const remoteTime = new Date(remote.updatedAt ?? 0).getTime();
-            const localTime = new Date(local.updatedAt ?? 0).getTime();
-            const cloudWins = options.force
-              ? true
-              : remoteTime > localTime || (localEmpty && !remoteEmpty);
-            // Hard protection: an empty cloud copy never replaces local data.
-            const safeToApply = !(remoteEmpty && !localEmpty);
-            if (cloudWins && safeToApply) {
-              if (startedWith !== local || uploading.current ||
-                  !applyRemoteRef.current(remote)) {
-                remoteKnown.current = false;
-                setCloudSyncState({ phase: 'error', hasFailed: true });
-                toast.error('توقفت المزامنة لحماية تعديلاتك. راجع النسخة المحلية قبل الاستعادة.');
-                return { ok:false, hasRemote:true, reason:'network', accounts:0, transactions:0 };
-              }
-              applied = true;
-            }
-            pushedAt.current = remote.updatedAt ?? local.updatedAt;
-          } else {
-            pushedAt.current = localEmpty ? local.updatedAt : null;
+          const remoteEmpty = !remote || isEmptyLedger(remote);
+          const action = reconcile(local, remote, {
+            restore: options.force,
+            explicitClear: isExplicitCloudClearRequested(),
+          });
+          if (
+            action === 'blocked' ||
+            (action === 'download' &&
+              (startedWith !== local || uploading.current || !remote || !applyRemoteRef.current(remote)))
+          ) {
+            paused.current = true;
+            remoteKnown.current = false;
+            setCloudSyncState({ phase: 'error', hasFailed: true });
+            toast.error(tRef.current('sync.conflict'));
+            return { ok: false, hasRemote: !!remote, reason: 'network', accounts: 0, transactions: 0 };
           }
 
+          paused.current = false;
+          cloudRevision.current = remote?.updatedAt ?? null;
+          remoteKnown.current = true;
+          remoteHasData.current = !remoteEmpty;
+          pushedAt.current =
+            action === 'upload' ? null : action === 'download' ? cloudRevision.current : local.updatedAt;
           initialPullCompleted.current = true;
           retryAttempt.current = 0;
+          if (retryTimer.current !== null) {
+            window.clearTimeout(retryTimer.current);
+            retryTimer.current = null;
+          }
           failureToasted.current = false;
           setPullTick((tick) => tick + 1);
           setCloudSyncState({
-            phase: 'synced',
+            phase: action === 'upload' ? 'pushing' : action === 'empty' ? 'idle' : 'synced',
             initialPullCompleted: true,
             hasFailed: false,
             lastFailure: null,
-            lastSyncedAt: new Date().toISOString(),
+            ...(action === 'current' || action === 'download'
+              ? { lastSyncedAt: new Date().toISOString() }
+              : {}),
           });
 
           const result: CloudPullResult = {
@@ -165,7 +203,11 @@ export function SyncBridge() {
           };
 
           if (options.announce) {
-            if (!remote || remoteEmpty) {
+            if (action === 'current') {
+              toast.success(tRef.current('auth.synced'));
+            } else if (action === 'upload') {
+              toast.info(tRef.current('settings.syncing'));
+            } else if (action === 'empty') {
               toast.success(tRef.current('auth.restoreEmptyCloud'));
             } else {
               toast.success(
@@ -175,19 +217,20 @@ export function SyncBridge() {
                 }),
               );
             }
-          } else if (applied && !localEmpty) {
+          } else if (action === 'download' && !localEmpty) {
             toast.success(tRef.current('common.syncDownloaded'));
           }
           return result;
         } catch (error) {
-          if (!active.current) return { ok:false, hasRemote:false, reason:'network', accounts:0, transactions:0 };
+          if (!active.current)
+            return { ok: false, hasRemote: false, reason: 'network', accounts: 0, transactions: 0 };
           const failure = syncFailureFrom(error);
           setCloudSyncState({ phase: 'error', hasFailed: true, lastFailure: failure });
           if (options.announce || !failureToasted.current) {
             failureToasted.current = true;
             toast.error(tRef.current(FAILURE_KEY[failure]));
           }
-          scheduleRetry();
+          if (!paused.current) scheduleRetry();
           return { ok: false, hasRemote: false, reason: failure, accounts: 0, transactions: 0 };
         } finally {
           pulling.current = null;
@@ -203,10 +246,12 @@ export function SyncBridge() {
 
   // Reset every flag when the signed-in user changes or signs out.
   useEffect(() => {
+    paused.current = false;
     initialPullCompleted.current = false;
     remoteKnown.current = false;
     remoteHasData.current = false;
     pushedAt.current = null;
+    cloudRevision.current = null;
     retryAttempt.current = 0;
     failureToasted.current = false;
     if (retryTimer.current !== null) {
@@ -229,9 +274,10 @@ export function SyncBridge() {
   useEffect(() => {
     if (!user) return;
     const refresh = () => {
+      if (!readyRef.current || uploading.current) return;
       if (!userIdRef.current) return;
       const { initialPullCompleted: pulled, lastSyncedAt } = getCloudSyncState();
-      if (!pulled || !remoteKnown.current) {
+      if (!pulled || !remoteKnown.current || getCloudSyncState().phase === 'error') {
         void runPullRef.current({ force: false, announce: false });
         return;
       }
@@ -251,16 +297,20 @@ export function SyncBridge() {
     };
   }, [user]);
 
-  // Expose the forced pull to the header button and the settings restore button.
+  // Only Settings requests a forced restore, after confirmation.
   useEffect(() => {
-    registerCloudPullHandler(() => runPull({ force: true, announce: true }));
+    registerCloudPullHandler((restore) => runPull({ force: restore, announce: true }));
     return () => registerCloudPullHandler(null);
   }, [runPull]);
 
   // Immediate (non-debounced) push, e.g. right after saving settings so a quick
   // reload can never race the upload and restore an older cloud copy.
   const pushLatest = useCallback(async (): Promise<boolean> => {
-    if (!active.current || pulling.current || loadSession()?.user.id !== userIdRef.current) return false;
+    if (!active.current || paused.current || pulling.current) return false;
+    if (loadSession()?.user.id !== userIdRef.current) {
+      setCloudSyncState({ phase: 'error', hasFailed: true, lastFailure: 'session' });
+      return false;
+    }
     if (!readyRef.current || !userIdRef.current) return false;
     if (!initialPullCompleted.current || !remoteKnown.current) return false;
     const snapshot = dataRef.current;
@@ -270,8 +320,28 @@ export function SyncBridge() {
     if (empty && !explicitClear) return false;
     if (remoteHasData.current && empty && !explicitClear) return false;
     try {
+      // Check for another device's update during the debounce window.
+      const revision = (await fetchRemoteLedger())?.updatedAt ?? null;
+      if (!active.current || !readyRef.current) return false;
+      if (loadSession()?.user.id !== userIdRef.current) {
+        setCloudSyncState({ phase: 'error', hasFailed: true, lastFailure: 'session' });
+        return false;
+      }
+      if (revision !== cloudRevision.current) {
+        paused.current = true;
+        remoteKnown.current = false;
+        setCloudSyncState({ phase: 'error', hasFailed: true, lastFailure: null });
+        toast.error(tRef.current('sync.conflict'));
+        return false;
+      }
+      if (snapshot !== dataRef.current) return false;
       await pushRemoteLedger(toSnapshot(snapshot));
-      if (!active.current || loadSession()?.user.id !== userIdRef.current) return false;
+      if (!active.current) return false;
+      if (loadSession()?.user.id !== userIdRef.current) {
+        setCloudSyncState({ phase: 'error', hasFailed: true, lastFailure: 'session' });
+        return false;
+      }
+      cloudRevision.current = snapshot.updatedAt;
       pushedAt.current = snapshot.updatedAt;
       if (empty) {
         remoteHasData.current = false;
@@ -280,12 +350,17 @@ export function SyncBridge() {
         remoteHasData.current = true;
       }
       if (dataRef.current === snapshot) {
-        setCloudSyncState({ phase: 'synced', lastFailure: null, lastSyncedAt: new Date().toISOString() });
+        setCloudSyncState({
+          phase: 'synced',
+          hasFailed: false,
+          lastFailure: null,
+          lastSyncedAt: new Date().toISOString(),
+        });
       }
       return true;
     } catch (error) {
       if (!active.current) return false;
-      setCloudSyncState({ phase: 'error', lastFailure: syncFailureFrom(error) });
+      setCloudSyncState({ phase: 'error', hasFailed: true, lastFailure: syncFailureFrom(error) });
       toast.error(tRef.current('common.syncUploadFailed'));
       return false;
     }
@@ -316,7 +391,10 @@ export function SyncBridge() {
 
     const empty = isEmptyLedger(data);
     const explicitClear = isExplicitCloudClearRequested();
-    if (empty && !explicitClear) return;
+    if (empty && !explicitClear) {
+      setCloudSyncState({ phase: 'idle' });
+      return;
+    }
     if (remoteHasData.current && empty && !explicitClear) return;
 
     setCloudSyncState({ phase: 'pushing' });

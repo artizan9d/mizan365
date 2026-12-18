@@ -31,6 +31,11 @@ const en: Partial<Record<MessageKey, string>> = {
 
   // Account menu
   'auth.checking': 'Checking...',
+  'sync.restore': 'Restore from cloud',
+  'sync.restoreWarning': 'The cloud copy will replace this device’s ledger even if it is older. Export a backup first to keep your current changes.',
+  'sync.lastChange': 'Last local change',
+  'sync.lastSuccess': 'Last successful sync this session',
+  'sync.conflict': 'Sync paused to protect your changes. Export a local backup and review your records before syncing again.',
   'auth.syncNow': 'Sync now',
   'auth.synced': 'Synced',
   'auth.accountAria': 'Account {email}',
