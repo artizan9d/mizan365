@@ -270,7 +270,7 @@ export default function DashboardPage() {
   // the user is not stuck behind a loader when the network is down.
   const waitingForCloud =
     authLoading || (Boolean(user) && !cloudSync.initialPullCompleted && !cloudSync.hasFailed);
-  if (!ready || waitingForCloud) return <DashboardSkeleton />;
+  if (ready && waitingForCloud) return <DashboardSkeleton />;
 
   return (
     <div className="w-full min-w-0 max-w-full space-y-4 overflow-x-hidden">

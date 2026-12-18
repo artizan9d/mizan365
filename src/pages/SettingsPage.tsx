@@ -35,8 +35,11 @@ import { isPlatformOwnerEmail, platformApi } from '@/lib/platform';
 const DEFAULT_CATEGORY_IDS = new Set(DEFAULT_CATEGORIES.map((category) => category.id));
 
 export default function SettingsPage() {
-  const { data, updateSettings, resetAll, loadDemo, startFresh, applyRemote, deleteCategory } = useLedger();
+  const { data, updateSettings, resetAll, loadDemo, startFresh, previous, restore, deleteCategory } = useLedger();
   const { settings } = data;
+  const [candidate, setCandidate] = useState<typeof data | null>(null);
+  const [undo, setUndo] = useState<typeof data | null>(null);
+  useEffect(() => { setUndo(previous()); }, [previous, data]);
   const { user, loading, logout } = useAuth();
   const { t } = useI18n();
   const { canInstall, isIOS } = usePWAInstall();
@@ -117,8 +120,7 @@ export default function SettingsPage() {
         toast.error(t('settings.toast.invalidBackup'));
         return;
       }
-      applyRemote(restored);
-      toast.success(t('settings.toast.importedBackup'));
+      setCandidate(restored);
     } catch {
       toast.error(t('settings.toast.readError'));
     }
@@ -470,7 +472,7 @@ export default function SettingsPage() {
           <Button
             variant="outline"
             onClick={() => {
-              startFresh();
+              if (!window.confirm(t('settings.reset.desc')) || !startFresh()) return;
               toast.success(t('settings.toast.freshStarted'));
             }}
             className="h-11 gap-2 rounded-xl text-[13px] font-medium"
@@ -487,6 +489,36 @@ export default function SettingsPage() {
           </Button>
         </div>
 
+        <section className="mt-5 space-y-3 rounded-2xl bg-gradient-to-br from-[#101d32] to-[#075c56] p-5 text-white">
+          <h3 className="flex items-center gap-2 font-semibold">
+            <ShieldCheck className="size-5 text-teal-200" /> نقطة الاستعادة المحلية
+          </h3>
+          <p className="text-xs leading-6 text-teal-50">
+            {user ? 'هذا السجل خاص بالحساب الحالي. لنقل بيانات قديمة، صدّرها من وضع الضيف ثم استورد الملف هنا.' :
+              'أنت في وضع الضيف. صدّر بياناتك قبل تسجيل الدخول لنقلها إلى حسابك.'}
+          </p>
+          {undo ? <>
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white/10 p-3 text-sm">
+              <div>
+                <p>{new Date(undo.updatedAt).toLocaleString('ar-EG')}</p>
+                <p className="mt-1 text-xs text-teal-100">{undo.transactions.length} حركة · {undo.bills.length} فاتورة</p>
+              </div>
+              <Button variant="secondary" onClick={() => setCandidate(undo)}>استعادة النسخة السابقة</Button>
+            </div>
+          </> : <p className="text-xs text-teal-100">ستظهر نسخة سابقة بعد تعديل السجل المحفوظ.</p>}
+          <p className="text-xs leading-5 text-teal-100">نحتفظ بنسخة واحدة على هذا الجهاز. مسح بيانات المتصفح أو حذف جميع البيانات يزيلها. احتفظ بملف التصدير في مكان آمن.</p>
+        </section>
+        <ConfirmDeleteDialog
+          open={!!candidate}
+          onOpenChange={open => { if (!open) setCandidate(null); }}
+          title="استعادة السجل المالي"
+          description={`ستحل النسخة المختارة (${candidate?.transactions.length} حركة، ${candidate?.bills.length} فاتورة) محل السجل الحالي وقد تتم مزامنتها مع أجهزتك. هل تريد المتابعة؟`}
+          confirmLabel="تأكيد الاستعادة"
+          onConfirm={() => {
+            if (candidate && restore(candidate)) toast.success(t('settings.toast.importedBackup'));
+            setCandidate(null);
+          }}
+        />
         <div className="mt-3 flex flex-col gap-2 sm:flex-row">
           <Button
             variant="outline"
@@ -539,7 +571,7 @@ export default function SettingsPage() {
         description={t('settings.reset.desc')}
         confirmLabel={t('settings.reset.confirm')}
         onConfirm={() => {
-          resetAll();
+          if (!resetAll()) return;
           setConfirmReset(false);
           setName('');
           setAppName(t('common.appDefaultName'));

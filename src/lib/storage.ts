@@ -1,4 +1,5 @@
 import {
+  CURRENCIES,
   DEFAULT_ACCOUNTS,
   DEFAULT_SETTINGS,
   EMPTY_LEDGER,
@@ -123,66 +124,64 @@ function normalize(raw: Partial<LedgerData>): LedgerData {
   };
 }
 
-export function loadLedger(): LedgerData {
-  if (typeof window === 'undefined') return EMPTY_LEDGER;
-  try {
-    const rawV3 = window.localStorage.getItem(STORAGE_KEY);
-    if (rawV3) {
-      const parsed = JSON.parse(rawV3) as Partial<LedgerData>;
-      const normalized = normalize(parsed);
-      return materializeRecurring(normalized);
+export type SaveStatus = 'saved' | 'conflict' | 'unavailable' | 'damaged';
+
+/** One instance per mounted account. Never assign unowned legacy records to a login. */
+export function ledgerStore(owner: string | null, storage = () => window.localStorage) {
+  const suffix = owner ? '.user.' + encodeURIComponent(owner) : '';
+  const key = STORAGE_KEY + suffix;
+  const backupKey = 'mizan.ledger.backup.v1' + suffix;
+  let baseline: string | null = null;
+  let readable = false;
+
+  function load(): LedgerData {
+    readable = false;
+    try {
+      const db = storage();
+      baseline = db.getItem(key);
+      const raw = baseline ?? (!owner ? db.getItem('mizan.ledger.v2') : null);
+      const data = raw === null ? materializeRecurring(normalize(firstRunLedger())) : parseBackupFile(raw);
+      if (!data) return firstRunLedger();
+      readable = true;
+      return data;
+    } catch {
+      return firstRunLedger();
     }
+  }
 
-    const legacy = window.localStorage.getItem('mizan.ledger.v2');
-    if (legacy) {
-      const parsed = JSON.parse(legacy) as Partial<LedgerData>;
-      return materializeRecurring(normalize(parsed));
+  function previous(): LedgerData | null {
+    try {
+      const raw = storage().getItem(backupKey);
+      return raw ? parseBackupFile(raw) : null;
+    } catch {
+      return null;
     }
-
-    return materializeRecurring(firstRunLedger());
-  } catch {
-    return firstRunLedger();
   }
-}
 
-export function saveLedger(data: LedgerData): boolean {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    return true;
-  } catch {
-    return false;
+  function save(data: LedgerData, eraseHistory = false): SaveStatus {
+    if (!readable) return 'damaged';
+    try {
+      const db = storage();
+      if (db.getItem(key) !== baseline) return 'conflict';
+      const next = JSON.stringify(data);
+      if (eraseHistory) {
+        db.removeItem(backupKey);
+        if (!owner) db.removeItem('mizan.ledger.v2');
+      } else if (baseline && baseline !== next) {
+        // Keep one undo point. Do not replace it on an unchanged reload.
+        const before = JSON.parse(baseline) as LedgerData;
+        if (!isEmptyLedger(before) && before.updatedAt !== data.updatedAt) {
+          db.setItem(backupKey, baseline);
+        }
+      }
+      if (baseline !== next) db.setItem(key, next);
+      baseline = next;
+      return 'saved';
+    } catch {
+      return 'unavailable';
+    }
   }
-}
-
-export function clearLedger(): void {
-  try {
-    window.localStorage.removeItem(STORAGE_KEY);
-    window.localStorage.removeItem('mizan.ledger.v2');
-  } catch {
-    /* ignore */
-  }
-}
-
-/** Automatic safety copy kept before the local ledger is replaced by cloud data. */
-export const LEDGER_BACKUP_KEY = 'mizan.ledger.backup.v1';
-
-export function backupLedger(data: LedgerData): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(LEDGER_BACKUP_KEY, JSON.stringify(data));
-  } catch {
-    /* storage full or unavailable */
-  }
-}
-
-export function readLedgerBackup(): LedgerData | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    const raw = window.localStorage.getItem(LEDGER_BACKUP_KEY);
-    return raw ? (JSON.parse(raw) as LedgerData) : null;
-  } catch {
-    return null;
-  }
+  return {load, previous, save};
 }
 
 /** Anything carrying the ledger's record collections and account balances. */
@@ -254,7 +253,23 @@ export function parseBackupFile(text: string): LedgerData | null {
     const parsed = JSON.parse(text) as unknown;
     if (!parsed || typeof parsed !== 'object') return null;
     const candidate = ((parsed as { data?: unknown }).data ?? parsed) as Partial<LedgerData>;
-    if (!Array.isArray(candidate.accounts) && !Array.isArray(candidate.transactions)) return null;
+    if ('data' in parsed) {
+      const envelope = parsed as Partial<LedgerBackupFile>;
+      if (envelope.app !== 'mizan365' || envelope.kind !== 'ledger-backup' || envelope.version !== 3) return null;
+    }
+    if (candidate.settings?.currency && !Object.prototype.hasOwnProperty.call(CURRENCIES, candidate.settings.currency)) return null;
+    if (candidate.bills?.some(bill => !Number.isFinite(bill.amount) ||
+      (bill.payments != null && (!Array.isArray(bill.payments) ||
+        bill.payments.some(payment => !Number.isFinite(payment.amount)))))) return null;
+    if (!Array.isArray(candidate.accounts) || !Array.isArray(candidate.transactions)) return null;
+    if (candidate.updatedAt && !Number.isFinite(Date.parse(candidate.updatedAt))) return null;
+    for (const rows of [candidate.accounts, candidate.transactions, candidate.bills,
+      candidate.transfers, candidate.recurring, candidate.debts, candidate.categories]) {
+      if (rows === undefined) continue;
+      if (!Array.isArray(rows) || rows.some(row => !row || typeof row.id !== 'string' || !row.id)) return null;
+      if (new Set(rows.map(row => row.id)).size !== rows.length) return null;
+    }
+    if (candidate.transactions.some(tx => !Number.isFinite(tx.amount))) return null;
     return materializeRecurring(normalize(candidate));
   } catch {
     return null;

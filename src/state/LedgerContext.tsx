@@ -1,3 +1,4 @@
+import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { useRef } from "react";
 import {
@@ -10,7 +11,6 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  EMPTY_LEDGER,
   createId,
   openingIncomeCategoryId,
   todayIso,
@@ -29,8 +29,9 @@ import { demoLedgerPayload } from '@/lib/demo';
 import {
   freshLedger,
   fromSnapshot,
-  loadLedger,
-  saveLedger,
+  ledgerStore,
+  type SaveStatus,
+
   type RemoteSnapshot,
 } from '@/lib/storage';
 import { materializeRecurring } from '@/lib/recurring';
@@ -53,6 +54,8 @@ export interface BillPaymentInput {
 interface LedgerContextValue {
   data: LedgerData;
   ready: boolean;
+  previous: () => LedgerData | null;
+  restore: (snapshot: LedgerData) => boolean;
   addTransaction: (input: Omit<Transaction, 'id'>) => void;
   addTransactions: (inputs: Omit<Transaction, 'id'>[]) => void;
   updateTransaction: (id: string, input: Omit<Transaction, 'id'>) => void;
@@ -82,9 +85,9 @@ interface LedgerContextValue {
   deleteCategory: (id: string) => boolean;
   migrateCardCategories: (items: CardCategoryMigrationItem[]) => CardCategoryMigrationResult;
   loadDemo: () => void;
-  resetAll: () => void;
-  startFresh: () => void;
-  applyRemote: (snapshot: Partial<RemoteSnapshot>) => void;
+  resetAll: () => boolean;
+  startFresh: () => boolean;
+  applyRemote: (snapshot: Partial<RemoteSnapshot>) => boolean;
 }
 
 const LedgerContext = createContext<LedgerContextValue | null>(null);
@@ -103,23 +106,34 @@ const touch = (data: LedgerData): LedgerData => {
 };
 
 export function LedgerProvider({ children }: { children: ReactNode }) {
-  const [data, setData] = useState<LedgerData>(EMPTY_LEDGER);
+  const { user, loading } = useAuth();
+  if (loading && !user) return null;
+  return <AccountLedger key={user ? 'account:' + user.id : 'guest'} owner={user?.id ?? null}>{children}</AccountLedger>;
+}
+
+function AccountLedger({ owner, children }: { owner: string | null; children: ReactNode }) {
+  const [store] = useState(() => ledgerStore(owner));
+  const [data, setData] = useState(store.load);
   const notice = useRef("");
-  const [saveFailed, setSaveFailed] = useState(false);
-  const [ready, setReady] = useState(false);
+  const [status, setStatus] = useState<SaveStatus>('saved');
+  const ready = status === 'saved';
+  const persist = useCallback((next: LedgerData, erase = false) => {
+    const result = store.save(next, erase);
+    setStatus(result);
+    return result === 'saved';
+  }, [store]);
 
   useEffect(() => {
-    setData(loadLedger());
-    setReady(true);
-  }, []);
-
-  useEffect(() => {
-    if (!ready) return;
-    const saved = saveLedger(data);
-    setSaveFailed(!saved);
-    if (saved && notice.current) toast.success(notice.current);
+    if (persist(data) && notice.current) toast.success(notice.current);
     notice.current = "";
-  }, [data, ready]);
+  }, [data, persist]);
+
+  useEffect(() => {
+    if (ready) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [ready]);
 
   const mutate = useCallback((updater: (prev: LedgerData) => LedgerData) => {
     setData((prev) => touch(updater(prev)));
@@ -583,25 +597,35 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
   }, [mutate]);
 
   const resetAll = useCallback(() => {
-    // Explicit user action: this is the only path allowed to clear the cloud.
+    const next = touch(freshLedger());
+    if (!persist(next, true)) return false;
     markExplicitCloudClear();
-    setData(freshLedger());
-  }, []);
+    setData(next);
+    return true;
+  }, [persist]);
 
-  const startFresh = useCallback(() => {
-    // Explicit user action: start with an empty ledger on every device.
-    markExplicitCloudClear();
-    setData(freshLedger());
-  }, []);
+  const startFresh = resetAll;
 
   const applyRemote = useCallback((snapshot: Partial<RemoteSnapshot>) => {
-    setData((prev) => fromSnapshot(snapshot, prev));
-  }, []);
+    const next = fromSnapshot(snapshot, data);
+    if (!persist(next)) return false;
+    setData(next);
+    return true;
+  }, [data, persist]);
+
+  const restore = useCallback((snapshot: LedgerData) => {
+    const next = touch({ ...snapshot, updatedAt: data.updatedAt });
+    if (!persist(next)) return false;
+    setData(next);
+    return true;
+  }, [data, persist]);
 
   const value = useMemo<LedgerContextValue>(
     () => ({
       data,
       ready,
+      restore,
+      previous: store.previous,
       addTransaction,
       addTransactions,
       updateTransaction,
@@ -637,6 +661,8 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     [
       data,
       ready,
+      restore,
+      store,
       addTransaction,
       addTransactions,
       updateTransaction,
@@ -672,9 +698,12 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
   );
 
   return <LedgerContext.Provider value={value}>
-    {saveFailed && <div role="alert" className="fixed inset-x-3 top-2 z-[100] mx-auto max-w-lg rounded-xl bg-red-800 p-4 text-center text-sm text-white shadow-xl">
-      تعذّر الحفظ على الجهاز. لا تغلق الصفحة. وفّر مساحة ثم
-      <button className="mx-2 underline" onClick={() => setSaveFailed(!saveLedger(data))}>أعد المحاولة</button>
+    {!ready && <div role="alert" className="fixed inset-x-3 top-2 z-[100] mx-auto max-w-lg rounded-xl bg-red-800 p-4 text-center text-sm text-white shadow-xl">
+      {status === 'conflict' ? 'تغيّرت البيانات في نافذة أخرى. صدّر تعديلاتك قبل إعادة التحميل.' :
+        status === 'damaged' ? 'تعذّرت قراءة السجل. أوقفنا الحفظ لحماية النسخة الأصلية.' :
+        'تعذّر الحفظ على الجهاز. لا تغلق الصفحة. وفّر مساحة ثم'}
+      {status === 'unavailable' &&
+      <button className="mx-2 underline" onClick={() => persist(data)}>أعد المحاولة</button>}
     </div>}
     {children}</LedgerContext.Provider>;
 }
