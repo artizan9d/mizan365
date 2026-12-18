@@ -1,3 +1,5 @@
+import { Suspense, lazy } from 'react';
+import { LoadFailure } from '@/components/LoadFailure';
 import { ThemeProvider } from 'next-themes';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -12,26 +14,42 @@ import { ScrollToTop } from '@/components/ScrollToTop';
 import { SeoHead } from '@/components/SeoHead';
 import ProtectedAdminRoute from '@/components/ProtectedAdminRoute';
 import Index from './pages/Index';
-import TransactionsPage from './pages/TransactionsPage';
-import AccountsPage from './pages/AccountsPage';
-import AccountDetailPage from './pages/AccountDetailPage';
-import StatementPage from './pages/StatementPage';
-import CommitmentsPage from './pages/CommitmentsPage';
-import RecurringPage from './pages/RecurringPage';
-import BillsPage from './pages/BillsPage';
-import BudgetsPage from './pages/BudgetsPage';
-import SettingsPage from './pages/SettingsPage';
-import ProfilePage from './pages/ProfilePage';
-import SupportPage from './pages/SupportPage';
-import LegalPage from './pages/LegalPage';
-import AdminPage from './pages/AdminPage';
-import PlatformSettingsPage from './pages/PlatformSettingsPage';
 import AuthCallback from './pages/AuthCallback';
 import AuthError from './pages/AuthError';
 
+const TransactionsPage = lazy(() => import('./pages/TransactionsPage').catch(() => ({ default: LoadFailure })));
+const AccountsPage = lazy(() => import('./pages/AccountsPage').catch(() => ({ default: LoadFailure })));
+const AccountDetailPage = lazy(() => import('./pages/AccountDetailPage').catch(() => ({ default: LoadFailure })));
+const StatementPage = lazy(() => import('./pages/StatementPage').catch(() => ({ default: LoadFailure })));
+const CommitmentsPage = lazy(() => import('./pages/CommitmentsPage').catch(() => ({ default: LoadFailure })));
+const RecurringPage = lazy(() => import('./pages/RecurringPage').catch(() => ({ default: LoadFailure })));
+const BillsPage = lazy(() => import('./pages/BillsPage').catch(() => ({ default: LoadFailure })));
+const BudgetsPage = lazy(() => import('./pages/BudgetsPage').catch(() => ({ default: LoadFailure })));
+const SettingsPage = lazy(() => import('./pages/SettingsPage').catch(() => ({ default: LoadFailure })));
+const ProfilePage = lazy(() => import('./pages/ProfilePage').catch(() => ({ default: LoadFailure })));
+const SupportPage = lazy(() => import('./pages/SupportPage').catch(() => ({ default: LoadFailure })));
+const LegalPage = lazy(() => import('./pages/LegalPage').catch(() => ({ default: LoadFailure })));
+const AdminPage = lazy(() => import('./pages/AdminPage').catch(() => ({ default: LoadFailure })));
+const PlatformSettingsPage = lazy(() => import('./pages/PlatformSettingsPage').catch(() => ({ default: LoadFailure })));
 const queryClient = new QueryClient();
 
-const wrap = (page: JSX.Element) => <AppShell>{page}</AppShell>;
+function PageSkeleton() {
+  const { t } = useI18n();
+  return (
+    <div role="status" className="space-y-5 motion-safe:animate-pulse">
+      <span className="sr-only">{t('support.loading')}</span>
+      <div className="h-9 w-48 rounded-xl bg-muted" />
+      <div className="h-48 rounded-3xl bg-muted" />
+      <div className="h-64 rounded-2xl border bg-card" />
+    </div>
+  );
+}
+
+const wrap = (page: JSX.Element) => (
+  <AppShell>
+    <Suspense fallback={<PageSkeleton />}>{page}</Suspense>
+  </AppShell>
+);
 
 const AppRoutes = () => (
   <Routes>

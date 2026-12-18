@@ -149,7 +149,7 @@
     background: repeating-radial-gradient(ellipse 68% 130% at -9% 109%, transparent 0 11px, rgb(116 240 216 / 15%) 12px, transparent 13px);
     mask-image: linear-gradient(to right, black, transparent 78%);
   }
-  main section.bg-card {
+  main section[class~="bg-card"] {
     box-shadow: 0 4px 18px -12px rgb(21 48 64 / 20%);
   }
   .dark main [class*="text-[#C2563C]"] { color: hsl(var(--expense)); }

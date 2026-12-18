@@ -975,6 +975,8 @@ const ar = {
   'common.day': 'الوضع الفاتح',
   'common.bars': 'رسم بالأعمدة',
   'common.lines': 'رسم خطي',
+  'common.loadFailed': 'تعذّر تحميل هذا الجزء. تحقق من الاتصال ثم أعد التحميل.',
+  'common.reloadApp': 'إعادة التحميل',
   'common.last6Months': 'آخر 6 أشهر',
   'common.chartEmpty': 'ستظهر المقارنة بعد تسجيل حركات في أكثر من شهر.',
   'common.upcomingMonths': 'الأشهر القادمة',

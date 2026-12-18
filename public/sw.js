@@ -1,7 +1,7 @@
 /* ميزان 365 — lightweight service worker to enable "install as an app" (PWA). */
 
 // Bump this version on every release so old caches are purged on activate.
-const CACHE = 'mizan-v4';
+const CACHE = 'mizan-v5';
 const SHELL = [
   '/',
   '/index.html',
@@ -27,9 +27,35 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
+      .then((keys) => Promise.all(keys.filter((key) => key.startsWith("mizan-v") && key !== CACHE).map((key) => caches.delete(key))))
       .then(() => self.clients.claim()),
   );
+});
+
+// Hashed filenames change on each content update. Never cache API or ledger data.
+function isAsset(url) {
+  return url.origin === self.location.origin && !url.search &&
+    /^\/assets\/[\w.-]+-[\w-]{8,}\.(js|css)$/.test(url.pathname);
+}
+
+async function cachedAsset(request) {
+  const cache = await caches.open(CACHE).catch(() => null);
+  const cached = await cache?.match(request);
+  if (cached) return cached;
+  const response = await fetch(request);
+  if (cache && response.ok && !response.redirected &&
+      /javascript|text\/css/i.test(response.headers.get('content-type') || '')) {
+    await cache.put(request, response.clone()).catch(() => undefined);
+  }
+  return response;
+}
+
+self.addEventListener('message', event => {
+  if (event.data?.type !== 'warm-assets' || !Array.isArray(event.data.assets)) return;
+  const urls = event.data.assets.map(src => new URL(src)).filter(isAsset);
+  event.waitUntil(Promise.allSettled(urls.map(url =>
+    cachedAsset(new Request(url, { cache: 'force-cache' }))
+  )));
 });
 
 self.addEventListener('fetch', (event) => {
@@ -42,10 +68,10 @@ self.addEventListener('fetch', (event) => {
   // Never intercept the cloud-sync API — it must always hit the network.
   if (url.pathname.startsWith('/api/')) return;
 
-  // Hashed build assets (/assets/*.css, /assets/*.js): Network-Only.
-  // Let them pass straight through to the network and never answer with a
-  // cached HTML fallback, so a fresh deploy can't serve stale or deleted files.
-  if (url.pathname.startsWith('/assets/')) return;
+  if (isAsset(url)) {
+    event.respondWith(cachedAsset(request));
+    return;
+  }
 
   // Navigations & HTML documents: Network-First. Always try the network so the
   // browser never loads an old index.html (which would reference deleted CSS/JS);
@@ -70,7 +96,7 @@ self.addEventListener('fetch', (event) => {
         .catch(() =>
           caches
             .match(request)
-            .then((cached) => cached || caches.match('/index.html'))
+            .then((cached) => cached || caches.match('/'))
             .then((cached) => cached || Response.error()),
         ),
     );

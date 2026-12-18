@@ -24,7 +24,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { BalancePanel } from '@/components/BalancePanel';
 import { NextMonthPanel } from '@/components/NextMonthPanel';
 import { CategoryBreakdown } from '@/components/CategoryBreakdown';
-import { MonthlyChart } from '@/components/MonthlyChart';
+import { lazy, Suspense } from 'react';
+import { LoadFailure } from '@/components/LoadFailure';
 import { MonthCompare, DailyAverage } from '@/components/MonthCompare';
 import { TransactionRow } from '@/components/TransactionRow';
 import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
@@ -72,6 +73,10 @@ interface DueItem {
   dueDate: string | null;
   kind: 'bill' | 'card';
 }
+
+const MonthlyChart = lazy(() => import('@/components/MonthlyChart')
+  .then(module => ({ default: module.MonthlyChart }))
+  .catch(() => ({ default: LoadFailure })));
 
 export default function DashboardPage() {
   const { data, ready, deleteTransaction } = useLedger();
@@ -337,7 +342,9 @@ export default function DashboardPage() {
             />
           </section>
 
-          <MonthlyChart series={series} currency={currency} />
+          <Suspense fallback={<div aria-busy="true" className="h-[300px] rounded-3xl border bg-card motion-safe:animate-pulse" />}>
+            <MonthlyChart series={series} currency={currency} />
+          </Suspense>
           </div>
 
           {/* Financial KPIs */}
