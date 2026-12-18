@@ -29,7 +29,7 @@ import {
 } from '@/lib/ledger';
 import { buildBackupFile, parseBackupFile } from '@/lib/storage';
 import { pullFromCloudNow } from '@/lib/sync';
-import { useCloudSyncState } from '@/components/SyncBridge';
+import { syncLabel, useCloudSyncState } from '@/components/SyncBridge';
 import { isPlatformOwnerEmail, platformApi } from '@/lib/platform';
 
 const DEFAULT_CATEGORY_IDS = new Set(DEFAULT_CATEGORIES.map((category) => category.id));
@@ -41,7 +41,7 @@ export default function SettingsPage() {
   const [undo, setUndo] = useState<typeof data | null>(null);
   useEffect(() => { setUndo(previous()); }, [previous, data]);
   const { user, loading, logout } = useAuth();
-  const { t } = useI18n();
+  const { t, formatDate } = useI18n();
   const { canInstall, isIOS } = usePWAInstall();
   const [name, setName] = useState(settings.ownerName);
   const [appName, setAppName] = useState(settings.appName);
@@ -79,11 +79,11 @@ export default function SettingsPage() {
     };
   }, [user]);
 
-  // Forced restore: always pulls the cloud copy, ignoring local timestamps.
-  const syncNow = async () => {
+  const [confirmRestore, setConfirmRestore] = useState(false);
+  const syncNow = async (force = false) => {
     setSyncing(true);
     try {
-      await pullFromCloudNow();
+      await pullFromCloudNow(force);
     } finally {
       setSyncing(false);
     }
@@ -178,23 +178,34 @@ export default function SettingsPage() {
               <span
                 className={cn(
                   'ms-auto shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium',
-                  sync.lastFailure
+                  sync.phase === 'error'
                     ? 'bg-destructive/10 text-destructive'
                     : 'bg-[hsl(var(--income))]/10 text-[hsl(var(--income))]',
                 )}
               >
-                {sync.lastFailure ? t('auth.syncFailedShort') : t('settings.syncedBadge')}
+                {t(syncLabel(sync.phase))}
               </span>
             </div>
-            <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+            <div className="mt-3 space-y-1 rounded-xl border p-3 text-xs text-muted-foreground" role="status">
+              <p>{t('sync.lastChange')} · {Date.parse(data.updatedAt) > 0 ? formatDate(data.updatedAt, {dateStyle:'short',timeStyle:'short'}) : '—'}</p>
+              <p>{t('sync.lastSuccess')} · {sync.lastSyncedAt ? formatDate(sync.lastSyncedAt,{dateStyle:'short',timeStyle:'short'}) : '—'}</p>
+              {sync.phase === 'error' && !sync.lastFailure && <p className="text-destructive">{t('sync.conflict')}</p>}
+            </div>
+            <ConfirmDeleteDialog open={confirmRestore} onOpenChange={setConfirmRestore}
+              title={t('sync.restore')} description={t('sync.restoreWarning')}
+              confirmLabel={t('sync.restore')} onConfirm={() => {if (!busy) void syncNow(true);}} />
+            <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
               <Button
                 variant="outline"
-                onClick={syncNow}
+                onClick={() => syncNow()}
                 disabled={busy}
                 className="h-11 gap-2 rounded-xl text-[13px] font-medium"
               >
                 <RefreshCw className={cn('h-4 w-4', busy && 'animate-spin')} strokeWidth={1.8} />
                 {busy ? t('settings.syncing') : t('settings.syncNow')}
+              </Button>
+              <Button variant="outline" onClick={() => setConfirmRestore(true)} disabled={busy} className="h-11 rounded-xl text-[13px]">
+                {t('sync.restore')}
               </Button>
               <Button
                 variant="outline"

@@ -1,3 +1,4 @@
+import { syncLabel, useCloudSyncState } from '@/components/SyncBridge';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -40,7 +41,9 @@ export default function ProfilePage() {
   const { data } = useLedger();
 
   const [revealed, setRevealed] = useState(false);
-  const [syncing, setSyncing] = useState(false);
+  const sync = useCloudSyncState();
+  const [checking, setSyncing] = useState(false);
+  const syncing = checking || sync.phase === 'pulling' || sync.phase === 'pushing';
   const [showLocalAccount, setShowLocalAccount] = useState(false);
 
   const hasGoogle = Boolean(user);
@@ -107,7 +110,7 @@ export default function ProfilePage() {
                 </p>
                 <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-primary-foreground/12 px-2.5 py-1 text-[11px]">
                   <CloudCog className="h-3.5 w-3.5" strokeWidth={2} />
-                  {hasGoogle ? t('account.syncedGoogle') : t('account.storedOnDevice')}
+                  {hasGoogle ? t(syncLabel(sync.phase)) : t('account.storedOnDevice')}
                 </p>
               </div>
             </div>

@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLedger } from '@/state/LedgerContext';
 import { pullFromCloudNow } from '@/lib/sync';
-import { useCloudSyncState } from '@/components/SyncBridge';
+import { syncLabel, useCloudSyncState } from '@/components/SyncBridge';
 import { GoogleSignInButton } from '@/components/GoogleSignInButton';
 import { InstallAppButton } from '@/components/InstallAppButton';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
@@ -26,7 +26,6 @@ export function AuthMenu({
   const sync = useCloudSyncState();
   const syncing = sync.phase === 'pulling' || sync.phase === 'pushing';
 
-  // Always a forced pull: ignores the local timestamp and restores the cloud copy.
   const syncNow = async () => {
     await pullFromCloudNow();
   };
@@ -74,17 +73,13 @@ export function AuthMenu({
       >
         {syncing ? (
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
-        ) : sync.lastFailure ? (
+        ) : sync.phase === 'error' ? (
           <CloudOff className="h-4 w-4 text-destructive" strokeWidth={1.9} />
         ) : (
           <CloudCog className="h-4 w-4 text-[hsl(var(--income))]" strokeWidth={1.9} />
         )}
         <span className="hidden sm:inline">
-          {syncing
-            ? t('settings.syncing')
-            : sync.lastFailure
-              ? t('auth.syncFailedShort')
-              : t('auth.synced')}
+          {t(syncLabel(sync.phase))}
         </span>
       </button>
 
