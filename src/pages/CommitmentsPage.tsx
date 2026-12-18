@@ -954,6 +954,10 @@ function PaymentDialog({
                   setError(t('commitments.errorAmountRequired'));
                   return;
                 }
+                if (parsed > remaining) {
+                  setError(t('commitments.remaining') + ' · ' + formatCurrency(remaining, data.settings.currency));
+                  return;
+                }
                 onSubmit(parsed, date, '', accountId || null);
                 setAmount('');
               }}

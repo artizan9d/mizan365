@@ -1,3 +1,5 @@
+import { reviseMovement } from '@/lib/linkedPayments';
+import { debtRemaining, billRemaining } from '@/lib/calc';
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { useRef } from "react";
@@ -165,26 +167,19 @@ function AccountLedger({ owner, children }: { owner: string | null; children: Re
 
   const updateTransaction = useCallback(
     (id: string, input: Omit<Transaction, 'id'>) => {
-      mutate((prev) => ({
-        ...prev,
-        transactions: prev.transactions.map((tx) => (tx.id === id ? { ...input, id } : tx)),
-      }));
+      mutate(prev => reviseMovement(prev, id, input));
     },
     [mutate],
   );
 
   const deleteTransaction = useCallback(
-    (id: string) => {
-      mutate((prev) => ({
-        ...prev,
-        transactions: prev.transactions.filter((tx) => tx.id !== id),
-      }));
-    },
+    (id: string) => mutate(prev => reviseMovement(prev, id)),
     [mutate],
   );
 
   const addTransfer = useCallback(
     (input: Omit<Transfer, 'id'>) => {
+      if (input.fromAccountId === input.toAccountId || !(input.amount > 0)) return;
       mutate((prev) => ({
         ...prev,
         transfers: [...prev.transfers, { ...input, id: createId('trf') }],
@@ -361,7 +356,7 @@ function AccountLedger({ owner, children }: { owner: string | null; children: Re
     (debtId: string, payment: Omit<DebtPayment, 'id'>, accountId?: string | null) => {
       mutate((prev) => {
         const debt = prev.debts.find((item) => item.id === debtId);
-        if (!debt) return prev;
+        if (!debt || !(payment.amount > 0) || payment.amount > debtRemaining(debt)) return prev;
         const isIncoming = debt.direction === 'owed_to_me';
         // A chosen account books a matching income (money received) or expense
         // (money paid) so the account balance moves with the commitment.
@@ -461,7 +456,7 @@ function AccountLedger({ owner, children }: { owner: string | null; children: Re
     (billId: string, payment: BillPaymentInput) => {
       mutate((prev) => {
         const bill = prev.bills.find((item) => item.id === billId);
-        if (!bill) return prev;
+        if (!bill || !(payment.amount > 0) || payment.amount > billRemaining(bill, payment.periodKey)) return prev;
         const transactionId = createId('tx');
         const movement: Transaction = {
           id: transactionId,

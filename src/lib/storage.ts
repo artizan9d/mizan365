@@ -72,7 +72,7 @@ function normalize(raw: Partial<LedgerData>): LedgerData {
   const openingCategoryId = openingIncomeCategoryId(categories);
   const normalizedAccounts = accounts.map((account) => {
     const opening = Number(account.openingBalance) || 0;
-    if (opening <= 0) return account;
+    if (account.includeInTotal === false || opening <= 0) return account;
     const openingTxId = `opening-${account.id}`;
     if (knownTxIds.has(openingTxId)) return { ...account, openingBalance: 0 };
     if (!openingCategoryId) return account;

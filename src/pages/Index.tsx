@@ -34,6 +34,7 @@ import { moneyText } from '@/lib/shareImage';
 import { useI18n } from '@/i18n';
 import {
   accountsOverview,
+  portfolioTotals,
   averageDailyExpense,
   billDueDate,
   categoryTotals,
@@ -143,6 +144,7 @@ export default function DashboardPage() {
       monthlyDuesForecast(
         {
           recurring: data.recurring,
+          bills: data.bills,
           transactions: data.transactions,
           debts: data.debts,
           accounts: data.accounts,
@@ -151,7 +153,7 @@ export default function DashboardPage() {
         1,
         month,
       )[0],
-    [data.accounts, data.debts, data.recurring, data.transactions, data.transfers, month],
+    [data.accounts, data.bills, data.debts, data.recurring, data.transactions, data.transfers, month],
   );
   const nextMonthKey = shiftMonth(month, 1);
   const nextForecast = useMemo(
@@ -159,6 +161,7 @@ export default function DashboardPage() {
       monthlyDuesForecast(
         {
           recurring: data.recurring,
+          bills: data.bills,
           transactions: data.transactions,
           debts: data.debts,
           accounts: data.accounts,
@@ -167,25 +170,15 @@ export default function DashboardPage() {
         1,
         nextMonthKey,
       )[0],
-    [data.accounts, data.debts, data.recurring, data.transactions, data.transfers, nextMonthKey],
+    [data.accounts, data.bills, data.debts, data.recurring, data.transactions, data.transfers, nextMonthKey],
   );
   const isCurrentMonth = month === currentKey;
 
-  // Available liquidity: cash + bank accounts only.
-  const availableLiquidity = useMemo(
-    () =>
-      accounts
-        .filter((row) => row.account.kind === 'cash' || row.account.kind === 'bank')
-        .reduce((sum, row) => sum + row.balance, 0),
-    [accounts],
-  );
+  const { liquidity: availableLiquidity, cardOutstandingTotal: cardsOutstanding } =
+    useMemo(() => portfolioTotals(accounts), [accounts]);
   const creditCards = useMemo(
     () => accounts.filter((row) => row.account.kind === 'credit'),
     [accounts],
-  );
-  const cardsOutstanding = useMemo(
-    () => creditCards.reduce((sum, row) => sum + Math.max(-row.balance, 0), 0),
-    [creditCards],
   );
   const otherAccounts = useMemo(
     () => accounts.filter((row) => row.account.kind !== 'credit'),
@@ -239,7 +232,8 @@ export default function DashboardPage() {
     [expenseByCategory],
   );
 
-  const isEmpty = data.transactions.length === 0;
+  const isEmpty = !data.transactions.length && !data.transfers.length && !data.bills.length &&
+    !data.debts.length && !data.recurring.length && !accounts.some(row => row.balance !== 0);
   const ownerName = data.settings.ownerName;
   const topExpenseCategory = expenseByCategory.find((item) => item.total > 0);
 
@@ -349,7 +343,7 @@ export default function DashboardPage() {
               icon={<Wallet className="h-4 w-4" strokeWidth={1.9} />}
               label={t('dashboard.availableLiquidity')}
               value={formatCurrency(availableLiquidity, currency)}
-              hint={t('dashboard.availableLiquidityHint')}
+              hint={t('accounts.availableLiquidityHint')}
             />
           </section>
 

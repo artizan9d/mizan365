@@ -917,6 +917,7 @@ const ar = {
   'common.saveEdit': 'حفظ التعديل',
   'common.saveMovement': 'حفظ الحركة',
   'common.cancel': 'إلغاء',
+  'common.linkedPaymentType': 'هذه الحركة مرتبطة بسداد. لا يمكن تغيير نوعها.',
   'common.enterPositiveAmount': 'أدخل مبلغًا أكبر من صفر',
   'common.chooseCategory': 'اختر فئة للحركة',
   'common.txUpdated': 'تم تحديث الحركة',

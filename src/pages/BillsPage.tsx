@@ -97,7 +97,7 @@ export default function BillsPage() {
       if (!isBillDueIn(bill, monthKey)) return;
       const category = categoryById.get(bill.categoryId);
       const title = bill.name || getCategoryDisplayName(category, 'bills.title');
-      if (isBillPaidIn(bill, monthKey)) {
+      if (billPaidIn(bill, monthKey) > 0) {
         const lastPayment = [...bill.payments]
           .filter((payment) => payment.periodKey === monthKey)
           .sort((a, b) => b.paidDate.localeCompare(a.paidDate))[0];
@@ -112,7 +112,8 @@ export default function BillsPage() {
           defaultAccountId: bill.defaultAccountId,
           paidDate: lastPayment?.paidDate ?? null,
         });
-      } else {
+      }
+      if (!isBillPaidIn(bill, monthKey)) {
         due.push({
           key: `bill_${bill.id}`,
           kind: 'bill',
@@ -151,7 +152,8 @@ export default function BillsPage() {
             closingDay: cycle?.closingDay,
             dueDay: cycle?.dueDay,
           });
-        } else if (creditCardPaidIn(card, data.transfers, monthKey)) {
+        }
+        if (creditCardPaidIn(card, data.transfers, monthKey)) {
           const cleared = data.transfers
             .filter(
               (transfer) =>
@@ -180,8 +182,7 @@ export default function BillsPage() {
   }, [data, monthKey, categoryById, today, current]);
 
   const totalDue = dueRows.reduce((sum, row) => sum + row.amount, 0);
-  const totalPaid = paidRows.reduce((sum, row) => sum + row.amount, 0) +
-    data.bills.reduce((sum,b) => sum + (isBillDueIn(b,monthKey) && !isBillPaidIn(b,monthKey) ? billPaidIn(b,monthKey) : 0),0);
+  const totalPaid = paidRows.reduce((sum, row) => sum + row.amount, 0);
   const percent = totalPaid ? Math.round(100 * totalPaid / (totalPaid + totalDue)) : 0;
   const rows = tab === 'due' ? dueRows : paidRows;
 
@@ -356,6 +357,8 @@ export default function BillsPage() {
 
                   <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
                     <span className="num me-auto text-[14px] font-semibold text-foreground">
+                      {tab === 'due' && paidRows.some(paid => paid.key === row.key) &&
+                        <span className="me-1 text-xs font-normal text-muted-foreground">{t('transactions.remaining')}</span>}
                       {formatCurrency(row.amount, currency)}
                     </span>
                     {row.kind === 'bill' && (
@@ -751,7 +754,8 @@ function PayBillDialog({
   const { t } = useI18n();
   const { data } = useLedger();
   const fundingAccounts = data.accounts.filter((account) => account.kind !== 'credit');
-  const accountOptions = fundingAccounts.length > 0 ? fundingAccounts : data.accounts;
+  const accountOptions = (fundingAccounts.length > 0 ? fundingAccounts : data.accounts)
+    .filter(account => account.id !== target?.cardId);
 
   const [amount, setAmount] = useState('');
   const [accountId, setAccountId] = useState('');
@@ -786,12 +790,12 @@ function PayBillDialog({
       setError(t('bills.errorAmount'));
       return;
     }
-    if (target?.kind === 'bill' && parsed > target.amount) {
+    if (target && parsed > target.amount) {
       setError(t('bills.totalDue') + ' · ' + target.amount);
       return;
     }
-    if (!accountId) {
-      setError(t('bills.errorCategory'));
+    if (!accountId || accountId === target?.cardId) {
+      setError(t('common.chooseTwoAccounts'));
       return;
     }
     onSubmit({ amount: parsed, accountId, paidDate });
