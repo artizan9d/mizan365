@@ -50,7 +50,7 @@ export function AuthMenu({
       >
         <GoogleSignInButton
           width={isMobile ? 200 : 220}
-          className={placement === 'mobile' ? 'items-center' : 'items-end'}
+          className={placement === 'mobile' ? 'items-center' : 'max-w-[230px] items-end'}
         />
         <InstallAppButton compact />
       </div>

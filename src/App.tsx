@@ -1,3 +1,4 @@
+import { ThemeProvider } from 'next-themes';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -71,6 +72,7 @@ const AppToaster = () => {
 };
 
 const App = () => (
+  <ThemeProvider attribute="class" defaultTheme="system" storageKey="mizan.appearance" disableTransitionOnChange>
   <I18nProvider>
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
@@ -89,6 +91,7 @@ const App = () => (
       </TooltipProvider>
     </QueryClientProvider>
   </I18nProvider>
+  </ThemeProvider>
 );
 
 export default App;

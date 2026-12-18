@@ -31,26 +31,12 @@ export function BalancePanel({
     formatNumber(ratio, { style: 'percent', maximumFractionDigits: 0 });
 
   return (
-    <section className="relative w-full min-w-0 max-w-full overflow-hidden rounded-3xl border border-emerald-300/25 bg-[linear-gradient(135deg,#07261d_0%,#0f3d2f_52%,#051c15_100%)] p-4 text-primary-foreground shadow-[0_20px_50px_-12px_rgba(4,28,21,0.65)] backdrop-blur-xl md:p-5">
-      {/* Polished crystal: diagonal reflection plus a soft radial glow on top. */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(110%_80%_at_12%_-10%,rgba(255,255,255,0.22),transparent_58%),linear-gradient(115deg,rgba(255,255,255,0.14)_0%,rgba(255,255,255,0.03)_30%,transparent_48%)]"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-16 -top-24 h-56 w-56 rounded-full bg-emerald-400/15 blur-3xl"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/55 to-transparent"
-      />
-
+    <section className="finance-hero flex min-w-0 flex-col justify-center rounded-3xl p-5 md:p-6">
       {onShare && (
         <button
           type="button"
           onClick={onShare}
-          className="absolute left-4 top-4 z-10 flex max-w-[45%] items-center gap-1.5 rounded-full border border-white/15 bg-black/25 px-3 py-1.5 text-[11.5px] font-medium text-primary-foreground backdrop-blur-md transition-colors hover:bg-black/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+          className="absolute end-4 top-4 z-10 flex max-w-[45%] items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[11.5px] font-medium text-white backdrop-blur-md transition-colors hover:bg-black/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
         >
           <ImageIcon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.9} />
           <span className="truncate">{t('common.shareAsImage')}</span>
@@ -59,52 +45,52 @@ export function BalancePanel({
 
       <div className="relative w-full min-w-0 max-w-full">
         <div className="flex w-full min-w-0 max-w-full flex-col items-start gap-2">
-          <div className="min-w-0 max-w-full">
-            <p className="text-[12.5px] font-medium text-primary-foreground/75">
+          <div className="w-full min-w-0 max-w-full">
+            <p className="min-h-7 max-w-[55%] break-words text-[12.5px] font-medium text-white/75">
               {ownerName ? t('common.ownerPrefix', { name: ownerName }) : ''}
               {t('common.balanceOfMonth', { month: monthName })}
             </p>
-            <p className="num mt-0.5 max-w-full text-[30px] font-semibold leading-tight sm:text-[34px] md:text-[38px]">
+            <p className="num mt-0.5 max-w-full break-words text-[34px] font-semibold leading-tight sm:text-[34px] md:text-[42px]">
               <bdi dir="ltr" style={{ unicodeBidi: 'isolate' }}>
                 {isPositive ? '' : '−'}
                 {formatNumber(balanceMagnitude)}
-                <span className="ms-2 text-[16px] font-medium text-primary-foreground/70 md:text-lg">
+                <span className="ms-2 text-[16px] font-medium text-white/70 md:text-lg">
                   {symbol}
                 </span>
               </bdi>
             </p>
           </div>
-          <span className="max-w-full rounded-full border border-white/15 bg-black/25 px-3 py-1.5 text-[11.5px] font-medium backdrop-blur-md">
+          <span className="max-w-full rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[11.5px] font-medium backdrop-blur-md">
             {summary.income > 0
               ? t('common.savingShare', { percent: percent(summary.savingRate) })
               : t('common.noIncomeYet')}
           </span>
         </div>
 
-        <div className="mt-4 w-full min-w-0">
+        {total > 0 && <div className="mt-4 w-full min-w-0">
           <div className="flex h-2 w-full min-w-0 overflow-hidden rounded-full bg-white/10 ring-1 ring-inset ring-white/15">
             <div
-              className="h-full rounded-full bg-[hsl(var(--income))] transition-[width] duration-300"
+              className="h-full rounded-full bg-[#52e4c1] transition-[width] duration-300"
               style={{ width: `${incomeShare * 100}%` }}
               aria-hidden
             />
-            <div className="h-full flex-1 bg-[#E0745A]" aria-hidden />
+            <div className="h-full flex-1 bg-[#ff9678]" aria-hidden />
           </div>
-          <div className="mt-2 flex min-w-0 items-center justify-between gap-2 text-[11.5px] text-primary-foreground/75">
+          <div className="mt-2 flex min-w-0 items-center justify-between gap-2 text-[11.5px] text-white/75">
             <span className="truncate">{t('common.incomeShare', { percent: percent(incomeShare) })}</span>
             <span className="truncate">{t('common.expenseShare', { percent: percent(1 - incomeShare) })}</span>
           </div>
-        </div>
+        </div>}
 
         <div className="mt-4 grid w-full min-w-0 grid-cols-2 gap-3">
           <Metric
-            icon={<ArrowDownLeft className="h-4 w-4" strokeWidth={2} />}
+            icon={<ArrowDownLeft className="h-4 w-4 text-teal-200" strokeWidth={2} />}
             label={t('common.income')}
             value={formatNumber(summary.income)}
             symbol={symbol}
           />
           <Metric
-            icon={<ArrowUpRight className="h-4 w-4" strokeWidth={2} />}
+            icon={<ArrowUpRight className="h-4 w-4 text-orange-200" strokeWidth={2} />}
             label={t('common.expense')}
             value={formatNumber(summary.expense)}
             symbol={symbol}
@@ -131,18 +117,18 @@ function Metric({
   return (
     <div
       className={
-        'min-w-0 max-w-full rounded-xl border border-white/12 bg-black/25 px-3 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-md ' +
+        'min-w-0 max-w-full rounded-xl border border-white/15 bg-white/10 px-3 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-md ' +
         (className ?? '')
       }
     >
-      <div className="flex min-w-0 items-center gap-1.5 text-[12px] text-primary-foreground/70">
+      <div className="flex min-w-0 items-center gap-1.5 text-[12px] text-white/70">
         <span className="shrink-0">{icon}</span>
         <span className="truncate">{label}</span>
       </div>
-      <p className="num mt-1 min-w-0 max-w-full text-[17px] font-semibold">
+      <p className="num mt-1 break-words min-w-0 max-w-full text-[17px] font-semibold">
         <bdi dir="ltr" style={{ unicodeBidi: 'isolate' }}>
           {value}
-          <span className="ms-1 text-[12px] font-normal text-primary-foreground/65">{symbol}</span>
+          <span className="ms-1 text-[12px] font-normal text-white/65">{symbol}</span>
         </bdi>
       </p>
     </div>
