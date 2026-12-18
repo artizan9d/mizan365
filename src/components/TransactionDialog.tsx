@@ -1,3 +1,4 @@
+import { paymentLimit } from '@/lib/linkedPayments';
 import { useEffect, useMemo, useState } from 'react';
 import { matchPath, useLocation } from 'react-router-dom';
 import { Bell, CalendarDays, Check, Info, Landmark, Plus, Star, Wallet } from 'lucide-react';
@@ -165,6 +166,15 @@ export function TransactionDialog({
       remindByEmail,
     };
     if (transaction) {
+      const limit = paymentLimit(data, transaction.id);
+      if (limit !== null && type !== transaction.type) {
+        setError(t('common.linkedPaymentType'));
+        return;
+      }
+      if (limit !== null && parsed > limit) {
+        setError(t('commitments.remaining') + ' · ' + formatCurrency(limit, currency));
+        return;
+      }
       updateTransaction(transaction.id, payload);
       toast.success(t('common.txUpdated'));
     } else {

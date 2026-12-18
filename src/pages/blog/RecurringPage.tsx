@@ -23,7 +23,6 @@ import {
 import { recurringForecast, recurringMonthlyCommitment } from '@/lib/calc';
 import { RecurringForecast } from '@/components/RecurringForecast';
 import {
-  AR_MONTHS,
   CURRENCIES,
   formatMoney,
   monthKeyOf,
@@ -371,10 +370,7 @@ function RecurringDialog({
     setInitialised(false);
   };
 
-  const startMonthLabel = (() => {
-    const [year, month] = startMonth.split('-').map(Number);
-    return `${AR_MONTHS[month - 1]} ${year}`;
-  })();
+  const startMonthLabel = monthLabel(startMonth);
 
   return (
     <Dialog

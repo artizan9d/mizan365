@@ -2,9 +2,8 @@ import './lib/funcsea-runtime-compat';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
-import { loadRuntimeConfig } from './lib/config.ts';
+import { getActiveLang, loadLanguage } from './i18n';
 
-// Load runtime configuration before rendering the app
 async function initializeApp() {
   // Prerendered blog pages are served as pure static HTML for SEO.
   // Intentionally skip React mounting so the crawler-facing markup stays
@@ -17,35 +16,30 @@ async function initializeApp() {
     return;
   }
 
-  try {
-    await loadRuntimeConfig();
-    console.log('Runtime configuration loaded successfully');
-  } catch (error) {
-    console.warn(
-      'Failed to load runtime configuration, using defaults:',
-      error
-    );
-  }
-
-  // Render the app
+  await loadLanguage(getActiveLang()).catch(() => {
+    console.warn('Language unavailable, using Arabic fallback');
+  });
   createRoot(document.getElementById('root')!).render(<App />);
 
-  // Register the service worker so the app can be installed (PWA).
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker
-        .register('/sw.js')
-        .then((registration) => {
-          // Force an immediate update check so a new deploy is picked up
-          // without waiting for the browser's periodic check.
-          registration.update().catch(() => undefined);
-        })
-        .catch((error) => {
-          console.warn('Service worker registration failed:', error);
-        });
-    });
+  if ('serviceWorker' in navigator && import.meta.env.PROD) {
+    const register = async () => {
+      try {
+        const initialVisit = !navigator.serviceWorker.controller;
+        await navigator.serviceWorker.register('/sw.js');
+        if (initialVisit) {
+          // Requests made before the worker took control cannot trigger fetch events.
+          const worker = await navigator.serviceWorker.ready;
+          const assets = performance.getEntriesByType('resource').map(entry => entry.name)
+            .filter(url => url.startsWith(location.origin + '/assets/'));
+          worker.active?.postMessage({ type: 'warm-assets', assets });
+        }
+      } catch (error) {
+        console.warn('Offline cache unavailable', error);
+      }
+    };
+    if (document.readyState === 'complete') void register();
+    else window.addEventListener('load', register, { once: true });
   }
 }
 
-// Initialize the app
 initializeApp();

@@ -32,8 +32,11 @@ export function transactionsOfMonth(transactions: Transaction[], key: string): T
   return transactions.filter((tx) => monthKeyOf(tx.date) === key);
 }
 
+// Amount inputs are recorded to two decimal places. Sum integer minor units.
+const cents = (value: number) => Math.round(value * 100);
+
 export function sumByType(transactions: Transaction[], type: Transaction['type']): number {
-  return transactions.reduce((total, tx) => (tx.type === type ? total + tx.amount : total), 0);
+  return transactions.reduce((total, tx) => (tx.type === type ? total + cents(tx.amount) : total), 0) / 100;
 }
 
 /** Ids of accounts the user excluded from totals (hidden accounts). */
@@ -63,7 +66,7 @@ export function monthSummary(
     key,
     income,
     expense,
-    balance: income - expense,
+    balance: (cents(income) - cents(expense)) / 100,
     savingRate: income > 0 ? (income - expense) / income : 0,
   };
 }
@@ -267,8 +270,8 @@ export function accountBreakdown(
     opening: account.openingBalance,
     income,
     expense,
-    netTransfers: incoming - outgoing,
-    balance: account.openingBalance + income - expense + incoming - outgoing,
+    netTransfers: (cents(incoming) - cents(outgoing)) / 100,
+    balance: (cents(account.openingBalance) + cents(income) - cents(expense) + cents(incoming) - cents(outgoing)) / 100,
   };
 }
 
@@ -323,14 +326,39 @@ export function totalBalance(
 ): number {
   return data.accounts.reduce((sum, account) => {
     if (account.includeInTotal === false) return sum;
-    return sum + accountBalance(account, data.transactions, data.transfers, data.accounts);
-  }, 0);
+    return sum + cents(accountBalance(account, data.transactions, data.transfers, data.accounts));
+  }, 0) / 100;
+}
+
+export function portfolioTotals(rows: AccountBalanceRow[]) {
+  let liquid = 0;
+  let outstanding = 0;
+  let limit = 0;
+  let available = 0;
+  for (const { account, balance } of rows) {
+    if (account.kind !== 'credit') {
+      if (account.includeInTotal !== false) liquid += cents(balance);
+      continue;
+    }
+    // All cards remain visible for repayment, even if excluded from net worth.
+    const owed = Math.max(-cents(balance), 0);
+    const ceiling = cents(account.creditLimit ?? 0);
+    outstanding += owed;
+    limit += ceiling;
+    available += Math.max(ceiling - owed, 0);
+  }
+  return {
+    liquidity: liquid / 100,
+    cardOutstandingTotal: outstanding / 100,
+    cardLimitTotal: limit / 100,
+    cardAvailable: available / 100,
+  };
 }
 
 /* ---------- debts, loans & advances ---------- */
 
 export function debtPaid(debt: Debt): number {
-  return debt.payments.reduce((sum, payment) => sum + payment.amount, 0);
+  return debt.payments.reduce((sum, payment) => sum + cents(payment.amount), 0) / 100;
 }
 
 /** Count of instalments planned, never less than one. */
@@ -343,13 +371,17 @@ export function debtInstallmentAmount(debt: Debt): number {
 }
 
 export function debtInstallmentsPaid(debt: Debt): number {
-  const per = debtInstallmentAmount(debt);
-  if (per <= 0) return 0;
-  return Math.min(Math.round(debtPaid(debt) / per), debtInstallments(debt));
+  const principal = cents(debt.amount);
+  if (principal <= 0) return 0;
+  const count = debtInstallments(debt);
+  const paid = cents(debtPaid(debt));
+  if (paid >= principal) return count;
+  // Completed instalments are based on cumulative amounts rounded to the cent.
+  return Math.max(0, Math.ceil((paid + 0.5) * count / principal) - 1);
 }
 
 export function debtRemaining(debt: Debt): number {
-  return Math.max(debt.amount - debtPaid(debt), 0);
+  return Math.max(cents(debt.amount) - cents(debtPaid(debt)), 0) / 100;
 }
 
 export function debtProgress(debt: Debt): number {
@@ -390,9 +422,9 @@ export function debtSummary(debts: Debt[]): DebtSummary {
   });
 
   return {
-    owedByMe,
-    owedToMe,
-    net: owedToMe - owedByMe,
+    owedByMe: cents(owedByMe) / 100,
+    owedToMe: cents(owedToMe) / 100,
+    net: (cents(owedToMe) - cents(owedByMe)) / 100,
     activeCount,
     overdueCount,
     dueSoonCount,
@@ -419,7 +451,12 @@ export function sortDebts(debts: Debt[]): Debt[] {
 
 /** ISO due date of a bill within the given month, or null when it falls outside. */
 export function billDueDate(bill: Bill, periodKey: string): string | null {
-  if (bill.frequency !== 'monthly') return bill.dueDate ?? null;
+  if (bill.frequency === 'once') return bill.dueDate ?? null;
+  if (bill.frequency === 'yearly') {
+    if (!bill.dueDate || !isBillDueIn(bill, periodKey)) return null;
+    const day = Math.min(Number(bill.dueDate.slice(8,10)), daysInMonth(periodKey));
+    return periodKey + '-' + String(day).padStart(2,'0');
+  }
   const [year, month] = periodKey.split('-').map(Number);
   const day = Math.min(Math.max(bill.dueDay || 1, 1), daysInMonth(periodKey));
   return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
@@ -430,19 +467,26 @@ export function isBillDueIn(bill: Bill, periodKey: string): boolean {
   if (!bill.active) return false;
   if (bill.frequency === 'monthly') return true;
   const due = bill.dueDate;
-  return Boolean(due) && monthKeyOf(due as string) === periodKey;
+  if (!due) return false;
+  const start = monthKeyOf(due);
+  return bill.frequency === 'yearly'
+    ? periodKey >= start && periodKey.slice(5) === start.slice(5)
+    : start === periodKey;
 }
 
 /** Total amount already settled for the given period. */
 export function billPaidIn(bill: Bill, periodKey: string): number {
   return bill.payments
     .filter((payment) => payment.periodKey === periodKey)
-    .reduce((sum, payment) => sum + payment.amount, 0);
+    .reduce((sum, payment) => sum + cents(payment.amount), 0) / 100;
 }
 
-/** True once a settlement is recorded for the given period. */
+export function billRemaining(bill: Bill, periodKey: string): number {
+  return Math.max(0, Math.round((bill.amount - billPaidIn(bill, periodKey)) * 100) / 100);
+}
+
 export function isBillPaidIn(bill: Bill, periodKey: string): boolean {
-  return bill.payments.some((payment) => payment.periodKey === periodKey);
+  return billRemaining(bill, periodKey) === 0;
 }
 
 /** Outstanding balance owed on a credit card (never negative). */
@@ -864,7 +908,7 @@ export function monthlyDuesForecast(
         title: bill.name,
         categoryId: bill.categoryId,
         date: due,
-        amount: bill.amount,
+        amount: billRemaining(bill, key),
         type: 'expense',
       });
     });

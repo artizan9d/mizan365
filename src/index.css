@@ -6,48 +6,73 @@
 
 @layer base {
   :root {
-    --background: 40 38% 96%;
-    --foreground: 165 30% 11%;
+    --background: 204 33% 97%;
+    --foreground: 214 47% 14%;
 
     --card: 0 0% 100%;
-    --card-foreground: 165 30% 11%;
+    --card-foreground: 214 47% 14%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 165 30% 11%;
+    --popover-foreground: 214 47% 14%;
 
-    --primary: 167 55% 18%;
+    --primary: 174 82% 23%;
     --primary-foreground: 40 40% 96%;
 
-    --secondary: 40 30% 92%;
+    --secondary: 176 34% 93%;
     --secondary-foreground: 165 25% 16%;
 
-    --muted: 40 24% 93%;
-    --muted-foreground: 160 8% 38%;
+    --muted: 205 26% 94%;
+    --muted-foreground: 210 15% 39%;
 
-    --accent: 36 46% 90%;
+    --accent: 171 44% 92%;
     --accent-foreground: 165 25% 16%;
 
     --destructive: 8 58% 45%;
     --destructive-foreground: 40 40% 96%;
 
-    --border: 38 22% 87%;
-    --input: 38 22% 87%;
+    --border: 204 25% 89%;
+    --input: 204 25% 89%;
     --ring: 167 45% 30%;
 
-    --income: 158 45% 32%;
-    --expense: 14 54% 50%;
+    --income: 169 81% 30%;
+    --expense: 14 74% 48%;
     --warn: 36 68% 45%;
 
     --radius: 0.75rem;
 
-    --sidebar-background: 40 38% 96%;
-    --sidebar-foreground: 165 30% 11%;
-    --sidebar-primary: 167 55% 18%;
+    --sidebar-background: 204 33% 97%;
+    --sidebar-foreground: 214 47% 14%;
+    --sidebar-primary: 174 82% 23%;
     --sidebar-primary-foreground: 40 40% 96%;
-    --sidebar-accent: 40 30% 92%;
+    --sidebar-accent: 176 34% 93%;
     --sidebar-accent-foreground: 165 25% 16%;
-    --sidebar-border: 38 22% 87%;
+    --sidebar-border: 204 25% 89%;
     --sidebar-ring: 167 45% 30%;
+  }
+
+  .dark {
+    --background: 215 48% 8%;
+    --foreground: 189 30% 96%;
+    --card: 213 39% 13%;
+    --card-foreground: var(--foreground);
+    --popover: 212 36% 16%;
+    --popover-foreground: var(--foreground);
+    --primary: 169 72% 61%;
+    --primary-foreground: 211 49% 10%;
+    --secondary: 207 35% 20%;
+    --secondary-foreground: var(--foreground);
+    --muted: 211 30% 19%;
+    --muted-foreground: 209 23% 73%;
+    --accent: 182 40% 20%;
+    --accent-foreground: 168 76% 83%;
+    --border: 210 29% 24%;
+    --input: 208 26% 32%;
+    --ring: 168 65% 55%;
+    --destructive: 6 90% 71%;
+    --destructive-foreground: 212 45% 10%;
+    --income: 164 68% 60%;
+    --expense: 15 92% 71%;
+    --warn: 40 93% 65%;
   }
 
   * {
@@ -104,4 +129,42 @@
   .pb-safe {
     padding-bottom: calc(4.75rem + env(safe-area-inset-bottom));
   }
+}
+
+@layer components {
+  .finance-hero {
+    isolation: isolate;
+    position: relative;
+    overflow: hidden;
+    color: white;
+    background: radial-gradient(ellipse at 5% 0%, #11756d 0%, transparent 65%),
+                linear-gradient(120deg, #103747, #101e34);
+    box-shadow: 0 14px 28px -20px rgb(10 65 74 / 45%);
+  }
+  .finance-hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: repeating-radial-gradient(ellipse 68% 130% at -9% 109%, transparent 0 11px, rgb(116 240 216 / 15%) 12px, transparent 13px);
+    mask-image: linear-gradient(to right, black, transparent 78%);
+  }
+  main section[class~="bg-card"] {
+    box-shadow: 0 4px 18px -12px rgb(21 48 64 / 20%);
+  }
+  .dark main [class*="text-[#C2563C]"] { color: hsl(var(--expense)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  body:has(.report) :is(header, nav, footer, [data-sonner-toaster]) { display: none !important; }
+  body:has(.report) main { padding: 0; }
+  .report, .report * { color: #101d32 !important; background: white !important; box-shadow: none !important; }
+  .report section { overflow: visible; }
+  .report tr { break-inside: avoid; }
 }

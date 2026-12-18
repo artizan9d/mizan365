@@ -1,3 +1,4 @@
+import { toast } from 'sonner';
 import { ChevronDown, Languages } from 'lucide-react';
 import { LANGS, useI18n, type Lang } from '@/i18n';
 import { cn } from '@/lib/utils';
@@ -34,7 +35,9 @@ export function LanguageSwitcher({ className, compact = false }: Props) {
         <select
           id="language-switcher"
           value={lang}
-          onChange={(event) => setLang(event.target.value as Lang)}
+          onChange={(event) => {
+            void setLang(event.target.value as Lang).catch(() => toast.error(t('common.loadFailed')));
+          }}
           aria-label={t('language.selectAria')}
           className={cn(
             'w-full appearance-none rounded-xl border border-border bg-card font-medium text-foreground outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring',

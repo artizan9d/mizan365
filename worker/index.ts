@@ -1,3 +1,4 @@
+import { loadLanguage } from '../src/i18n';
 /// <reference lib="webworker" />
 /**
  * Mizan365 email alerts worker.
@@ -123,6 +124,7 @@ async function handleTest(request: Request, env: Env): Promise<Response> {
   const ledger = (body.ledger ?? {}) as Partial<LedgerData>;
   const ledgerInput = toLedgerInput(ledger);
   const lang = toLang(body.lang ?? alerts.lang);
+  await loadLanguage(lang);
   const today =
     typeof body.today === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.today) ? body.today : undefined;
 
@@ -213,6 +215,7 @@ export async function runScheduled(
 
       const ledgerInput = toLedgerInput(snapshot);
       const lang = toLang(alerts.lang);
+      await loadLanguage(lang);
       const items = collectDueAlerts({ data: ledgerInput, alerts, today, lang });
       if (items.length === 0) continue;
 

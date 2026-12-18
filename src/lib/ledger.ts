@@ -171,7 +171,16 @@ export interface AlertSettings {
   lang?: string;
 }
 
+export interface SavingsGoal {
+  id: string;
+  name: string;
+  target: number;
+  saved: number;
+  deadline: string;
+}
+
 export interface Settings {
+  goals?: SavingsGoal[];
   appName: string;
   ownerName: string;
   currency: CurrencyCode;

@@ -4,6 +4,7 @@ import {
   useContext,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -17,34 +18,25 @@ import {
   type Lang,
 } from './locales';
 import ar, { type MessageKey } from './messages/ar';
-import en from './messages/en';
-import es from './messages/es';
-import pt from './messages/pt';
-import ru from './messages/ru';
-import zh from './messages/zh';
-import ja from './messages/ja';
-import fil from './messages/fil';
-import arMA from './messages/ar-MA';
-import arEG from './messages/ar-EG';
-import arSD from './messages/ar-SD';
-
-/** A locale may omit keys; anything missing falls back to Arabic (ar). */
 export type Dict = Partial<Record<MessageKey, string>>;
-
-/** Every supported locale dictionary. */
-const MESSAGES: Record<Lang, Dict> = {
-  ar,
-  en,
-  es,
-  pt,
-  ru,
-  zh,
-  ja,
-  fil,
-  'ar-MA': arMA,
-  'ar-EG': arEG,
-  'ar-SD': arSD,
+const MESSAGES: Partial<Record<Lang, Dict>> = { ar };
+const loaders = {
+  'en': () => import('./messages/en'),
+  'es': () => import('./messages/es'),
+  'pt': () => import('./messages/pt'),
+  'ru': () => import('./messages/ru'),
+  'zh': () => import('./messages/zh'),
+  'ja': () => import('./messages/ja'),
+  'fil': () => import('./messages/fil'),
+  'ar-MA': () => import('./messages/ar-MA'),
+  'ar-EG': () => import('./messages/ar-EG'),
+  'ar-SD': () => import('./messages/ar-SD'),
 };
+
+export async function loadLanguage(lang: Lang): Promise<void> {
+  if (lang === 'ar' || MESSAGES[lang]) return;
+  MESSAGES[lang] = (await loaders[lang]()).default;
+}
 
 export type TranslateParams = Record<string, string | number>;
 
@@ -64,7 +56,7 @@ export function isolateLtr(text: string): string {
 interface I18nValue {
   lang: Lang;
   dir: Dir;
-  setLang: (lang: Lang) => void;
+  setLang: (lang: Lang) => Promise<void>;
   /** Translate a key, interpolating {placeholders}, with Arabic fallback. */
   t: (key: MessageKey, params?: TranslateParams) => string;
   formatNumber: (value: number, options?: Intl.NumberFormatOptions) => string;
@@ -123,8 +115,16 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     }
   }, [lang, dir]);
 
-  const setLang = useCallback((next: Lang) => {
-    if (isSupportedLang(next)) setLangState(next);
+  const selection = useRef(0);
+  const setLang = useCallback(async (next: Lang) => {
+    if (!isSupportedLang(next)) return;
+    const request = ++selection.current;
+    try {
+      await loadLanguage(next);
+      if (selection.current === request) setLangState(next);
+    } catch (error) {
+      if (selection.current === request) throw error;
+    }
   }, []);
 
   const t = useCallback(

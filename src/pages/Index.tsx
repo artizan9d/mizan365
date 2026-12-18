@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeftRight,
   CalendarClock,
+  ChartNoAxesCombined,
   ChevronLeft,
   ChevronRight,
   CircleDollarSign,
@@ -24,7 +25,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { BalancePanel } from '@/components/BalancePanel';
 import { NextMonthPanel } from '@/components/NextMonthPanel';
 import { CategoryBreakdown } from '@/components/CategoryBreakdown';
-import { MonthlyChart } from '@/components/MonthlyChart';
+import { lazy, Suspense } from 'react';
+import { LoadFailure } from '@/components/LoadFailure';
 import { MonthCompare, DailyAverage } from '@/components/MonthCompare';
 import { TransactionRow } from '@/components/TransactionRow';
 import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
@@ -34,12 +36,14 @@ import { moneyText } from '@/lib/shareImage';
 import { useI18n } from '@/i18n';
 import {
   accountsOverview,
+  portfolioTotals,
   averageDailyExpense,
   billDueDate,
   categoryTotals,
   creditCardOutstanding,
   debtSummary,
   getCreditCardCycleInfo,
+  billRemaining,
   isBillDueIn,
   isBillPaidIn,
   lastMonthKeys,
@@ -70,6 +74,10 @@ interface DueItem {
   dueDate: string | null;
   kind: 'bill' | 'card';
 }
+
+const MonthlyChart = lazy(() => import('@/components/MonthlyChart')
+  .then(module => ({ default: module.MonthlyChart }))
+  .catch(() => ({ default: LoadFailure })));
 
 export default function DashboardPage() {
   const { data, ready, deleteTransaction } = useLedger();
@@ -142,6 +150,7 @@ export default function DashboardPage() {
       monthlyDuesForecast(
         {
           recurring: data.recurring,
+          bills: data.bills,
           transactions: data.transactions,
           debts: data.debts,
           accounts: data.accounts,
@@ -150,7 +159,7 @@ export default function DashboardPage() {
         1,
         month,
       )[0],
-    [data.accounts, data.debts, data.recurring, data.transactions, data.transfers, month],
+    [data.accounts, data.bills, data.debts, data.recurring, data.transactions, data.transfers, month],
   );
   const nextMonthKey = shiftMonth(month, 1);
   const nextForecast = useMemo(
@@ -158,6 +167,7 @@ export default function DashboardPage() {
       monthlyDuesForecast(
         {
           recurring: data.recurring,
+          bills: data.bills,
           transactions: data.transactions,
           debts: data.debts,
           accounts: data.accounts,
@@ -166,25 +176,15 @@ export default function DashboardPage() {
         1,
         nextMonthKey,
       )[0],
-    [data.accounts, data.debts, data.recurring, data.transactions, data.transfers, nextMonthKey],
+    [data.accounts, data.bills, data.debts, data.recurring, data.transactions, data.transfers, nextMonthKey],
   );
   const isCurrentMonth = month === currentKey;
 
-  // Available liquidity: cash + bank accounts only.
-  const availableLiquidity = useMemo(
-    () =>
-      accounts
-        .filter((row) => row.account.kind === 'cash' || row.account.kind === 'bank')
-        .reduce((sum, row) => sum + row.balance, 0),
-    [accounts],
-  );
+  const { liquidity: availableLiquidity, cardOutstandingTotal: cardsOutstanding } =
+    useMemo(() => portfolioTotals(accounts), [accounts]);
   const creditCards = useMemo(
     () => accounts.filter((row) => row.account.kind === 'credit'),
     [accounts],
-  );
-  const cardsOutstanding = useMemo(
-    () => creditCards.reduce((sum, row) => sum + Math.max(-row.balance, 0), 0),
-    [creditCards],
   );
   const otherAccounts = useMemo(
     () => accounts.filter((row) => row.account.kind !== 'credit'),
@@ -200,7 +200,7 @@ export default function DashboardPage() {
       items.push({
         key: `bill_${bill.id}`,
         title: bill.name || getCategoryDisplayName(category, 'bills.title'),
-        amount: bill.amount,
+        amount: billRemaining(bill, month),
         dueDate: billDueDate(bill, month),
         kind: 'bill',
       });
@@ -238,7 +238,8 @@ export default function DashboardPage() {
     [expenseByCategory],
   );
 
-  const isEmpty = data.transactions.length === 0;
+  const isEmpty = !data.transactions.length && !data.transfers.length && !data.bills.length &&
+    !data.debts.length && !data.recurring.length && !accounts.some(row => row.balance !== 0);
   const ownerName = data.settings.ownerName;
   const topExpenseCategory = expenseByCategory.find((item) => item.total > 0);
 
@@ -269,14 +270,17 @@ export default function DashboardPage() {
   // the user is not stuck behind a loader when the network is down.
   const waitingForCloud =
     authLoading || (Boolean(user) && !cloudSync.initialPullCompleted && !cloudSync.hasFailed);
-  if (!ready || waitingForCloud) return <DashboardSkeleton />;
+  if (ready && waitingForCloud) return <DashboardSkeleton />;
 
   return (
     <div className="w-full min-w-0 max-w-full space-y-4 overflow-x-hidden">
-      <div className="flex w-full min-w-0 max-w-full items-center justify-between gap-3">
+      <div className="flex w-full min-w-0 max-w-full flex-wrap items-center justify-between gap-3">
         <h1 className="min-w-0 truncate text-[21px] font-semibold leading-tight text-foreground md:text-[24px]">
           {ownerName ? t('dashboard.greeting', { name: ownerName }) : t('dashboard.title')}
         </h1>
+        <Link to="/reports" className="flex items-center gap-2 rounded-xl bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90">
+          <ChartNoAxesCombined size={18}/>{t('reports.insights')}
+        </Link>
 
         <div className="flex max-w-full shrink-0 items-center gap-1 rounded-xl border border-border bg-card p-1">
           <button
@@ -305,6 +309,7 @@ export default function DashboardPage() {
         <EmptyState onAdd={() => compose.openNew('expense')} />
       ) : (
         <>
+          <div className="grid min-w-0 gap-4 lg:grid-cols-[1fr_1.12fr]">
           <BalancePanel
             summary={summary}
             monthName={monthName(month)}
@@ -314,7 +319,7 @@ export default function DashboardPage() {
           />
 
           {/* Quick actions */}
-          <section className="grid grid-cols-4 gap-2">
+          <section className="grid grid-cols-4 gap-2 lg:col-span-2 lg:row-start-2 lg:gap-4">
             <QuickAction
               icon={<Plus className="h-[18px] w-[18px]" strokeWidth={2.2} />}
               label={t('dashboard.quickExpense')}
@@ -341,14 +346,20 @@ export default function DashboardPage() {
             />
           </section>
 
+          <Suspense fallback={<div aria-busy="true" className="h-[300px] rounded-3xl border bg-card motion-safe:animate-pulse" />}>
+            <MonthlyChart series={series} currency={currency} />
+          </Suspense>
+          </div>
+
           {/* Financial KPIs */}
-          <section className="grid gap-3">
+          <section className="grid min-w-0 gap-4 sm:grid-cols-[1fr_1.12fr]">
+            <MonthCompare summary={summary} previous={previous} currency={currency} />
             <KpiCard
               to="/accounts"
               icon={<Wallet className="h-4 w-4" strokeWidth={1.9} />}
               label={t('dashboard.availableLiquidity')}
               value={formatCurrency(availableLiquidity, currency)}
-              hint={t('dashboard.availableLiquidityHint')}
+              hint={t('accounts.availableLiquidityHint')}
             />
           </section>
 
@@ -555,11 +566,6 @@ export default function DashboardPage() {
             )}
           </section>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.6fr_1fr]">
-            <MonthlyChart series={series} currency={currency} />
-            <MonthCompare summary={summary} previous={previous} currency={currency} />
-          </div>
-
           <section className="grid w-full min-w-0 max-w-full gap-3 sm:grid-cols-3">
             <QuickStat
               to="/accounts"
@@ -758,21 +764,21 @@ function QuickAction({
     <button
       type="button"
       onClick={onClick}
-      className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-border bg-card px-1 py-3 text-center transition-colors hover:bg-secondary/50 focus-visible:ring-2 focus-visible:ring-ring"
+      className="flex min-w-0 flex-col items-center justify-center gap-2 rounded-2xl border border-border bg-card px-1 py-3 text-center transition hover:border-primary/40 hover:shadow-sm sm:flex-row sm:gap-3 sm:py-4 focus-visible:ring-2 focus-visible:ring-ring"
     >
       <span
         className={cn(
           'grid h-9 w-9 place-items-center rounded-xl',
           tone === 'expense'
-            ? 'bg-[#E0745A]/12 text-[#C2563C]'
+            ? 'bg-orange-500/10 text-[hsl(var(--expense))]'
             : tone === 'income'
-              ? 'bg-[hsl(var(--income))]/12 text-[hsl(var(--income))]'
+              ? 'bg-teal-500/10 text-[hsl(var(--income))]'
               : 'bg-secondary text-foreground',
         )}
       >
         {icon}
       </span>
-      <span className="text-[11.5px] font-medium leading-tight text-foreground">{label}</span>
+      <span className="text-[11.5px] font-medium leading-tight text-foreground sm:text-sm">{label}</span>
     </button>
   );
 }
@@ -795,7 +801,7 @@ function KpiCard({
   return (
     <Link
       to={to}
-      className="rounded-2xl border border-border bg-card p-4 transition-colors hover:bg-secondary/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      className="flex min-w-0 flex-col justify-center rounded-2xl border border-border bg-card p-5 transition-colors hover:bg-secondary/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
     >
       <p className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
         <span className="text-primary">{icon}</span>
@@ -834,7 +840,7 @@ function QuickStat({
   return (
     <Link
       to={to}
-      className="rounded-2xl border border-border bg-card p-4 transition-colors hover:bg-secondary/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      className="flex min-w-0 flex-col justify-center rounded-2xl border border-border bg-card p-5 transition-colors hover:bg-secondary/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
     >
       <p className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
         <span className="text-primary">{icon}</span>
@@ -885,19 +891,19 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
 
   return (
     <section className="overflow-hidden rounded-3xl border border-border bg-card">
-      <div className="bg-primary px-6 py-8 text-primary-foreground md:px-8 md:py-10">
+      <div className="finance-hero px-6 py-8 md:px-10 md:py-12">
         <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/10">
           <Sparkles className="h-5 w-5" strokeWidth={1.8} />
         </span>
         <h2 className="mt-4 text-[24px] font-semibold leading-snug md:text-[28px]">
           {t('dashboard.emptyTitle')}
         </h2>
-        <p className="mt-2 max-w-md text-[13px] leading-7 text-primary-foreground/80">
+        <p className="mt-2 max-w-md text-[13px] leading-7 text-white/80">
           {t('dashboard.emptyBody')}
         </p>
         <Button
           onClick={onAdd}
-          className="mt-5 h-11 gap-2 rounded-xl bg-primary-foreground px-5 font-semibold text-primary hover:bg-primary-foreground/90"
+          className="mt-5 h-11 gap-2 rounded-xl bg-teal-200 px-5 font-semibold text-slate-950 hover:bg-teal-100"
         >
           <Plus className="h-4 w-4" strokeWidth={2.2} />
           {t('dashboard.emptyCta')}

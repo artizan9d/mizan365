@@ -1,3 +1,8 @@
+import { reviseMovement } from '@/lib/linkedPayments';
+import { debtRemaining, billRemaining } from '@/lib/calc';
+import { useAuth } from "@/contexts/AuthContext";
+import { toast } from "sonner";
+import { useRef } from "react";
 import {
   createContext,
   useCallback,
@@ -8,7 +13,6 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  EMPTY_LEDGER,
   createId,
   openingIncomeCategoryId,
   todayIso,
@@ -27,8 +31,9 @@ import { demoLedgerPayload } from '@/lib/demo';
 import {
   freshLedger,
   fromSnapshot,
-  loadLedger,
-  saveLedger,
+  ledgerStore,
+  type SaveStatus,
+
   type RemoteSnapshot,
 } from '@/lib/storage';
 import { materializeRecurring } from '@/lib/recurring';
@@ -51,6 +56,8 @@ export interface BillPaymentInput {
 interface LedgerContextValue {
   data: LedgerData;
   ready: boolean;
+  previous: () => LedgerData | null;
+  restore: (snapshot: LedgerData) => boolean;
   addTransaction: (input: Omit<Transaction, 'id'>) => void;
   addTransactions: (inputs: Omit<Transaction, 'id'>[]) => void;
   updateTransaction: (id: string, input: Omit<Transaction, 'id'>) => void;
@@ -80,9 +87,9 @@ interface LedgerContextValue {
   deleteCategory: (id: string) => boolean;
   migrateCardCategories: (items: CardCategoryMigrationItem[]) => CardCategoryMigrationResult;
   loadDemo: () => void;
-  resetAll: () => void;
-  startFresh: () => void;
-  applyRemote: (snapshot: Partial<RemoteSnapshot>) => void;
+  resetAll: () => boolean;
+  startFresh: () => boolean;
+  applyRemote: (snapshot: Partial<RemoteSnapshot>) => boolean;
 }
 
 const LedgerContext = createContext<LedgerContextValue | null>(null);
@@ -101,18 +108,34 @@ const touch = (data: LedgerData): LedgerData => {
 };
 
 export function LedgerProvider({ children }: { children: ReactNode }) {
-  const [data, setData] = useState<LedgerData>(EMPTY_LEDGER);
-  const [ready, setReady] = useState(false);
+  const { user, loading } = useAuth();
+  if (loading && !user) return null;
+  return <AccountLedger key={user ? 'account:' + user.id : 'guest'} owner={user?.id ?? null}>{children}</AccountLedger>;
+}
+
+function AccountLedger({ owner, children }: { owner: string | null; children: ReactNode }) {
+  const [store] = useState(() => ledgerStore(owner));
+  const [data, setData] = useState(store.load);
+  const notice = useRef("");
+  const [status, setStatus] = useState<SaveStatus>('saved');
+  const ready = status === 'saved';
+  const persist = useCallback((next: LedgerData, erase = false) => {
+    const result = store.save(next, erase);
+    setStatus(result);
+    return result === 'saved';
+  }, [store]);
 
   useEffect(() => {
-    setData(loadLedger());
-    setReady(true);
-  }, []);
+    if (persist(data) && notice.current) toast.success(notice.current);
+    notice.current = "";
+  }, [data, persist]);
 
   useEffect(() => {
-    if (!ready) return;
-    saveLedger(data);
-  }, [data, ready]);
+    if (ready) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [ready]);
 
   const mutate = useCallback((updater: (prev: LedgerData) => LedgerData) => {
     setData((prev) => touch(updater(prev)));
@@ -144,26 +167,19 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
 
   const updateTransaction = useCallback(
     (id: string, input: Omit<Transaction, 'id'>) => {
-      mutate((prev) => ({
-        ...prev,
-        transactions: prev.transactions.map((tx) => (tx.id === id ? { ...input, id } : tx)),
-      }));
+      mutate(prev => reviseMovement(prev, id, input));
     },
     [mutate],
   );
 
   const deleteTransaction = useCallback(
-    (id: string) => {
-      mutate((prev) => ({
-        ...prev,
-        transactions: prev.transactions.filter((tx) => tx.id !== id),
-      }));
-    },
+    (id: string) => mutate(prev => reviseMovement(prev, id)),
     [mutate],
   );
 
   const addTransfer = useCallback(
     (input: Omit<Transfer, 'id'>) => {
+      if (input.fromAccountId === input.toAccountId || !(input.amount > 0)) return;
       mutate((prev) => ({
         ...prev,
         transfers: [...prev.transfers, { ...input, id: createId('trf') }],
@@ -340,7 +356,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     (debtId: string, payment: Omit<DebtPayment, 'id'>, accountId?: string | null) => {
       mutate((prev) => {
         const debt = prev.debts.find((item) => item.id === debtId);
-        if (!debt) return prev;
+        if (!debt || !(payment.amount > 0) || payment.amount > debtRemaining(debt)) return prev;
         const isIncoming = debt.direction === 'owed_to_me';
         // A chosen account books a matching income (money received) or expense
         // (money paid) so the account balance moves with the commitment.
@@ -408,6 +424,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
 
   const addBill = useCallback(
     (input: Omit<Bill, 'id' | 'payments'>) => {
+      notice.current = translate("bills.toastAdded");
       mutate((prev) => ({
         ...prev,
         bills: [...prev.bills, { ...input, id: createId('bill'), payments: [] }],
@@ -418,6 +435,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
 
   const updateBill = useCallback(
     (id: string, patch: Partial<Omit<Bill, 'id'>>) => {
+      notice.current = translate("bills.toastUpdated");
       mutate((prev) => ({
         ...prev,
         bills: prev.bills.map((bill) => (bill.id === id ? { ...bill, ...patch } : bill)),
@@ -428,6 +446,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
 
   const deleteBill = useCallback(
     (id: string) => {
+      notice.current = translate("bills.toastDeleted");
       mutate((prev) => ({ ...prev, bills: prev.bills.filter((bill) => bill.id !== id) }));
     },
     [mutate],
@@ -437,7 +456,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     (billId: string, payment: BillPaymentInput) => {
       mutate((prev) => {
         const bill = prev.bills.find((item) => item.id === billId);
-        if (!bill) return prev;
+        if (!bill || !(payment.amount > 0) || payment.amount > billRemaining(bill, payment.periodKey)) return prev;
         const transactionId = createId('tx');
         const movement: Transaction = {
           id: transactionId,
@@ -573,25 +592,35 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
   }, [mutate]);
 
   const resetAll = useCallback(() => {
-    // Explicit user action: this is the only path allowed to clear the cloud.
+    const next = touch(freshLedger());
+    if (!persist(next, true)) return false;
     markExplicitCloudClear();
-    setData(freshLedger());
-  }, []);
+    setData(next);
+    return true;
+  }, [persist]);
 
-  const startFresh = useCallback(() => {
-    // Explicit user action: start with an empty ledger on every device.
-    markExplicitCloudClear();
-    setData(freshLedger());
-  }, []);
+  const startFresh = resetAll;
 
   const applyRemote = useCallback((snapshot: Partial<RemoteSnapshot>) => {
-    setData((prev) => fromSnapshot(snapshot, prev));
-  }, []);
+    const next = fromSnapshot(snapshot, data);
+    if (!persist(next)) return false;
+    setData(next);
+    return true;
+  }, [data, persist]);
+
+  const restore = useCallback((snapshot: LedgerData) => {
+    const next = touch({ ...snapshot, updatedAt: data.updatedAt });
+    if (!persist(next)) return false;
+    setData(next);
+    return true;
+  }, [data, persist]);
 
   const value = useMemo<LedgerContextValue>(
     () => ({
       data,
       ready,
+      restore,
+      previous: store.previous,
       addTransaction,
       addTransactions,
       updateTransaction,
@@ -627,6 +656,8 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     [
       data,
       ready,
+      restore,
+      store,
       addTransaction,
       addTransactions,
       updateTransaction,
@@ -661,7 +692,15 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     ],
   );
 
-  return <LedgerContext.Provider value={value}>{children}</LedgerContext.Provider>;
+  return <LedgerContext.Provider value={value}>
+    {!ready && <div role="alert" className="fixed inset-x-3 top-2 z-[100] mx-auto max-w-lg rounded-xl bg-red-800 p-4 text-center text-sm text-white shadow-xl">
+      {status === 'conflict' ? 'تغيّرت البيانات في نافذة أخرى. صدّر تعديلاتك قبل إعادة التحميل.' :
+        status === 'damaged' ? 'تعذّرت قراءة السجل. أوقفنا الحفظ لحماية النسخة الأصلية.' :
+        'تعذّر الحفظ على الجهاز. لا تغلق الصفحة. وفّر مساحة ثم'}
+      {status === 'unavailable' &&
+      <button className="mx-2 underline" onClick={() => persist(data)}>أعد المحاولة</button>}
+    </div>}
+    {children}</LedgerContext.Provider>;
 }
 
 export function useLedger(): LedgerContextValue {

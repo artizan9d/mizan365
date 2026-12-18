@@ -23,6 +23,8 @@ import { AmountInput } from '@/components/AmountInput';
 import { AdSlotBanner } from '@/components/AdSlotBanner';
 import {
   accountsOverview,
+  portfolioTotals,
+  totalBalance,
   creditCardOutstanding,
   getCreditCardCycleInfo,
   resolveAccountId,
@@ -80,24 +82,10 @@ export default function AccountsPage() {
   const accountRows = useMemo(() => rows.filter((row) => row.account.kind !== 'credit'), [rows]);
   const cardRows = useMemo(() => rows.filter((row) => row.account.kind === 'credit'), [rows]);
 
-  const liquidity = useMemo(
-    () => accountRows.reduce((sum, row) => sum + row.balance, 0),
-    [accountRows],
+  const { liquidity, cardOutstandingTotal, cardLimitTotal, cardAvailable } = useMemo(
+    () => portfolioTotals(rows), [rows],
   );
-  const cardOutstandingTotal = useMemo(
-    () =>
-      cardRows.reduce(
-        (sum, row) =>
-          sum + creditCardOutstanding(row.account, data.transactions, data.transfers, data.accounts),
-        0,
-      ),
-    [cardRows, data.transactions, data.transfers, data.accounts],
-  );
-  const cardLimitTotal = useMemo(
-    () => cardRows.reduce((sum, row) => sum + (row.account.creditLimit ?? 0), 0),
-    [cardRows],
-  );
-  const cardAvailable = Math.max(cardLimitTotal - cardOutstandingTotal, 0);
+  const excluded = rows.filter(row => row.account.includeInTotal === false).length;
 
   // All transfers, newest first. The card below shows the latest five by
   // default and can expand to the full list, so the page stays short even when
@@ -183,22 +171,33 @@ export default function AccountsPage() {
 
       {tab === 'accounts' ? (
         <>
-          <section className="rounded-2xl bg-primary p-5 text-primary-foreground md:p-6">
-            <p className="text-[13px] text-primary-foreground/70">{t('accounts.availableLiquidity')}</p>
+          <section className="rounded-[26px] bg-gradient-to-br from-[#101d32] via-[#123841] to-[#08675f] p-5 text-white shadow-lg md:p-6">
+            <p className="text-[13px] text-teal-100">{t('accounts.availableLiquidity')}</p>
             <p className="num mt-1 text-[30px] font-semibold leading-tight md:text-[34px]">
               <bdi dir="ltr" style={{ unicodeBidi: 'isolate' }}>
                 {liquidity < 0 ? '−' : ''}
                 {formatCurrency(Math.abs(liquidity), currency)}
               </bdi>
             </p>
-            <p className="mt-1 text-[11.5px] text-primary-foreground/70">
+            <p className="mt-1 text-[11.5px] text-teal-100">
               {t('accounts.availableLiquidityHint')}
             </p>
+            <div className="mt-5 grid grid-cols-2 gap-3 border-t border-white/15 pt-4">
+              <div className="rounded-2xl bg-white/10 p-3">
+                <p className="text-xs text-teal-100">{t('dashboard.totalAccounts')}</p>
+                <p className="num mt-2 break-words font-semibold">{formatCurrency(totalBalance(data), currency)}</p>
+              </div>
+              <button className="rounded-2xl bg-white/10 p-3 text-start hover:bg-white/20" onClick={() => setTab('cards')}>
+                <p className="text-xs text-teal-100">{t('dashboard.cardsOutstanding')}</p>
+                <p className="num mt-2 break-words font-semibold">{formatCurrency(cardOutstandingTotal, currency)}</p>
+              </button>
+            </div>
             <div className="mt-4 flex flex-wrap items-center gap-2">
+              {excluded > 0 && <span className="text-xs text-teal-100">{t('common.excludedFromTotal', {count: formatNumber(excluded)})}</span>}
               <span className="rounded-full bg-white/10 px-3 py-1 text-[11.5px]">
                 {t('common.accountsCount', { count: formatNumber(accountRows.length) })}
               </span>
-              <span className="text-[11.5px] text-primary-foreground/70">{monthName(month)}</span>
+              <span className="text-[11.5px] text-teal-100">{monthName(month)}</span>
             </div>
           </section>
 
@@ -424,8 +423,8 @@ export default function AccountsPage() {
         </>
       ) : (
         <>
-          <section className="rounded-2xl bg-primary p-5 text-primary-foreground md:p-6">
-            <p className="text-[13px] text-primary-foreground/70">
+          <section className="rounded-[26px] bg-gradient-to-br from-[#101d32] via-[#123841] to-[#08675f] p-5 text-white shadow-lg md:p-6">
+            <p className="text-[13px] text-teal-100">
               {t('accounts.cardsOutstandingTotal')}
             </p>
             <p className="num mt-1 text-[30px] font-semibold leading-tight md:text-[34px]">
@@ -435,7 +434,7 @@ export default function AccountsPage() {
             </p>
             <div className="mt-4 grid grid-cols-2 gap-3">
               <div className="rounded-xl bg-white/10 px-3 py-2.5">
-                <p className="text-[11.5px] text-primary-foreground/70">
+                <p className="text-[11.5px] text-teal-100">
                   {t('accounts.cardsLimitTotal')}
                 </p>
                 <p className="num mt-1 text-[15px] font-semibold">
@@ -443,7 +442,7 @@ export default function AccountsPage() {
                 </p>
               </div>
               <div className="rounded-xl bg-white/10 px-3 py-2.5">
-                <p className="text-[11.5px] text-primary-foreground/70">
+                <p className="text-[11.5px] text-teal-100">
                   {t('accounts.cardsAvailable')}
                 </p>
                 <p className="num mt-1 text-[15px] font-semibold">

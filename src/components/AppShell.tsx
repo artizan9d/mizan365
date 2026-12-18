@@ -1,3 +1,5 @@
+import { useTheme } from 'next-themes';
+import { Moon, Sun } from 'lucide-react';
 import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { NavLink, matchPath, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -72,6 +74,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const platformAdmin = isPlatformOwnerEmail(user?.email);
   const { t } = useI18n();
+  const { resolvedTheme, setTheme } = useTheme();
+  const dark = resolvedTheme === 'dark';
   const navigate = useNavigate();
   const location = useLocation();
   const [dialog, setDialog] = useState<DialogState>({
@@ -114,8 +118,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     <ComposeContext.Provider value={compose}>
       <SyncBridge />
       <div className="min-h-screen w-full max-w-full overflow-x-clip bg-background">
-        <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur-[2px]">
-          <div className="mx-auto flex h-16 w-full min-w-0 max-w-[1180px] items-center gap-3 px-5 md:px-8">
+        <header className="sticky top-0 z-30 border-b border-border bg-card/90 backdrop-blur-xl">
+          <div className="mx-auto flex h-16 w-full min-w-0 max-w-[1320px] items-center gap-2 px-3 sm:px-5">
             <button
               type="button"
               onClick={() => navigate('/')}
@@ -129,13 +133,13 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <span className="block truncate text-[17px] font-semibold text-foreground">
                   {data.settings.appName}
                 </span>
-                <span className="hidden truncate text-[11px] text-muted-foreground sm:block">
+                <span className="hidden truncate text-[11px] text-muted-foreground sm:block xl:hidden 2xl:block">
                   {t('header.tagline')}
                 </span>
               </span>
             </button>
 
-            <nav className="mr-auto hidden items-center gap-0.5 lg:flex" aria-label={t('header.mainNavAria')}>
+            <nav className="ms-auto hidden min-w-0 items-center gap-0.5 overflow-x-auto xl:flex" aria-label={t('header.mainNavAria')}>
               {NAV.filter((item) => item.to !== '/settings' && item.to !== '/profile').map((item) => (
                 <NavLink
                   key={item.to}
@@ -143,9 +147,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                   end={item.to === '/'}
                   className={({ isActive }) =>
                     cn(
-                      'flex h-10 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium transition-colors duration-150',
+                      'flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-1.5 text-[13px] font-medium transition-colors duration-150',
                       isActive
-                        ? 'bg-secondary text-foreground'
+                        ? 'bg-secondary text-primary'
                         : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground',
                     )
                   }
@@ -159,9 +163,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                   to="/platform-settings"
                   className={({ isActive }) =>
                     cn(
-                      'flex h-10 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium transition-colors duration-150',
+                      'flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-1.5 text-[13px] font-medium transition-colors duration-150',
                       isActive
-                        ? 'bg-secondary text-foreground'
+                        ? 'bg-secondary text-primary'
                         : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground',
                     )
                   }
@@ -172,15 +176,21 @@ export function AppShell({ children }: { children: ReactNode }) {
               )}
             </nav>
 
-            <div className="mr-auto flex min-w-0 items-center gap-2 lg:mr-0">
-              <LanguageSwitcher compact className="hidden w-[132px] md:flex" />
+            <div className="ms-auto flex shrink-0 items-center gap-1.5 xl:ms-0">
+              <LanguageSwitcher compact className="hidden w-[116px] md:flex xl:hidden 2xl:flex" />
+              <button type="button" onClick={() => setTheme(dark ? 'light' : 'dark')}
+                aria-label={t(dark ? 'common.day' : 'common.night')}
+                title={t(dark ? 'common.day' : 'common.night')}
+                className="grid size-10 place-items-center rounded-xl border bg-card text-foreground transition hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring">
+                {dark ? <Sun size={18} className="text-amber-300" /> : <Moon size={18} />}
+              </button>
               <NavLink
                 to="/settings"
                 aria-label={t('nav.settings')}
                 className={({ isActive }) =>
                   cn(
                     'grid h-10 w-10 place-items-center rounded-xl border border-border text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
-                    isActive && 'bg-secondary text-foreground',
+                    isActive && 'bg-secondary text-primary',
                   )
                 }
               >
@@ -216,19 +226,19 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main className="mx-auto w-full min-w-0 max-w-[1180px] px-5 pb-32 pt-6 md:px-8 md:pb-14">
+        <main className="mx-auto w-full min-w-0 max-w-[1180px] px-5 pb-32 pt-6 md:px-8 xl:pb-14">
           {children}
           <SiteFooter />
         </main>
 
         <nav
-          className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background px-4 pb-[calc(env(safe-area-inset-bottom)+10px)] pt-2 md:hidden"
+          className="fixed inset-x-0 bottom-0 z-30 bg-gradient-to-t from-background via-background/85 to-transparent px-2 pb-[calc(env(safe-area-inset-bottom)+10px)] pt-3 xl:hidden"
           aria-label={t('header.bottomNavAria')}
         >
-          <div className="relative mx-auto max-w-md rounded-[26px] border border-[hsl(var(--primary)/0.14)] bg-card shadow-[0_20px_45px_-20px_rgba(20,35,31,0.45),0_2px_10px_-4px_rgba(20,35,31,0.18)]">
+          <div className="relative mx-auto max-w-xl rounded-[26px] border border-[hsl(var(--primary)/0.14)] bg-card shadow-[0_20px_45px_-20px_rgba(20,35,31,0.45),0_2px_10px_-4px_rgba(20,35,31,0.18)]">
             <span
               aria-hidden
-              className="pointer-events-none absolute inset-x-8 top-0 h-px rounded-full bg-[hsl(0_0%_100%/0.85)]"
+              className="pointer-events-none absolute inset-x-8 top-0 h-px rounded-full bg-white/20"
             />
             <div className="grid grid-cols-7 gap-0.5 p-1.5">
               {MOBILE_NAV.map((item) => (
