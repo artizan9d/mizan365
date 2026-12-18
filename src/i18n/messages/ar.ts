@@ -975,6 +975,7 @@ const ar = {
   'common.day': 'الوضع الفاتح',
   'common.bars': 'رسم بالأعمدة',
   'common.lines': 'رسم خطي',
+  'reports.insights': 'التقارير والأهداف',
   'common.loadFailed': 'تعذّر تحميل هذا الجزء. تحقق من الاتصال ثم أعد التحميل.',
   'common.reloadApp': 'إعادة التحميل',
   'common.last6Months': 'آخر 6 أشهر',

@@ -160,3 +160,11 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+@media print {
+  body:has(.report) :is(header, nav, footer, [data-sonner-toaster]) { display: none !important; }
+  body:has(.report) main { padding: 0; }
+  .report, .report * { color: #101d32 !important; background: white !important; box-shadow: none !important; }
+  .report section { overflow: visible; }
+  .report tr { break-inside: avoid; }
+}

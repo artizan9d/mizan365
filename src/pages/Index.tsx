@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeftRight,
   CalendarClock,
+  ChartNoAxesCombined,
   ChevronLeft,
   ChevronRight,
   CircleDollarSign,
@@ -273,10 +274,13 @@ export default function DashboardPage() {
 
   return (
     <div className="w-full min-w-0 max-w-full space-y-4 overflow-x-hidden">
-      <div className="flex w-full min-w-0 max-w-full items-center justify-between gap-3">
+      <div className="flex w-full min-w-0 max-w-full flex-wrap items-center justify-between gap-3">
         <h1 className="min-w-0 truncate text-[21px] font-semibold leading-tight text-foreground md:text-[24px]">
           {ownerName ? t('dashboard.greeting', { name: ownerName }) : t('dashboard.title')}
         </h1>
+        <Link to="/reports" className="flex items-center gap-2 rounded-xl bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90">
+          <ChartNoAxesCombined size={18}/>{t('reports.insights')}
+        </Link>
 
         <div className="flex max-w-full shrink-0 items-center gap-1 rounded-xl border border-border bg-card p-1">
           <button

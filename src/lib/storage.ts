@@ -1,3 +1,4 @@
+import { validGoal } from './reports';
 import {
   CURRENCIES,
   DEFAULT_ACCOUNTS,
@@ -205,6 +206,7 @@ const DEFAULT_CATEGORY_IDS = new Set(EMPTY_LEDGER.categories.map((category) => c
  * cloud data from being wiped by an empty (freshly installed) local ledger.
  */
 export function isEmptyLedger(data: LedgerLike): boolean {
+  if (data.settings?.goals?.length) return false;
   const noRecords =
     (data.transactions?.length ?? 0) === 0 &&
     (data.transfers?.length ?? 0) === 0 &&
@@ -257,6 +259,9 @@ export function parseBackupFile(text: string): LedgerData | null {
       const envelope = parsed as Partial<LedgerBackupFile>;
       if (envelope.app !== 'mizan365' || envelope.kind !== 'ledger-backup' || envelope.version !== 3) return null;
     }
+    const goals = candidate.settings?.goals;
+    if (goals !== undefined && (!Array.isArray(goals) || !goals.every(validGoal) ||
+        new Set(goals.map(g => g.id)).size !== goals.length)) return null;
     if (candidate.settings?.currency && !Object.prototype.hasOwnProperty.call(CURRENCIES, candidate.settings.currency)) return null;
     if (candidate.bills?.some(bill => !Number.isFinite(bill.amount) ||
       (bill.payments != null && (!Array.isArray(bill.payments) ||
