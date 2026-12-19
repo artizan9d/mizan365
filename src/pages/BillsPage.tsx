@@ -193,9 +193,13 @@ export default function BillsPage() {
           <h1 className="text-[22px] font-semibold text-foreground md:text-[26px]">
             {t('bills.title')}
           </h1>
-          <button onClick={()=>setLibrary(true)} className="mt-1 flex items-center gap-2 text-sm font-medium text-primary">
-            <Layers size={15}/>{dir==='rtl'?'كل الفواتير':'All bills'} · {data.bills.length}
-          </button>
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-sm font-medium text-primary">
+            <button onClick={()=>setLibrary(true)} className="flex items-center gap-2">
+              <Layers size={15}/>{dir==='rtl'?'كل الفواتير':'All bills'} · {data.bills.length + data.accounts.filter(account => account.kind === 'credit').length}
+            </button>
+            <span className="rounded-full bg-secondary px-2 py-0.5 text-xs">{dir==='rtl'?'مستحقة':'Due'} · {formatNumber(dueRows.length)}</span>
+            <span className="rounded-full bg-secondary px-2 py-0.5 text-xs">{dir==='rtl'?'مدفوعة':'Paid'} · {formatNumber(paidRows.length)}</span>
+          </div>
         </div>
         <Button
           onClick={() => setAddOpen(true)}
@@ -235,7 +239,11 @@ export default function BillsPage() {
           <div className="min-w-0 [overflow-wrap:anywhere]">
             <p className="text-sm text-teal-100">{t('bills.totalDue')}</p>
             <p className="num mt-1 text-2xl font-bold sm:text-4xl">{formatCurrency(totalDue,currency)}</p>
-            <p className="mt-3 text-xs text-white/80">{t('bills.totalPaid')} · <strong className="num text-teal-200">{formatCurrency(totalPaid,currency)}</strong></p>
+            <p className="mt-3 flex flex-wrap items-center gap-2 text-xs text-white/80">
+              <span>{t('bills.totalPaid')} · <strong className="num text-teal-200">{formatCurrency(totalPaid,currency)}</strong></span>
+              <span className="rounded-full bg-white/10 px-2 py-1">{dir==='rtl'?'الفواتير المدفوعة':'Paid invoices'} · {formatNumber(paidRows.length)}</span>
+            </p>
+            <p className="mt-2 text-xs text-white/80">{dir==='rtl'?'عدد الفواتير المستحقة':'Due invoices'} · {formatNumber(dueRows.length)}</p>
           </div>
           <div className="relative grid size-24 shrink-0 place-items-center sm:size-28">
             <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" fill="none" strokeWidth="7">
@@ -302,6 +310,11 @@ export default function BillsPage() {
                   <div className="min-w-[110px] flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <p className="truncate text-[14px] font-medium text-foreground">{row.title}</p>
+                      {tab === 'due' && row.kind === 'bill' && row.dueDate && monthKeyOf(row.dueDate) === current && (
+                        <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[10.5px] font-semibold text-primary">
+                          {dir === 'rtl' ? 'مستحقة هذا الشهر' : 'Due this month'}
+                        </span>
+                      )}
                       {row.kind === 'card' && row.badge && (
                         <span
                           className={cn(
