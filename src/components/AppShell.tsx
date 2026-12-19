@@ -119,7 +119,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <SyncBridge />
       <div className="min-h-screen w-full max-w-full overflow-x-clip bg-background">
         <header className="sticky top-0 z-30 border-b border-border bg-card/90 backdrop-blur-xl">
-          <div className="mx-auto flex h-16 w-full min-w-0 max-w-[1320px] items-center gap-2 px-3 sm:px-5">
+          <div className="mx-auto flex min-h-16 w-full min-w-0 max-w-[1320px] flex-wrap items-center gap-2 py-2 px-3 sm:px-5">
             <button
               type="button"
               onClick={() => navigate('/')}
@@ -130,16 +130,16 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Scale className="h-5 w-5" strokeWidth={1.8} />
               </span>
               <span className="min-w-0 text-start leading-tight">
-                <span className="block truncate text-[17px] font-semibold text-foreground">
+                <span className="block [overflow-wrap:anywhere] text-[17px] font-semibold text-foreground">
                   {data.settings.appName}
                 </span>
-                <span className="hidden truncate text-[11px] text-muted-foreground sm:block xl:hidden 2xl:block">
+                <span className="hidden truncate text-[11px] text-muted-foreground sm:block">
                   {t('header.tagline')}
                 </span>
               </span>
             </button>
 
-            <nav className="ms-auto hidden min-w-0 items-center gap-0.5 overflow-x-auto xl:flex" aria-label={t('header.mainNavAria')}>
+            <nav className="order-last hidden w-full flex-wrap items-center justify-center gap-1 border-t pt-2 xl:flex" aria-label={t('header.mainNavAria')}>
               {NAV.filter((item) => item.to !== '/settings' && item.to !== '/profile').map((item) => (
                 <NavLink
                   key={item.to}
@@ -176,8 +176,8 @@ export function AppShell({ children }: { children: ReactNode }) {
               )}
             </nav>
 
-            <div className="ms-auto flex shrink-0 items-center gap-1.5 xl:ms-0">
-              <LanguageSwitcher compact className="hidden w-[116px] md:flex xl:hidden 2xl:flex" />
+            <div className="ms-auto flex shrink-0 items-center gap-1.5">
+              <LanguageSwitcher compact className="hidden w-[116px] md:flex" />
               <button type="button" onClick={() => setTheme(dark ? 'light' : 'dark')}
                 aria-label={t(dark ? 'common.day' : 'common.night')}
                 title={t(dark ? 'common.day' : 'common.night')}

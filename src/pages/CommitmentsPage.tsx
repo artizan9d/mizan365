@@ -1,3 +1,4 @@
+import { RenameButton } from '@/components/RenameButton';
 import { useMemo, useState } from 'react';
 import {
   ArrowDownLeft,
@@ -233,7 +234,7 @@ export default function CommitmentsPage() {
 
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
-                      <p className="truncate text-[14.5px] font-semibold text-foreground">
+                      <p className="[overflow-wrap:anywhere] text-[14.5px] font-semibold text-foreground">
                         {debt.counterparty}
                       </p>
                       <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-[10.5px] font-medium text-muted-foreground">
@@ -248,14 +249,14 @@ export default function CommitmentsPage() {
                     </p>
                   </div>
 
-                  <button
+                  <div className="flex shrink-0 items-center"><RenameButton item={debt} /><button
                     type="button"
                     onClick={() => setPendingDelete(debt)}
                     aria-label={t('commitments.deleteAria', { name: debt.counterparty })}
                     className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <Trash2 className="h-3.5 w-3.5" strokeWidth={1.8} />
-                  </button>
+                  </button></div>
                 </div>
 
                 {debt.monthlySchedule && due && <p className="mt-3 rounded-xl bg-secondary p-3 text-sm">
