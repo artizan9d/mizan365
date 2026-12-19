@@ -30,7 +30,7 @@ import {
   type Transaction,
   type TxType,
 } from '@/lib/ledger';
-import { resolveAccountId, spentByCategory, transactionsOfMonth } from '@/lib/calc';
+import { isCardStatement, resolveAccountId, spentByCategory, transactionsOfMonth } from '@/lib/calc';
 import { resolveAmount } from '@/lib/mathEval';
 
 interface Props {
@@ -67,6 +67,7 @@ export function TransactionDialog({
   const [accountId, setAccountId] = useState(data.accounts[0]?.id ?? 'acc_cash');
   const [date, setDate] = useState(todayIso());
   const [note, setNote] = useState('');
+  const [statement, setStatement] = useState<boolean>();
   const [isImportant, setIsImportant] = useState(false);
   const [remindByEmail, setRemindByEmail] = useState(false);
   const [error, setError] = useState('');
@@ -85,12 +86,14 @@ export function TransactionDialog({
       setCategoryId(transaction.categoryId);
       setAccountId(resolveAccountId(transaction.accountId, data.accounts));
       setDate(transaction.date);
+      setStatement(transaction.cardStatement);
       setNote(transaction.note);
       setIsImportant(transaction.isImportant === true);
       setRemindByEmail(transaction.remindByEmail === true);
     } else {
       setType(defaultType);
       setAmount('');
+      setStatement(undefined);
       setNote('');
       setIsImportant(false);
       setRemindByEmail(false);
@@ -145,6 +148,10 @@ export function TransactionDialog({
     };
   }, [amount, categoryId, currency, data.accounts, data.categories, data.transactions, date, transaction, type, t, formatCurrency]);
 
+  const card = data.accounts.find(account => account.id === accountId);
+  const canMarkStatement = type === 'expense' && isCardStatement(card, { date, note, cardStatement: true });
+  const marked = canMarkStatement && isCardStatement(card, { date, note, cardStatement: statement });
+
   const submit = () => {
     const parsed = resolveAmount(amount);
     if (parsed <= 0) {
@@ -162,6 +169,7 @@ export function TransactionDialog({
       accountId,
       date,
       note: note.trim(),
+      cardStatement: canMarkStatement ? marked : undefined,
       isImportant: isImportant || remindByEmail,
       remindByEmail,
     };
@@ -353,6 +361,13 @@ export function TransactionDialog({
               className="resize-none rounded-xl bg-card text-sm"
             />
           </div>
+
+          {canMarkStatement && (
+            <label className="flex items-center gap-3 rounded-xl border p-3 text-sm">
+              <input type="checkbox" checked={marked} onChange={event => setStatement(event.target.checked)} />
+              {t('calendar.statement')}
+            </label>
+          )}
 
           <div className="min-w-0 max-w-full space-y-2">
             <label

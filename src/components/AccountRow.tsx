@@ -139,10 +139,10 @@ export function TotalBalanceCard({
 }) {
   const { t, formatCurrency, formatNumber } = useI18n();
   return (
-    <section className="rounded-3xl bg-primary p-5 text-primary-foreground md:p-6">
+    <section className="finance-hero rounded-3xl p-5 md:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-[13px] text-primary-foreground/70">
+          <p className="text-[13px] text-white/90">
             {t('common.totalInAllAccounts')}
           </p>
           <p className="num mt-1 text-[34px] font-semibold leading-tight md:text-[38px]">
@@ -157,7 +157,7 @@ export function TotalBalanceCard({
             {t('common.accountsCount', { count: formatNumber(accountsCount) })}
           </span>
           {excludedCount > 0 && (
-            <p className="mt-1.5 text-[11px] text-primary-foreground/70">
+            <p className="mt-1.5 text-[11px] text-white/90">
               {t('common.excludedFromTotal', { count: formatNumber(excludedCount) })}
             </p>
           )}
@@ -166,7 +166,7 @@ export function TotalBalanceCard({
 
       <div className="mt-5 grid grid-cols-2 gap-3">
         <div className="rounded-xl bg-white/10 px-3 py-2.5">
-          <p className="flex items-center gap-1.5 text-[12px] text-primary-foreground/70">
+          <p className="flex items-center gap-1.5 text-[12px] text-white/90">
             <ArrowDownLeft className="h-4 w-4" strokeWidth={2} />
             {t('common.monthIncome')}
           </p>
@@ -175,7 +175,7 @@ export function TotalBalanceCard({
           </p>
         </div>
         <div className="rounded-xl bg-white/10 px-3 py-2.5">
-          <p className="flex items-center gap-1.5 text-[12px] text-primary-foreground/70">
+          <p className="flex items-center gap-1.5 text-[12px] text-white/90">
             <ArrowUpRight className="h-4 w-4" strokeWidth={2} />
             {t('common.monthExpense')}
           </p>

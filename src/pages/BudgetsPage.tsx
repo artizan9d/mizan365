@@ -123,11 +123,7 @@ export default function BudgetsPage() {
       </div>
 
       {/* Budget dashboard summary */}
-      <section className="relative overflow-hidden rounded-2xl border border-emerald-300/25 bg-[linear-gradient(135deg,#07261d_0%,#0f3d2f_52%,#051c15_100%)] p-4 text-white shadow-[0_20px_50px_-12px_rgba(4,28,21,0.65)] md:p-5">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(110%_80%_at_12%_-10%,rgba(255,255,255,0.2),transparent_58%),linear-gradient(115deg,rgba(255,255,255,0.14)_0%,rgba(255,255,255,0.03)_30%,transparent_48%)]"
-        />
+      <section className="finance-hero rounded-3xl p-5">
         <div className="relative min-w-0">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <SummaryStat label={t('budgets.monthlyTotal')} value={formatCurrency(totalBudget, currency)} />

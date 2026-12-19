@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { EMPTY_LEDGER, type Account, type Debt, type LedgerData, type Transaction } from '../src/lib/ledger';
 import {
-  accountsOverview, billRemaining, debtInstallmentsPaid, debtRemaining, monthSummary,
+  accountsOverview, monthlyDuesForecast, billRemaining, debtInstallmentsPaid, debtRemaining, monthSummary,
   portfolioTotals, totalBalance,
 } from '../src/lib/calc';
 import { paymentLimit, reviseMovement } from '../src/lib/linkedPayments';
@@ -72,4 +72,25 @@ test('bill payment edits retain the due period and respect the other payments', 
   expect(billRemaining(edited.bills[0],month)).toBe(0);
   expect(edited.bills[0].payments[0]).toMatchObject({accountId:'bank',paidDate:'2026-03-01'});
   expect(billRemaining(reviseMovement(edited,'tx').bills[0],month)).toBe(80);
+});
+
+test('statement entered on the 28th stays in December and settlements reduce it only once', () => {
+  const card = {...account('itau','credit'), statementClosingDay:21, statementDueDay:28};
+  const statement = {...expense, accountId:card.id, note:'مستحقات بطاقة إيتاو', date:'2026-12-28', amount:1765};
+  const data: LedgerData = {...EMPTY_LEDGER, accounts:[account('cash','cash'),card],transactions:[statement]};
+  const dues = () => monthlyDuesForecast(data,2,'2026-12').flatMap(m=>m.items).map(i=>[i.date,i.amount]);
+  expect(dues()).toEqual([['2026-12-28',1765]]);
+  card.includeInTotal=false;
+  expect(dues()).toEqual([['2026-12-28',1765]]);
+  card.includeInTotal=true;
+  data.transactions.push({...statement,id:'purchase',note:'shop',amount:100});
+  data.transactions.push({...statement,id:'included',date:'2026-12-19',note:'shop',amount:80});
+  expect(dues()).toEqual([['2026-12-28',1765],['2027-01-28',100]]);
+  data.transfers=[{id:'p',fromAccountId:'cash',toAccountId:'itau',date:'2026-12-28',amount:765,note:''}];
+  expect(dues()).toEqual([['2026-12-28',1000],['2027-01-28',100]]);
+  data.transfers[0].amount=1765;
+  expect(dues()).toEqual([['2027-01-28',100]]);
+  data.transfers=[];
+  data.transactions=[{...statement,cardStatement:false}];
+  expect(dues()).toEqual([['2027-01-28',1765]]);
 });

@@ -5,6 +5,7 @@ const en: Partial<Record<MessageKey, string>> = {
   'calendar.invalid': 'Choose a first due date, up to 1200 instalments of at least 0.01 each',
   'calendar.schedule': 'Schedule monthly instalments',
   'calendar.first': 'First due date',
+  'calendar.statement': 'Statement total due on this date. Replaces the purchase total in the payment calendar.',
   'calendar.title': 'Financial calendar',
   'calendar.alerts': 'Current and upcoming alerts',
   // Navigation (top bar + bottom bar)

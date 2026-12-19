@@ -108,10 +108,10 @@ export default function CommitmentsPage() {
         </Button>
       </div>
 
-      <section className="rounded-2xl bg-primary p-5 text-primary-foreground">
+      <section className="finance-hero rounded-3xl p-5">
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
-            <p className="flex items-center gap-1.5 text-[12px] text-primary-foreground/70">
+            <p className="flex items-center gap-1.5 text-[12px] text-white/90">
               <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={2} />
               {t('commitments.owedByMe')}
             </p>
@@ -120,7 +120,7 @@ export default function CommitmentsPage() {
             </p>
           </div>
           <div>
-            <p className="flex items-center gap-1.5 text-[12px] text-primary-foreground/70">
+            <p className="flex items-center gap-1.5 text-[12px] text-white/90">
               <ArrowDownLeft className="h-3.5 w-3.5" strokeWidth={2} />
               {t('commitments.owedToMe')}
             </p>
@@ -129,7 +129,7 @@ export default function CommitmentsPage() {
             </p>
           </div>
           <div>
-            <p className="text-[12px] text-primary-foreground/70">{t('commitments.net')}</p>
+            <p className="text-[12px] text-white/90">{t('commitments.net')}</p>
             <p className="num mt-1 text-[22px] font-semibold">
               {formatCurrency(summary.net, currency)}
             </p>

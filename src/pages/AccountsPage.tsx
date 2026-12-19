@@ -171,7 +171,7 @@ export default function AccountsPage() {
 
       {tab === 'accounts' ? (
         <>
-          <section className="rounded-[26px] bg-gradient-to-br from-[#101d32] via-[#123841] to-[#08675f] p-5 text-white shadow-lg md:p-6">
+          <section className="finance-hero rounded-3xl p-5 md:p-6">
             <p className="text-[13px] text-teal-100">{t('accounts.availableLiquidity')}</p>
             <p className="num mt-1 text-[30px] font-semibold leading-tight md:text-[34px]">
               <bdi dir="ltr" style={{ unicodeBidi: 'isolate' }}>
@@ -423,7 +423,7 @@ export default function AccountsPage() {
         </>
       ) : (
         <>
-          <section className="rounded-[26px] bg-gradient-to-br from-[#101d32] via-[#123841] to-[#08675f] p-5 text-white shadow-lg md:p-6">
+          <section className="finance-hero rounded-3xl p-5 md:p-6">
             <p className="text-[13px] text-teal-100">
               {t('accounts.cardsOutstandingTotal')}
             </p>

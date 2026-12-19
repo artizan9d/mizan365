@@ -94,8 +94,8 @@ export default function RecurringPage() {
       </div>
 
       <section className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl bg-primary p-4 text-primary-foreground">
-          <p className="flex items-center gap-1.5 text-[12px] text-primary-foreground/70">
+        <div className="finance-hero rounded-3xl p-4">
+          <p className="flex items-center gap-1.5 text-[12px] text-white/90">
             <Repeat className="h-3.5 w-3.5" strokeWidth={2} />
             {t('recurring.fixedCommitment')}
           </p>
