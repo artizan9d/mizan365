@@ -198,7 +198,7 @@ export default function TransactionsPage() {
       <AdSlotBanner placement="transactions_top" />
 
       {/* Compact single-row summary bar (income | expense | remaining) */}
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
         <SummaryTile
           label={t('transactions.monthIncome')}
           value={formatCurrency(summary.income, currency)}
@@ -431,7 +431,7 @@ function SummaryTile({
       className={cn(
         'min-w-0 rounded-xl border px-3 py-2.5',
         highlight
-          ? 'relative overflow-hidden border-emerald-300/25 bg-[linear-gradient(135deg,#07261d_0%,#0f3d2f_52%,#051c15_100%)] text-primary-foreground shadow-[0_20px_50px_-12px_rgba(4,28,21,0.65)]'
+          ? 'col-span-2 sm:col-span-1 relative overflow-hidden border-emerald-300/25 bg-[linear-gradient(135deg,#07261d_0%,#0f3d2f_52%,#051c15_100%)] text-white shadow-[0_20px_50px_-12px_rgba(4,28,21,0.65)]'
           : 'border-border bg-card',
       )}
     >
@@ -450,13 +450,13 @@ function SummaryTile({
       <div className="relative min-w-0">
         <p
           className={cn(
-            'truncate text-[11px]',
-            highlight ? 'text-primary-foreground/75' : 'text-muted-foreground',
+            'text-xs',
+            highlight ? 'text-white/75' : 'text-muted-foreground',
           )}
         >
           {label}
         </p>
-        <p className="num mt-1 truncate text-[15px] font-semibold">{value}</p>
+        <p className="num mt-1 [overflow-wrap:anywhere] text-[15px] font-semibold">{value}</p>
       </div>
     </div>
   );

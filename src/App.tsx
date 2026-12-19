@@ -21,6 +21,7 @@ const TransactionsPage = lazy(() => import('./pages/TransactionsPage').catch(() 
 const AccountsPage = lazy(() => import('./pages/AccountsPage').catch(() => ({ default: LoadFailure })));
 const AccountDetailPage = lazy(() => import('./pages/AccountDetailPage').catch(() => ({ default: LoadFailure })));
 const ReportsPage = lazy(() => import('./pages/ReportsPage').catch(() => ({ default: LoadFailure })));
+const CalendarPage = lazy(() => import("./pages/CalendarPage").catch(() => ({ default: LoadFailure })));
 const StatementPage = lazy(() => import('./pages/StatementPage').catch(() => ({ default: LoadFailure })));
 const CommitmentsPage = lazy(() => import('./pages/CommitmentsPage').catch(() => ({ default: LoadFailure })));
 const RecurringPage = lazy(() => import('./pages/RecurringPage').catch(() => ({ default: LoadFailure })));
@@ -59,6 +60,7 @@ const AppRoutes = () => (
     <Route path="/accounts" element={wrap(<AccountsPage />)} />
     <Route path="/accounts/:accountId" element={wrap(<AccountDetailPage />)} />
     <Route path="/reports" element={wrap(<ReportsPage />)} />
+    <Route path="/calendar" element={wrap(<CalendarPage />)} />
     <Route path="/statement" element={wrap(<StatementPage />)} />
     <Route path="/commitments" element={wrap(<CommitmentsPage />)} />
     <Route path="/recurring" element={wrap(<RecurringPage />)} />

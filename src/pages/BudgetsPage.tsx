@@ -123,7 +123,7 @@ export default function BudgetsPage() {
       </div>
 
       {/* Budget dashboard summary */}
-      <section className="relative overflow-hidden rounded-2xl border border-emerald-300/25 bg-[linear-gradient(135deg,#07261d_0%,#0f3d2f_52%,#051c15_100%)] p-4 text-primary-foreground shadow-[0_20px_50px_-12px_rgba(4,28,21,0.65)] md:p-5">
+      <section className="relative overflow-hidden rounded-2xl border border-emerald-300/25 bg-[linear-gradient(135deg,#07261d_0%,#0f3d2f_52%,#051c15_100%)] p-4 text-white shadow-[0_20px_50px_-12px_rgba(4,28,21,0.65)] md:p-5">
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(110%_80%_at_12%_-10%,rgba(255,255,255,0.2),transparent_58%),linear-gradient(115deg,rgba(255,255,255,0.14)_0%,rgba(255,255,255,0.03)_30%,transparent_48%)]"
@@ -146,7 +146,7 @@ export default function BudgetsPage() {
               }}
             />
           </div>
-          <p className="mt-2 text-[12px] text-primary-foreground/75">
+          <p className="mt-2 text-[12px] text-white/90">
             {totalBudget === 0
               ? t('budgets.noBudgetYet')
               : totalSpent > totalBudget
@@ -160,8 +160,8 @@ export default function BudgetsPage() {
 
           {totalBudget > 0 && (
             <>
-              <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-white/12 bg-black/25 px-3 py-2.5 backdrop-blur-md">
-                <span className="flex min-w-0 items-center gap-1.5 text-[12px] text-primary-foreground/75">
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/12 bg-black/25 px-3 py-2.5 backdrop-blur-md">
+                <span className="flex min-w-0 items-center gap-1.5 text-[12px] text-white/90">
                   <CalendarClock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.9} />
                   <span className="truncate">{t('budgets.safeDailyLimit')}</span>
                 </span>
@@ -170,7 +170,7 @@ export default function BudgetsPage() {
                 </span>
               </div>
               {isCurrentMonth && (
-                <p className="mt-1 text-[11px] text-primary-foreground/60">
+                <p className="mt-1 text-[11px] text-white/90">
                   {t('budgets.daysLeft', { count: formatNumber(daysLeft) })}
                 </p>
               )}
@@ -401,10 +401,10 @@ export default function BudgetsPage() {
 function SummaryStat({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
-      <p className="truncate text-[10.5px] font-medium uppercase tracking-wide text-primary-foreground/55">
+      <p className="text-xs font-medium text-white/90">
         {label}
       </p>
-      <p className="num mt-1 truncate text-[15px] font-semibold md:text-[17px]">{value}</p>
+      <p className="num mt-1 [overflow-wrap:anywhere] text-[15px] font-semibold md:text-[17px]">{value}</p>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { useReminders } from "@/useReminders";
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -81,6 +82,7 @@ const MonthlyChart = lazy(() => import('@/components/MonthlyChart')
 
 export default function DashboardPage() {
   const { data, ready, deleteTransaction } = useLedger();
+  const reminders = useReminders(data);
   const compose = useCompose();
   const navigate = useNavigate();
   const { loading: authLoading, user } = useAuth();
@@ -305,6 +307,11 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      <Link to="/calendar" className="flex items-center gap-3 rounded-2xl border bg-card p-4 transition hover:border-primary">
+        <CalendarClock className="text-primary" />
+        <strong className="flex-1 text-sm">{t("calendar.title")}</strong>
+        <span className="rounded-full bg-secondary px-3 py-1 text-xs">{t("calendar.alerts")} · {formatNumber(reminders.items.length + reminders.budgets.length)}</span>
+      </Link>
       {isEmpty ? (
         <EmptyState onAdd={() => compose.openNew('expense')} />
       ) : (

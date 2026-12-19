@@ -84,7 +84,7 @@ export function ShareImageDialog({ open, onOpenChange, options, filename, shareT
         if (event.target === event.currentTarget) onOpenChange(false);
       }}
     >
-      <div className="w-full max-w-md overflow-hidden rounded-3xl border border-border bg-card shadow-2xl">
+      <div className="max-h-[94dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-border bg-card shadow-2xl">
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <h2 className="text-[15px] font-semibold text-foreground">{t('common.shareAsImage')}</h2>
           <button
@@ -97,7 +97,7 @@ export function ShareImageDialog({ open, onOpenChange, options, filename, shareT
           </button>
         </div>
 
-        <div className="max-h-[58vh] overflow-y-auto bg-secondary/40 p-4">
+        <div className="max-h-[58vh] overflow-y-auto bg-secondary/40 p-2 sm:p-4">
           {preview ? (
             <img
               src={preview}
@@ -129,7 +129,7 @@ export function ShareImageDialog({ open, onOpenChange, options, filename, shareT
             <Share2 className="h-4 w-4" strokeWidth={2.1} />
             {t('common.shareViaApps')}
           </Button>
-          <p className="pt-1 text-center text-[11px] text-muted-foreground">
+          <p className="pt-1 text-center text-xs leading-5 text-muted-foreground">
             {t('common.shareImageNote', { app: t('common.appDefaultName') })}
           </p>
         </div>

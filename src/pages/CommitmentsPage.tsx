@@ -26,6 +26,7 @@ import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
 import { AmountInput } from '@/components/AmountInput';
 import {
   debtInstallmentAmount,
+  debtDue,
   debtInstallments,
   debtInstallmentsPaid,
   debtPaid,
@@ -199,7 +200,8 @@ export default function CommitmentsPage() {
             const remaining = debtRemaining(debt);
             const progress = debtProgress(debt);
             const isMine = debt.direction === 'owed_to_me';
-            const overdue = Boolean(debt.dueDate && debt.dueDate < today && remaining > 0);
+            const due = debtDue(debt);
+            const overdue = Boolean(due && due.date < today);
             const settled = remaining <= 0;
             const linkedTransaction = debt.movementId
               ? transactionById.get(debt.movementId)
@@ -240,8 +242,8 @@ export default function CommitmentsPage() {
                     </div>
                     <p className="mt-0.5 text-[11.5px] text-muted-foreground">
                       {isMine ? t('commitments.dueToMe') : t('commitments.dueFromMe')}
-                      {debt.dueDate
-                        ? t('commitments.untilDate', { date: dayLabel(debt.dueDate) })
+                      {due
+                        ? t('commitments.untilDate', { date: dayLabel(due.date) })
                         : t('commitments.noDueDate')}
                     </p>
                   </div>
@@ -256,6 +258,9 @@ export default function CommitmentsPage() {
                   </button>
                 </div>
 
+                {debt.monthlySchedule && due && <p className="mt-3 rounded-xl bg-secondary p-3 text-sm">
+                  {t('calendar.installment')} {due.number} · {formatCurrency(due.amount, currency)} · {dayLabel(due.date)}
+                </p>}
                 <div className="mt-3 flex items-end justify-between">
                   <div>
                     <p className="text-[11.5px] text-muted-foreground">
@@ -445,6 +450,7 @@ function AddDebtDialog({
   const [amount, setAmount] = useState('');
   const [installments, setInstallments] = useState('1');
   const [dueDate, setDueDate] = useState('');
+  const [monthly, setMonthly] = useState(false);
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
 
@@ -474,6 +480,7 @@ function AddDebtDialog({
     setAmount('');
     setInstallments('1');
     setDueDate('');
+    setMonthly(false);
     setNote('');
     setError('');
     setLogMovement(true);
@@ -491,6 +498,11 @@ function AddDebtDialog({
     }
     if (parsed <= 0) {
       setError(t('commitments.errorAmountRequired'));
+      return;
+    }
+    const scheduled = monthly && installmentCount > 1;
+    if (scheduled && (!dueDate || installmentCount > 1200 || installmentCount > Math.round(parsed * 100))) {
+      setError(t('calendar.invalid'));
       return;
     }
     const date = todayIso();
@@ -514,6 +526,7 @@ function AddDebtDialog({
         installments: Math.max(Number.parseInt(installments, 10) || 1, 1),
         startDate: date,
         dueDate: dueDate || null,
+        monthlySchedule: scheduled,
         note: note.trim(),
       },
       movement,
@@ -774,9 +787,12 @@ function AddDebtDialog({
           </p>
 
           <div className="space-y-2">
-            <Label htmlFor="debt-due" className="text-[13px] text-muted-foreground">
-              {t('commitments.dueDateLabel')}{' '}
-              <span className="font-normal">{t('commitments.optional')}</span>
+            {installmentCount > 1 && <label className="flex items-center gap-2 rounded-xl bg-secondary p-3 text-sm">
+              <input type="checkbox" checked={monthly} onChange={e=>setMonthly(e.target.checked)}/>
+              {t('calendar.schedule')}
+            </label>}
+            <Label htmlFor="debt-due"  className="text-[13px] text-muted-foreground">
+              {monthly && installmentCount > 1 ? t('calendar.first') : t('commitments.dueDateLabel') + ' ' + t('commitments.optional')}
             </Label>
             <Input
               id="debt-due"

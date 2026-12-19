@@ -191,16 +191,16 @@ export async function renderShareCard(options: ShareCardOptions): Promise<Blob> 
   const badges = (options.badges ?? []).slice(0, 3);
 
   // Dynamic layout: square as a baseline, taller when the table needs the room.
-  const HEADER_BOTTOM = PAD + 268;
+  const HEADER_BOTTOM = PAD + 188;
   const TITLE_TOP = HEADER_BOTTOM + 52;
   const HEAD_TOP = TITLE_TOP + 34;
   const HEAD_HEIGHT = 226;
   const TABLE_TOP = HEAD_TOP + HEAD_HEIGHT + 52;
-  const ROW_HEIGHT = 56;
+  const ROW_HEIGHT = rows.some(row => row.hint) ? 98 : 72;
   const TABLE_BOTTOM = TABLE_TOP + rows.length * ROW_HEIGHT;
   const FOOTER_GAP = 44;
   const FOOTER_TOP = TABLE_BOTTOM + FOOTER_GAP;
-  const FOOTER_BOTTOM_PAD = 74;
+  const FOOTER_BOTTOM_PAD = 128;
   const height = Math.max(SIZE, FOOTER_TOP + FOOTER_BOTTOM_PAD);
 
   const canvas = document.createElement('canvas');
@@ -227,7 +227,7 @@ export async function renderShareCard(options: ShareCardOptions): Promise<Blob> 
   ctx.shadowBlur = 42;
   ctx.shadowOffsetY = 18;
   ctx.fillStyle = INK;
-  roundedRect(ctx, PAD, PAD, SIZE - PAD * 2, 268, 46);
+  roundedRect(ctx, PAD, PAD, SIZE - PAD * 2, 188, 46);
   ctx.fill();
   ctx.restore();
 
@@ -316,7 +316,7 @@ export async function renderShareCard(options: ShareCardOptions): Promise<Blob> 
   const cardPad = 40;
   const cardTextX = rtl ? SIZE - PAD - cardPad : PAD + cardPad;
   ctx.textAlign = startAlign;
-  ctx.font = `400 27px ${FONT_STACK}`;
+  ctx.font = `500 30px ${FONT_STACK}`;
   ctx.fillStyle = MUTED;
   ctx.fillText(
     options.headlineCaption ?? translate('share.amountCaption'),
@@ -373,20 +373,20 @@ export async function renderShareCard(options: ShareCardOptions): Promise<Blob> 
     const baseline = tableTop + index * rowHeight + 42;
 
     ctx.textAlign = startAlign;
-    ctx.font = `400 27px ${FONT_STACK}`;
+    ctx.font = `500 30px ${FONT_STACK}`;
     ctx.fillStyle = MUTED;
-    ctx.fillText(row.label, labelX, baseline);
+    ctx.fillText(row.label, labelX, baseline, 410);
 
     ctx.textAlign = endAlign;
-    ctx.font = `600 31px ${FONT_STACK}`;
+    ctx.font = `600 34px ${FONT_STACK}`;
     ctx.fillStyle = toneColor(row.tone);
-    ctx.fillText(row.value, valueX, baseline);
+    ctx.fillText(row.value, valueX, baseline, 480);
 
     if (row.hint) {
       ctx.textAlign = startAlign;
       ctx.font = `400 21px ${FONT_STACK}`;
       ctx.fillStyle = MUTED;
-      ctx.fillText(row.hint, labelX, baseline + 26);
+      ctx.fillText(row.hint, labelX, baseline + 30, 900);
     }
 
     ctx.textAlign = startAlign;
@@ -418,7 +418,7 @@ export async function renderShareCard(options: ShareCardOptions): Promise<Blob> 
   ctx.fillText(appName, brandTextX, footerTop + 54);
 
   if (options.meta) {
-    ctx.font = `400 22px ${FONT_STACK}`;
+    ctx.font = `500 24px ${FONT_STACK}`;
     ctx.fillStyle = MUTED;
     ctx.fillText(options.meta, brandTextX, footerTop + 88);
   }

@@ -87,6 +87,8 @@ export interface Debt {
   amount: number;
   /** Planned number of instalments; 1 means a single payment. */
   installments: number;
+  /** When explicitly selected, dueDate is the first instalment date. */
+  monthlySchedule?: boolean;
   /** Id of the ledger transaction created alongside this commitment, if any. */
   movementId?: string | null;
   startDate: string;
@@ -181,6 +183,7 @@ export interface SavingsGoal {
 
 export interface Settings {
   goals?: SavingsGoal[];
+  calendarLeadDays?: number;
   appName: string;
   ownerName: string;
   currency: CurrencyCode;

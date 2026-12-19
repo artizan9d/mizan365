@@ -44,7 +44,7 @@ export function TransactionRow({
   const color = category?.color ?? '#6B7A75';
 
   return (
-    <div className="group flex items-center gap-3 rounded-xl px-1 py-2.5 transition-colors duration-150 hover:bg-secondary/60">
+    <div className="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 sm:flex sm:gap-3 rounded-xl px-1 py-2.5 transition-colors duration-150 hover:bg-secondary/60">
       <span
         className="grid h-10 w-10 shrink-0 place-items-center rounded-xl"
         style={{ backgroundColor: `${color}14`, color }}
@@ -55,7 +55,7 @@ export function TransactionRow({
 
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-1.5">
-          <p className="min-w-0 truncate text-[15px] font-medium text-foreground">
+          <p className="min-w-0 line-clamp-2 [overflow-wrap:anywhere] text-[15px] font-medium text-foreground">
             {transaction.note || getCategoryDisplayName(category, 'common.movement')}
           </p>
           {transaction.isImportant && (
@@ -74,12 +74,12 @@ export function TransactionRow({
             </span>
           )}
         </div>
-        <p className="mt-0.5 flex items-center gap-1.5 truncate text-[12px] text-muted-foreground">
+        <p className="mt-0.5 flex items-center flex-wrap gap-x-1.5 gap-y-1 [overflow-wrap:anywhere] text-[12px] text-muted-foreground">
           <span>{getCategoryDisplayName(category)}</span>
           {account && (
             <>
               <span aria-hidden>·</span>
-              <span className="truncate">{getAccountDisplayName(account)}</span>
+              <span className="min-w-0">{getAccountDisplayName(account)}</span>
               {account.includeInTotal === false && (
                 <span className="shrink-0 rounded-full bg-secondary px-1.5 py-px text-[10px] font-medium text-muted-foreground">
                   {t('accounts.excludedBadge')}
@@ -100,7 +100,7 @@ export function TransactionRow({
         dir="ltr"
         style={{ unicodeBidi: 'isolate' }}
         className={cn(
-          'num shrink-0 text-[15px] font-semibold',
+          'num col-start-2 row-start-2 justify-self-start [overflow-wrap:anywhere] sm:shrink-0 text-[15px] font-semibold',
           isIncome ? 'text-[hsl(var(--income))]' : 'text-foreground',
         )}
       >
@@ -115,7 +115,7 @@ export function TransactionRow({
             aria-label={t('common.rowOptions', {
               name: transaction.note || getCategoryDisplayName(category, 'common.movement'),
             })}
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="col-start-3 row-start-1 grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             <MoreHorizontal className="h-4 w-4" />
           </button>
