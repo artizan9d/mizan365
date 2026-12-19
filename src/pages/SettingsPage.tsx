@@ -500,7 +500,7 @@ export default function SettingsPage() {
           </Button>
         </div>
 
-        <section className="mt-5 space-y-3 rounded-2xl bg-gradient-to-br from-[#101d32] to-[#075c56] p-5 text-white">
+        <section className="mt-5 space-y-3 finance-hero rounded-3xl p-5">
           <h3 className="flex items-center gap-2 font-semibold">
             <ShieldCheck className="size-5 text-teal-200" /> نقطة الاستعادة المحلية
           </h3>

@@ -132,13 +132,18 @@
 }
 
 @layer components {
+  :root {
+    --finance-teal: #11756d;
+    --finance-mid: #103747;
+    --finance-navy: #101e34;
+  }
   .finance-hero {
     isolation: isolate;
     position: relative;
     overflow: hidden;
     color: white;
-    background: radial-gradient(ellipse at 5% 0%, #11756d 0%, transparent 65%),
-                linear-gradient(120deg, #103747, #101e34);
+    background: radial-gradient(ellipse at 5% 0%, var(--finance-teal) 0%, transparent 65%),
+                linear-gradient(120deg, var(--finance-mid), var(--finance-navy));
     box-shadow: 0 14px 28px -20px rgb(10 65 74 / 45%);
   }
   .finance-hero::before {

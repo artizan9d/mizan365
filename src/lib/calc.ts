@@ -699,6 +699,15 @@ function isBillingCard(account: Account): account is CreditCardAccount {
   );
 }
 
+// Older entries had only the statement label and a date. An explicit false
+// lets the user keep a regular purchase on the same day.
+export function isCardStatement(account: Account | undefined, tx: Pick<Transaction, 'note' | 'date' | 'cardStatement'>) {
+  if (!account || !isBillingCard(account) || !tx.date) return false;
+  const due = Math.min(account.statementDueDay, daysInMonth(monthKeyOf(tx.date)));
+  if (Number(tx.date.slice(8, 10)) !== due) return false;
+  return tx.cardStatement ?? /^مستحقات\s+(?:ال)?بطاق[ةه]/u.test(tx.note?.trim() ?? '');
+}
+
 /** Billing-cycle details of a credit card, resolved against a reference day. */
 export interface CreditCardCycleInfo {
   /** Day of month the statement closes. */
@@ -783,7 +792,7 @@ export function monthlyDuesForecast(
 
   const activeRules = data.recurring.filter((rule) => rule.active && !isHidden(rule.accountId));
   const billingCards = data.accounts.filter(
-    (account) => isBillingCard(account) && !isHidden(account.id),
+    (account) => isBillingCard(account),
   );
   const billingCardIds = new Set(billingCards.map((account) => account.id));
 
@@ -806,48 +815,34 @@ export function monthlyDuesForecast(
   billingCards.forEach((account) => {
     const closingDay = account.statementClosingDay;
     const dueDay = account.statementDueDay;
-    const cycles = new Map<string, { expense: number; paid: number }>();
-    const cycleOf = (iso: string) => statementClosingDate(iso, closingDay);
-
+    const cycles = new Map<string, { purchases: number; statement: number }>();
     data.transactions.forEach((tx) => {
-      if (tx.type !== 'expense') return;
-      if (resolveAccountId(tx.accountId, data.accounts) !== account.id) return;
-      const closing = cycleOf(tx.date);
-      const entry = cycles.get(closing) ?? { expense: 0, paid: 0 };
-      entry.expense += tx.amount;
-      cycles.set(closing, entry);
+      if (tx.type !== 'expense' || resolveAccountId(tx.accountId, data.accounts) !== account.id) return;
+      const statement = isCardStatement(account, tx);
+      if (!statement && isHidden(account.id)) return;
+      const due = statement ? tx.date : statementDueDate(statementClosingDate(tx.date, closingDay), dueDay);
+      const entry = cycles.get(due) ?? { purchases: 0, statement: 0 };
+      if (statement) entry.statement += cents(tx.amount);
+      else entry.purchases += cents(tx.amount);
+      cycles.set(due, entry);
     });
 
-    transfers.forEach((transfer) => {
-      // Only repayments into the card (incoming transfers) settle a statement.
-      if (transfer.toAccountId !== account.id || transfer.fromAccountId === account.id) return;
-      const closing = cycleOf(transfer.date);
-      const entry = cycles.get(closing) ?? { expense: 0, paid: 0 };
-      entry.paid += transfer.amount;
-      cycles.set(closing, entry);
-    });
-
+    // Settle the oldest open statement first, even for payments made after closing.
+    let paid = transfers.reduce((sum, transfer) =>
+      transfer.toAccountId === account.id && transfer.fromAccountId !== account.id
+        ? sum + cents(transfer.amount) : sum, 0);
     const cardName = getAccountDisplayName(account);
-    // Next occurrence of the due day on or after today. A statement that closes
-    // during the current month keeps its payment in this same month as long as
-    // the due day has not passed yet, instead of rolling over to the next month.
-    const dueAnchor = nextDayOnOrAfter(dueDay, today);
-    const currentMonthKey = monthKeyOf(today);
-    cycles.forEach((entry, closing) => {
-      const net = Math.round((entry.expense - entry.paid) * 100) / 100;
+    [...cycles.keys()].sort().forEach((due) => {
+      const entry = cycles.get(due)!;
+      const amount = entry.statement || entry.purchases;
+      const applied = Math.min(amount, paid);
+      paid -= applied;
+      const net = (amount - applied) / 100;
       if (net <= 0) return;
-      let due = statementDueDate(closing, dueDay);
-      if (
-        monthKeyOf(closing) === currentMonthKey &&
-        monthKeyOf(dueAnchor) === currentMonthKey &&
-        due > dueAnchor
-      ) {
-        due = dueAnchor;
-      }
       const key = monthKeyOf(due);
       const list = cardDues.get(key) ?? [];
       list.push({
-        id: `card_${account.id}_${closing}`,
+        id: `card_${account.id}_${due}`,
         source: 'credit',
         title: translate('ledger.creditCardDue', { name: cardName }),
         categoryId: null,

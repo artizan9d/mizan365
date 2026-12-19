@@ -141,7 +141,7 @@ test('mobile amounts fit and gradient cards use white text', async ({
   await expect(page.getByText('مستحقات بطاقة ائتمان').first()).toBeVisible();
   for (const path of ['transactions', 'budgets']) {
     if (path === 'budgets') await page.goto(url + '/budgets?lang=ar');
-    const card = page.locator('main [class*="07261d"]').first();
+    const card = page.locator('main .finance-hero').first();
     await card.waitFor();
     await page.evaluate(() => document.documentElement.classList.add('dark'));
     await expect(card).toHaveCSS('color', 'rgb(255, 255, 255)');

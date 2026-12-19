@@ -56,12 +56,12 @@ export default function LegalPage() {
         {t('legal.backToProfile')}
       </Link>
 
-      <header className="rounded-3xl bg-primary p-5 text-primary-foreground md:p-7">
-        <span className="grid h-11 w-11 place-items-center rounded-xl bg-primary-foreground/12">
+      <header className="finance-hero rounded-3xl p-5 md:p-7">
+        <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/10">
           <Icon className="h-5 w-5" strokeWidth={1.8} />
         </span>
         <h1 className="mt-4 text-[24px] font-semibold leading-snug md:text-[28px]">{title}</h1>
-        <p className="mt-2 text-[12.5px] leading-6 text-primary-foreground/75">
+        <p className="mt-2 text-[12.5px] leading-6 text-white/90">
           {t('legal.lastUpdated', {
             date: formatDate(new Date(), { year: 'numeric', month: 'long' }),
           })}

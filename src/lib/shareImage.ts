@@ -13,14 +13,14 @@ import { dirFor } from '@/i18n/locales';
 
 const SIZE = 1080;
 const PAD = 72;
-const PAPER = '#FBF7EF';
-const CARD = '#FFFCF5';
-const INK = '#145043';
-const TEXT = '#12211C';
-const MUTED = '#5C6B66';
-const LINE = '#E3DACB';
+const PAPER = '#FFFFFF';
+
+const INK = '#105e59';
+const TEXT = '#101e34';
+const MUTED = '#475d70';
+const LINE = '#dce7ee';
 const INCOME = '#2F7D5F';
-const EXPENSE = '#C2563C';
+const EXPENSE = '#b3432b';
 
 export interface ShareCardRow {
   label: string;
@@ -191,10 +191,10 @@ export async function renderShareCard(options: ShareCardOptions): Promise<Blob> 
   const badges = (options.badges ?? []).slice(0, 3);
 
   // Dynamic layout: square as a baseline, taller when the table needs the room.
-  const HEADER_BOTTOM = PAD + 188;
-  const TITLE_TOP = HEADER_BOTTOM + 52;
+  const HEADER_BOTTOM = PAD + 174;
+  const TITLE_TOP = HEADER_BOTTOM + 56;
   const HEAD_TOP = TITLE_TOP + 34;
-  const HEAD_HEIGHT = 226;
+  const HEAD_HEIGHT = 254;
   const TABLE_TOP = HEAD_TOP + HEAD_HEIGHT + 52;
   const ROW_HEIGHT = rows.some(row => row.hint) ? 98 : 72;
   const TABLE_BOTTOM = TABLE_TOP + rows.length * ROW_HEIGHT;
@@ -223,12 +223,25 @@ export async function renderShareCard(options: ShareCardOptions): Promise<Blob> 
 
   /* ---------------------------------- Header --------------------------------- */
   ctx.save();
-  ctx.shadowColor = 'rgba(20, 35, 31, 0.16)';
-  ctx.shadowBlur = 42;
-  ctx.shadowOffsetY = 18;
-  ctx.fillStyle = INK;
-  roundedRect(ctx, PAD, PAD, SIZE - PAD * 2, 188, 46);
-  ctx.fill();
+  const theme = getComputedStyle(document.documentElement);
+  const bottom = HEAD_TOP + HEAD_HEIGHT;
+  const surface = ctx.createLinearGradient(0, 0, SIZE, bottom);
+  surface.addColorStop(0, theme.getPropertyValue('--finance-teal').trim() || '#11756d');
+  surface.addColorStop(0.52, theme.getPropertyValue('--finance-mid').trim() || '#103747');
+  surface.addColorStop(1, theme.getPropertyValue('--finance-navy').trim() || '#101e34');
+  roundedRect(ctx, PAD, PAD, SIZE - PAD * 2, bottom - PAD, 52);
+  ctx.clip();
+  ctx.fillStyle = surface;
+  ctx.fillRect(0, 0, SIZE, bottom);
+  ctx.strokeStyle = 'rgba(116,240,216,0.12)';
+  ctx.lineWidth = 2;
+  for (let radius = 32; radius < SIZE; radius += 32) {
+    ctx.beginPath();
+    ctx.ellipse(0, bottom, radius, radius * 1.18, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  ctx.fillRect(PAD + 44, HEADER_BOTTOM, SIZE - 2 * (PAD + 44), 2);
   ctx.restore();
 
   // Logo badge sits on the reading-start side.
@@ -252,7 +265,7 @@ export async function renderShareCard(options: ShareCardOptions): Promise<Blob> 
   ctx.fill();
   ctx.fillStyle = 'rgba(251, 247, 239, 0.86)';
   ctx.textAlign = rtl ? 'right' : 'left';
-  ctx.fillText(dateLabel, rtl ? dateX + dateWidth - 22 : dateX + 22, badgeY + 55);
+  ctx.fillText(dateLabel, rtl ? dateX + dateWidth - 22 : dateX + 22, badgeY + 55, dateWidth - 44);
 
   // Name + slogan next to the badge, never crossing the date chip.
   const nameX = rtl ? badgeX - 26 : badgeX + badgeSize + 26;
@@ -272,56 +285,42 @@ export async function renderShareCard(options: ShareCardOptions): Promise<Blob> 
 
   /* -------------------------------- Title line ------------------------------- */
   const titleY = TITLE_TOP;
-  const titleX = rtl ? SIZE - PAD : PAD;
+  const titleX = rtl ? SIZE - PAD - 44 : PAD + 44;
   ctx.textAlign = startAlign;
-  ctx.fillStyle = TEXT;
+  ctx.fillStyle = PAPER;
   const titleSize = fitText(
     ctx,
     options.title,
-    SIZE - PAD * 2 - (options.subtitle ? 330 : 0),
+    SIZE - (PAD + 44) * 2 - (options.subtitle ? 330 : 0),
     42,
     600,
     28,
   );
   ctx.font = `600 ${titleSize}px ${FONT_STACK}`;
-  ctx.fillText(options.title, titleX, titleY);
+  ctx.fillText(options.title, titleX, titleY, SIZE - (PAD + 44) * 2 - (options.subtitle ? 330 : 0));
 
   if (options.subtitle) {
-    const subtitleX = rtl ? PAD : SIZE - PAD;
+    const subtitleX = rtl ? PAD + 44 : SIZE - PAD - 44;
     const subtitleSize = fitText(ctx, options.subtitle, 300, 24, 400, 15);
     ctx.textAlign = endAlign;
     ctx.font = `400 ${subtitleSize}px ${FONT_STACK}`;
-    ctx.fillStyle = MUTED;
-    ctx.fillText(options.subtitle, subtitleX, titleY - 6);
+    ctx.fillStyle = '#d8eef2';
+    ctx.fillText(options.subtitle, subtitleX, titleY - 6, 300);
     ctx.textAlign = startAlign;
   }
 
   /* ------------------------------ Headline card ------------------------------ */
   const headTop = HEAD_TOP;
-  const headHeight = 226;
-  ctx.save();
-  ctx.shadowColor = 'rgba(20, 35, 31, 0.10)';
-  ctx.shadowBlur = 34;
-  ctx.shadowOffsetY = 14;
-  ctx.fillStyle = CARD;
-  roundedRect(ctx, PAD, headTop, SIZE - PAD * 2, headHeight, 40);
-  ctx.fill();
-  ctx.restore();
-
-  ctx.strokeStyle = LINE;
-  ctx.lineWidth = 2;
-  roundedRect(ctx, PAD, headTop, SIZE - PAD * 2, headHeight, 40);
-  ctx.stroke();
-
-  const cardPad = 40;
+  const headHeight = HEAD_HEIGHT;
+  const cardPad = 44;
   const cardTextX = rtl ? SIZE - PAD - cardPad : PAD + cardPad;
   ctx.textAlign = startAlign;
   ctx.font = `500 30px ${FONT_STACK}`;
-  ctx.fillStyle = MUTED;
+  ctx.fillStyle = '#d8eef2';
   ctx.fillText(
     options.headlineCaption ?? translate('share.amountCaption'),
     cardTextX,
-    headTop + 58,
+    headTop + 34, SIZE - 2 * (PAD + cardPad),
   );
 
   if (options.headline) {
@@ -334,13 +333,13 @@ export async function renderShareCard(options: ShareCardOptions): Promise<Blob> 
       40,
     );
     ctx.font = `600 ${size}px ${FONT_STACK}`;
-    ctx.fillStyle = toneColor(options.headlineTone);
-    ctx.fillText(options.headline, cardTextX, headTop + 148);
+    ctx.fillStyle = options.headlineTone === 'expense' ? '#ffb9a4' : options.headlineTone === 'income' ? '#70f4d7' : PAPER;
+    ctx.fillText(options.headline, cardTextX, headTop + 132, SIZE - 2 * (PAD + cardPad));
   }
 
   // Badge chips flow from the reading-start side.
   let chipCursor = cardTextX;
-  const chipY = headTop + headHeight - 64;
+  const chipY = headTop + headHeight - 86;
   badges.forEach((label) => {
     ctx.font = `500 23px ${FONT_STACK}`;
     const width = ctx.measureText(label).width + 42;
@@ -349,14 +348,14 @@ export async function renderShareCard(options: ShareCardOptions): Promise<Blob> 
       : chipCursor + width <= SIZE - PAD - cardPad;
     if (!fits) return;
     const boxX = rtl ? chipCursor - width : chipCursor;
-    ctx.fillStyle = 'rgba(20, 80, 67, 0.08)';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
     roundedRect(ctx, boxX, chipY, width, 46, 23);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(20, 80, 67, 0.16)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
     ctx.lineWidth = 1.5;
     roundedRect(ctx, boxX, chipY, width, 46, 23);
     ctx.stroke();
-    ctx.fillStyle = INK;
+    ctx.fillStyle = PAPER;
     ctx.textAlign = 'center';
     ctx.fillText(label, boxX + width / 2, chipY + 31);
     ctx.textAlign = startAlign;

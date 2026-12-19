@@ -113,13 +113,13 @@ export default function AccountDetailPage() {
         </Button>
       </div>
 
-      <section className="rounded-2xl bg-primary p-5 text-primary-foreground">
+      <section className="finance-hero rounded-3xl p-5">
         <div className="flex items-start gap-3">
           <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/12">
             <Icon className="h-5 w-5" strokeWidth={1.8} />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[12px] text-primary-foreground/70">
+            <p className="text-[12px] text-white/90">
               {t('accountDetail.currentBalance')}
             </p>
             <p className="num mt-1 text-[28px] font-semibold leading-tight">
@@ -129,7 +129,7 @@ export default function AccountDetailPage() {
         </div>
         <div className="mt-4 grid grid-cols-2 gap-2">
           <div className="rounded-xl bg-white/10 px-3 py-2">
-            <p className="text-[11px] text-primary-foreground/70">
+            <p className="text-[11px] text-white/90">
               {t('accountDetail.monthIncome')}
             </p>
             <p className="num mt-0.5 text-[14px] font-semibold">
@@ -137,7 +137,7 @@ export default function AccountDetailPage() {
             </p>
           </div>
           <div className="rounded-xl bg-white/10 px-3 py-2">
-            <p className="text-[11px] text-primary-foreground/70">
+            <p className="text-[11px] text-white/90">
               {t('accountDetail.monthExpense')}
             </p>
             <p className="num mt-0.5 text-[14px] font-semibold">

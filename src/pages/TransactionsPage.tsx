@@ -431,22 +431,10 @@ function SummaryTile({
       className={cn(
         'min-w-0 rounded-xl border px-3 py-2.5',
         highlight
-          ? 'col-span-2 sm:col-span-1 relative overflow-hidden border-emerald-300/25 bg-[linear-gradient(135deg,#07261d_0%,#0f3d2f_52%,#051c15_100%)] text-white shadow-[0_20px_50px_-12px_rgba(4,28,21,0.65)]'
+          ? 'finance-hero col-span-2 rounded-3xl border-transparent sm:col-span-1'
           : 'border-border bg-card',
       )}
     >
-      {highlight && (
-        <>
-          <span
-            aria-hidden
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(110%_80%_at_12%_-10%,rgba(255,255,255,0.2),transparent_58%),linear-gradient(115deg,rgba(255,255,255,0.14)_0%,rgba(255,255,255,0.03)_30%,transparent_48%)]"
-          />
-          <span
-            aria-hidden
-            className="pointer-events-none absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-white/50 to-transparent"
-          />
-        </>
-      )}
       <div className="relative min-w-0">
         <p
           className={cn(

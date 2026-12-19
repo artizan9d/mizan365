@@ -41,6 +41,8 @@ export interface Transaction {
   date: string;
   note: string;
   method?: PaymentMethod;
+  /** A statement total dated on its due date, not a new purchase. */
+  cardStatement?: boolean;
   /** Marked as important by the user: highlighted in lists and included in email alerts. */
   isImportant?: boolean;
   /** Ask for an email reminder on the due date. */

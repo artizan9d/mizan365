@@ -10,6 +10,7 @@ const ar = {
   'calendar.invalid': 'حدد تاريخ أول قسط، بحد أقصى ١٢٠٠ قسط وبقيمة لا تقل عن ٠٫٠١ لكل قسط',
   'calendar.schedule': 'جدولة الأقساط شهريًا',
   'calendar.first': 'تاريخ أول قسط',
+  'calendar.statement': 'إجمالي كشف البطاقة المستحق في التاريخ المحدد. يحلّ محل مجموع المشتريات في تقويم الاستحقاقات.',
   'calendar.title': 'التقويم المالي',
   'calendar.alerts': 'تنبيهات اليوم والقادم',
   // Navigation (top bar + bottom bar)

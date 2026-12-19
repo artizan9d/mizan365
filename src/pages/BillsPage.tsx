@@ -225,8 +225,7 @@ export default function BillsPage() {
           ))}
         </DialogContent>
       </Dialog>
-      <section className="relative isolate overflow-hidden rounded-[26px] bg-gradient-to-br from-[#101d32] via-[#123841] to-[#08675f] p-5 text-white shadow-lg sm:p-7">
-        <div className="absolute inset-0 -z-10 opacity-20 [background-image:radial-gradient(#8fffe2_0.8px,transparent_1px)] [background-size:16px_16px]" />
+      <section className="finance-hero rounded-3xl p-5 sm:p-7">
         <div className="flex items-center justify-between border-b border-white/15 pb-4">
           <button className="rounded-full bg-white/10 p-2 hover:bg-white/20" aria-label={t('dashboard.prevMonthAria')} onClick={()=>go(shiftMonth(monthKey,-1))}><ChevronLeft className="rtl:rotate-180" size={18}/></button>
           <button onClick={()=>go(current)} className="font-semibold">{monthLabel(monthKey)}</button>
