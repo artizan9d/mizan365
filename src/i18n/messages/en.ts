@@ -1,6 +1,12 @@
 import type { MessageKey } from './ar';
 
 const en: Partial<Record<MessageKey, string>> = {
+  'calendar.installment': 'Instalment',
+  'calendar.invalid': 'Choose a first due date, up to 1200 instalments of at least 0.01 each',
+  'calendar.schedule': 'Schedule monthly instalments',
+  'calendar.first': 'First due date',
+  'calendar.title': 'Financial calendar',
+  'calendar.alerts': 'Current and upcoming alerts',
   // Navigation (top bar + bottom bar)
   'nav.home': 'Home',
   'nav.transactions': 'Transactions',

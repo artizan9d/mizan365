@@ -388,6 +388,21 @@ export function debtProgress(debt: Debt): number {
   return debt.amount > 0 ? Math.min(debtPaid(debt) / debt.amount, 1) : 0;
 }
 
+// Allocate repayments oldest first, using cumulative cents to avoid rounding drift.
+export function debtDue(debt: Debt, month?: string) {
+  if (!debt.dueDate || debtRemaining(debt) <= 0) return null;
+  const first = monthKeyOf(debt.dueDate);
+  const count = debt.monthlySchedule ? debtInstallments(debt) : 1;
+  const index = month ? monthDiff(first, month) : count > 1 ? debtInstallmentsPaid(debt) : 0;
+  if (index < 0 || index >= count) return null;
+  const boundary = (n: number) => Math.round(cents(debt.amount) * n / count);
+  const amount = boundary(index + 1) - Math.max(boundary(index), cents(debtPaid(debt)));
+  if (amount <= 0) return null;
+  const key = shiftMonth(first, index);
+  const day = Math.min(Number(debt.dueDate.slice(8,10)), daysInMonth(key));
+  return { date: key + '-' + String(day).padStart(2, '0'), amount: amount / 100, number: index + 1 };
+}
+
 export interface DebtSummary {
   owedByMe: number;
   owedToMe: number;
@@ -417,8 +432,9 @@ export function debtSummary(debts: Debt[]): DebtSummary {
     activeCount += 1;
     if (debt.direction === 'owed_by_me') owedByMe += remaining;
     else owedToMe += remaining;
-    if (debt.dueDate && debt.dueDate < today) overdueCount += 1;
-    else if (debt.dueDate && debt.dueDate <= soonIso) dueSoonCount += 1;
+    const due = debtDue(debt);
+    if (due && due.date < today) overdueCount += 1;
+    else if (due && due.date <= soonIso) dueSoonCount += 1;
   });
 
   return {
@@ -432,17 +448,13 @@ export function debtSummary(debts: Debt[]): DebtSummary {
 }
 
 export function sortDebts(debts: Debt[]): Debt[] {
-  const today = todayIso();
   return [...debts].sort((a, b) => {
     const aRemaining = debtRemaining(a);
     const bRemaining = debtRemaining(b);
     if ((aRemaining > 0) !== (bRemaining > 0)) return aRemaining > 0 ? -1 : 1;
-    const aOverdue = Boolean(a.dueDate && a.dueDate < today && aRemaining > 0);
-    const bOverdue = Boolean(b.dueDate && b.dueDate < today && bRemaining > 0);
-    if (aOverdue !== bOverdue) return aOverdue ? -1 : 1;
-    if (a.dueDate && b.dueDate && a.dueDate !== b.dueDate) return a.dueDate.localeCompare(b.dueDate);
-    if (a.dueDate && !b.dueDate) return -1;
-    if (!a.dueDate && b.dueDate) return 1;
+    const aDue = debtDue(a)?.date;
+    const bDue = debtDue(b)?.date;
+    if (aDue !== bDue) return (aDue ?? '9999-12-31').localeCompare(bDue ?? '9999-12-31');
     return b.startDate.localeCompare(a.startDate);
   });
 }
@@ -882,15 +894,15 @@ export function monthlyDuesForecast(
     });
 
     payables.forEach((debt) => {
-      const due = debt.dueDate as string;
-      if (monthKeyOf(due) !== key) return;
+      const due = debtDue(debt, key);
+      if (!due) return;
       items.push({
         id: `debt_${debt.id}`,
         source: 'commitment',
         title: debt.counterparty || debt.note,
         categoryId: null,
-        date: due,
-        amount: debtRemaining(debt),
+        date: due.date,
+        amount: due.amount,
         type: 'expense',
       });
     });

@@ -6,6 +6,12 @@
  * UI. Placeholders use {name} syntax and are interpolated by `t(key, params)`.
  */
 const ar = {
+  'calendar.installment': 'القسط',
+  'calendar.invalid': 'حدد تاريخ أول قسط، بحد أقصى ١٢٠٠ قسط وبقيمة لا تقل عن ٠٫٠١ لكل قسط',
+  'calendar.schedule': 'جدولة الأقساط شهريًا',
+  'calendar.first': 'تاريخ أول قسط',
+  'calendar.title': 'التقويم المالي',
+  'calendar.alerts': 'تنبيهات اليوم والقادم',
   // Navigation (top bar + bottom bar)
   'nav.home': 'الرئيسية',
   'nav.transactions': 'الحركات',

@@ -15,7 +15,7 @@ import {
   type Transfer,
 } from './ledger';
 import {
-  debtRemaining,
+  debtDue,
   excludedAccountIds,
   monthlyDuesForecast,
   resolveAccountId,
@@ -177,18 +177,18 @@ export function collectDueAlerts(options: CollectAlertsOptions): DueAlert[] {
   }
 
   debts.forEach((debt) => {
-    const remaining = debtRemaining(debt);
-    if (remaining <= 0 || !debt.dueDate) return;
+    const due = debtDue(debt);
+    if (!due) return;
     const receivable = debt.direction === 'owed_to_me';
     const category: AlertCategory = receivable ? 'debtReceivable' : 'debtPayable';
-    if (!types[category] || !matches(debt.dueDate)) return;
+    if (!types[category] || !matches(due.date)) return;
     alertsOut.push({
       id: `debt_${debt.id}`,
-      dedupeKey: `debt_${debt.id}_${debt.dueDate}`,
+      dedupeKey: `debt_${debt.id}_${due.date}`,
       category,
       title: debt.counterparty || debt.note || translateFor(lang ?? 'ar', 'nav.commitments'),
-      date: debt.dueDate,
-      amount: remaining,
+      date: due.date,
+      amount: due.amount,
       direction: receivable ? 'income' : 'expense',
     });
   });
