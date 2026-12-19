@@ -16,6 +16,7 @@ export interface Category {
 }
 
 export interface Account {
+  customName?: boolean;
   id: string;
   name: string;
   kind: AccountKind;
@@ -746,6 +747,7 @@ export function getAccountDisplayName(
   if (!account) return translate(fallbackKey);
   const id = typeof account === 'string' ? '' : account.id;
   const name = (typeof account === 'string' ? account : account.name).trim();
+  if (typeof account !== "string" && account.customName) return name;
   const key = ACCOUNT_KEY_BY_ID[id] ?? ACCOUNT_KEY_BY_NORMALIZED_NAME[normalizeLabel(name)];
   return key ? translate(key) : name;
 }

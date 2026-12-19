@@ -337,6 +337,8 @@ const en: Partial<Record<MessageKey, string>> = {
   'accounts.subtitle': 'Every account with its current balance — bank, cash, or e-wallet.',
   'accounts.statement': 'Statement',
   'accounts.transfer': 'Transfer',
+  'accounts.rename': 'Rename account',
+  'commitments.rename': 'Rename commitment',
   'accounts.newAccount': 'New account',
   'accounts.yourAccounts': 'Your accounts',
   'accounts.excludedBadge': 'Excluded from total',

@@ -362,6 +362,8 @@ const ar = {
   'accounts.subtitle': 'كل حساب برصيده الحالي — بنكي، نقدي، أو محفظة إلكترونية.',
   'accounts.statement': 'كشف حساب',
   'accounts.transfer': 'تحويل',
+  'accounts.rename': 'تعديل اسم الحساب',
+  'commitments.rename': 'تعديل اسم الالتزام',
   'accounts.newAccount': 'حساب جديد',
   'accounts.yourAccounts': 'حساباتك',
   'accounts.excludedBadge': 'مستبعد من الإجمالي',

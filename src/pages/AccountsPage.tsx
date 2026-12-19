@@ -1,3 +1,4 @@
+import { RenameButton } from '@/components/RenameButton';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeftRight, CreditCard, Eye, EyeOff, Landmark, Plus, ScrollText, Trash2 } from 'lucide-react';
@@ -210,11 +211,11 @@ export default function AccountsPage() {
                 const Icon = accountKindIcon(row.account.kind);
                 return (
                   <div key={row.account.id} className="flex flex-col gap-2 py-3">
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <button
                         type="button"
                         onClick={() => navigate(`/accounts/${row.account.id}`)}
-                        className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl text-start focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                        className="flex min-w-0 flex-1 basis-36 items-center gap-2.5 rounded-xl text-start focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                       >
                         <span
                           className="grid h-10 w-10 shrink-0 place-items-center rounded-xl"
@@ -224,7 +225,7 @@ export default function AccountsPage() {
                           <Icon className="h-[18px] w-[18px]" strokeWidth={1.8} />
                         </span>
                         <span className="min-w-0">
-                          <span className="block truncate text-[14.5px] font-semibold text-foreground">
+                          <span className="block [overflow-wrap:anywhere] text-[14.5px] font-semibold text-foreground">
                             {getAccountDisplayName(row.account)}
                           </span>
                           <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
@@ -237,7 +238,7 @@ export default function AccountsPage() {
                           </span>
                         </span>
                       </button>
-                      <div className="flex shrink-0 items-center gap-2">
+                      <div className="ms-auto flex max-w-full flex-wrap items-center gap-2">
                         <span
                           dir="ltr"
                           className={cn(
@@ -247,14 +248,14 @@ export default function AccountsPage() {
                         >
                           {formatCurrency(row.balance, currency)}
                         </span>
-                        <button
+                        <div className="flex shrink-0 items-center"><RenameButton item={row.account} /><button
                           type="button"
                           onClick={() => setPendingAccount(row.account.id)}
                           aria-label={t('accounts.deleteAccountAria', { name: getAccountDisplayName(row.account) })}
                           className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           <Trash2 className="h-4 w-4" strokeWidth={1.8} />
-                        </button>
+                        </button></div>
                       </div>
                     </div>
 
@@ -494,14 +495,14 @@ export default function AccountsPage() {
                           {t('bills.cardBadge')}
                         </span>
                       </div>
-                      <button
+                      <div className="flex shrink-0 items-center"><RenameButton item={card} /><button
                         type="button"
                         onClick={() => setPendingAccount(card.id)}
                         aria-label={t('accounts.deleteAccountAria', { name: getAccountDisplayName(card) })}
                         className="grid h-8 w-8 place-items-center rounded-lg text-white/70 transition-colors hover:bg-white/15 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60"
                       >
                         <Trash2 className="h-4 w-4" strokeWidth={1.8} />
-                      </button>
+                      </button></div>
                     </div>
 
                     <p className="relative mt-3 text-[17px] font-semibold leading-snug">
