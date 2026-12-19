@@ -3,12 +3,8 @@ import { ExternalLink, Megaphone, X } from 'lucide-react';
 import { fetchAnnouncement, type SiteAnnouncement } from '@/lib/announcementApi';
 import { useI18n } from '@/i18n';
 
-/** localStorage key holding the id of the last announcement the visitor dismissed. */
-export const ANNOUNCEMENT_DISMISSED_KEY = 'mizan.announcement.dismissed.v1';
-
 /**
- * Fetches the active pop-up announcement and shows it once per announcement id
- * for every visitor (no sign-in required).
+ * Shows the active pop-up announcement on every site visit for all visitors.
  */
 export function AnnouncementPopup() {
   const { t } = useI18n();
@@ -19,13 +15,6 @@ export function AnnouncementPopup() {
     fetchAnnouncement()
       .then((data) => {
         if (!alive || !data || !data.enabled || !data.title?.trim()) return;
-        let dismissed: string | null = null;
-        try {
-          dismissed = window.localStorage.getItem(ANNOUNCEMENT_DISMISSED_KEY);
-        } catch {
-          /* storage unavailable: show it */
-        }
-        if (dismissed && dismissed === data.id) return;
         setAnnouncement(data);
       })
       .catch(() => {
@@ -39,11 +28,6 @@ export function AnnouncementPopup() {
   if (!announcement) return null;
 
   const close = () => {
-    try {
-      window.localStorage.setItem(ANNOUNCEMENT_DISMISSED_KEY, announcement.id);
-    } catch {
-      /* ignore */
-    }
     setAnnouncement(null);
   };
 
